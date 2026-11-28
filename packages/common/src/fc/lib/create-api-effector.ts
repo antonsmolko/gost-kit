@@ -4,7 +4,7 @@ import type { ApiEffectFields } from '../types/api-effect-fields';
 import type { EffectorHandlers } from '../types/effector-handlers';
 import type { Trigger } from '../types/trigger';
 import type { apiOperationSchema } from '../../api/types/api-operation-schema';
-import { mapApiResult } from './map-api-result';
+import { runResponsePipeline } from './run-response-pipeline';
 import { define } from './define';
 
 export const createApiEffector = <
@@ -44,7 +44,7 @@ export const createApiEffector = <
           init: object,
         ) => Promise<ApiResult<unknown>>
       )(method, url, init);
-      const result = await mapApiResult(response, operation);
+      const result = await runResponsePipeline(response, operation);
 
       if (result.type === 'ok') {
         if (onSuccess) {

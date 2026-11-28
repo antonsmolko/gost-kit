@@ -2,6 +2,10 @@ import type { AnyFn } from '../../types';
 import type { ApiOperationDefinition } from './api-operation-definition';
 import type { apiOperationSchema } from './api-operation-schema';
 import type { ApiResponse } from './api-response';
+import type { ApiResponseValidator } from './api-response-validator';
+
+type MapperData<TMapper> =
+  TMapper extends AnyFn<never[], infer TData> ? TData : never;
 
 export type DefinedApiOperation<
   TPaths extends object,
@@ -13,12 +17,23 @@ export type DefinedApiOperation<
         readonly url: TDefinition['url'];
         readonly mapResponse: (
           dto: ApiResponse<TPaths, TDefinition>,
-        ) => TDefinition extends { mapResponse: AnyFn<never[], infer TData> }
+        ) => TDefinition extends {
+          response: { mapResponse: AnyFn<never[], infer TData> };
+        }
           ? TData
-          : 'mapResponse' extends keyof TDefinition
-            ? | ReturnType<NonNullable<TDefinition['mapResponse']>>
-              | ApiResponse<TPaths, TDefinition>
-            : ApiResponse<TPaths, TDefinition>;
+          : TDefinition extends { mapResponse: AnyFn<never[], infer TData> }
+            ? TData
+            : | ApiResponse<TPaths, TDefinition>
+              | MapperData<
+                  | TDefinition['mapResponse']
+                  | NonNullable<TDefinition['response']>['mapResponse']
+                >;
         readonly [apiOperationSchema]?: TPaths;
-      }
+      } & (TDefinition extends { response: { validate: ApiResponseValidator } }
+        ? { readonly validateResponse: ApiResponseValidator }
+        : {
+            readonly validateResponse?: 'response' extends keyof TDefinition
+              ? NonNullable<TDefinition['response']>['validate']
+              : never;
+          })
     : never;
