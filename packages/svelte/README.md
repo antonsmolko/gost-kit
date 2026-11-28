@@ -53,12 +53,17 @@ the Svelte binding only supplies reactivity.
 
 ## State and factories
 
-createStore accepts StoreConfig and returns Store, both public common types.
+`createStore` accepts `StoreConfig` and returns `Store`, both public common types.
 It replaces the complete state through `$state.raw`; it does not merge state
 or deeply proxy it. Each store has independent state. Reducers must return
 immutable replacements and preserve unchanged feature references.
 
-initState is a synchronous zero-argument factory, called once at creation and
+`createStore` reads the `initState`, `reducer`, `effector`, and `onError` fields
+once per call. The store keeps those function references for dispatch and
+reset. Replacing a field on the original config affects future stores created
+from that config. Existing stores keep the functions they received at creation.
+
+`initState` is a synchronous zero-argument factory, called once at creation and
 once per reset. Use a factory per scope and compose the root from them:
 
 ```ts
@@ -122,12 +127,10 @@ is unchanged, Svelte skips the downstream presenter. A direct
 ## Effects and errors
 
 State commits synchronously before effects start. Effects run in parallel;
-dispatch waits for them and nested dispatches they await. Reducer/effect errors
-are reported and dispatch resolves successfully. onError is synchronous and
+`dispatch` waits for them and nested dispatches they await. Reducer/effect errors
+are reported and `dispatch` resolves successfully. `onError` is synchronous and
 not awaited; the default is console reporting, also used if the handler throws.
 
-The store captures config values at creation: replacing initState or onError on
-the original config later does not change an existing store. The package ships
-rune-bearing JavaScript and declarations, with Svelte as a peer dependency.
-Calling createStore requires Svelte compilation, including when the caller is
-an ordinary TypeScript module.
+The package ships rune-bearing JavaScript and declarations, with Svelte as a
+peer dependency. Calling `createStore` requires Svelte compilation, including
+when the caller is an ordinary TypeScript module.
