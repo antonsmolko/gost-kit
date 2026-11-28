@@ -1,5 +1,16 @@
 # @gost-kit/common
 
+## 0.5.0
+
+### Minor Changes
+
+- f83c627: Add an optional onFailure callback to createApiClient for observing normalized
+  request failures. Request results and API effect callbacks keep their contracts.
+- bd911ad: Add an optional response validation and mapping pipeline to API operations.
+  Preserve validation errors and their paths for the effect error callback.
+- a41f98e: Add appErrors methods for finding the first or all errors and messages by
+  exact validation path or prefix.
+
 ## 0.4.0
 
 ### Minor Changes
