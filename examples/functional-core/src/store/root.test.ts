@@ -11,7 +11,11 @@ const userDto: UserDto = {
   full_name: 'Ada',
   email: 'ada@example.test',
 };
-const user: User = { id: '1', name: 'Ada', email: 'ada@example.test' };
+const user: User = {
+  id: '1',
+  name: 'Ada',
+  email: 'ada@example.test',
+};
 
 test('dispatch applies an input action synchronously and returns a promise', async () => {
   const root = createRootStore(
@@ -62,7 +66,11 @@ test('request rejection reaches a global alert through nested dispatch', async (
     message: 'Could not load user',
   });
   expect(root.state.user.errors).toEqual([
-    { code: 'USER_LOAD_FAILED', message: 'Could not load user', path: [] },
+    {
+      code: 'USER_LOAD_FAILED',
+      message: 'Could not load user',
+      path: [],
+    },
   ]);
 });
 
@@ -117,6 +125,10 @@ test('mapper failure exits loading and reaches the global UI alert', async () =>
     message: 'Could not load user',
   });
   expect(root.state.user.errors).toEqual([
-    { code: 'USER_LOAD_FAILED', message: 'Could not load user', path: [] },
+    {
+      code: 'USER_LOAD_FAILED',
+      message: 'Could not load user',
+      path: [],
+    },
   ]);
 });

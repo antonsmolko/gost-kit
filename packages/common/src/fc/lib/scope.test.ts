@@ -22,7 +22,13 @@ test('scope preserves root identity when the handler returns the same feature st
     RootState
   >()({
     ReportAction: ({ state }) => {
-      return { state, effects: { type: 'ReportEffect', name: state.name } };
+      return {
+        state,
+        effects: {
+          type: 'ReportEffect',
+          name: state.name,
+        },
+      };
     },
   });
   const reducer: Reducer<
@@ -40,20 +46,36 @@ test('scope preserves root identity when the handler returns the same feature st
 
   expect(commit.state).toBe(state);
   expect(commit.state.user).toBe(state.user);
-  expect(commit.effects).toEqual([{ type: 'ReportEffect', name: 'Ada' }]);
+  expect(commit.effects).toEqual([
+    {
+      type: 'ReportEffect',
+      name: 'Ada',
+    },
+  ]);
 });
 
 test('scope updates only feature state and supplies the complete current root state', () => {
   const handlers = define.reducer<UserState, Action, Effect, RootState>()({
     LoadAction: ({ state }, rootState) => {
       return {
-        state: { ...state, name: rootState.auth.user.name },
-        effects: { type: 'ReportEffect', name: rootState.auth.user.name },
+        state: {
+          ...state,
+          name: rootState.auth.user.name,
+        },
+        effects: {
+          type: 'ReportEffect',
+          name: rootState.auth.user.name,
+        },
       };
     },
     IdleAction: () => {},
     ReportAction: ({ state }) => {
-      return { effects: { type: 'ReportEffect', name: state.name } };
+      return {
+        effects: {
+          type: 'ReportEffect',
+          name: state.name,
+        },
+      };
     },
   });
   const reducer: Reducer<RootState, Action, Effect> = reducing({
@@ -71,7 +93,12 @@ test('scope updates only feature state and supplies the complete current root st
   expect(commit.state.auth).toBe(state.auth);
   expect(commit.state.config).toBe(state.config);
   expect(state.user.name).toBe('');
-  expect(commit.effects).toEqual([{ type: 'ReportEffect', name: 'Ada' }]);
+  expect(commit.effects).toEqual([
+    {
+      type: 'ReportEffect',
+      name: 'Ada',
+    },
+  ]);
   expect(reducer(state, { type: 'IdleAction' })).toEqual({
     state,
     effects: [],
@@ -81,10 +108,18 @@ test('scope updates only feature state and supplies the complete current root st
   const report = reducer(state, { type: 'ReportAction' });
 
   expect(report.state).toBe(state);
-  expect(report.effects).toEqual([{ type: 'ReportEffect', name: '' }]);
+  expect(report.effects).toEqual([
+    {
+      type: 'ReportEffect',
+      name: '',
+    },
+  ]);
   expect(
     reducer(
-      { ...state, auth: { user: { name: 'Grace' } } },
+      {
+        ...state,
+        auth: { user: { name: 'Grace' } },
+      },
       { type: 'LoadAction' },
     ).state.user.name,
   ).toBe('Grace');

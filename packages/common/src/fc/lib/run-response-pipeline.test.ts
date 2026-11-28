@@ -22,7 +22,13 @@ test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
       url: '/users/{id}',
       response: responsePipeline.validate(validate).map(mapResponse),
     });
-    const result = { type: 'error' as const, error: { kind, errors: [] } };
+    const result = {
+      type: 'error' as const,
+      error: {
+        kind,
+        errors: [],
+      },
+    };
 
     expect(await runResponsePipeline(result, operation)).toBe(result);
     expect(validate).not.toHaveBeenCalled();
@@ -44,11 +50,23 @@ test('successful DTO is mapped exactly once and async mapper is awaited', async 
 
   expect(
     await runResponsePipeline(
-      { type: 'ok', data: { id: 1, name: 'Ada' } },
+      {
+        type: 'ok',
+        data: {
+          id: 1,
+          name: 'Ada',
+        },
+      },
       operation,
     ),
-  ).toEqual({ type: 'ok', data: { label: 'Ada' } });
-  expect(mapResponse).toHaveBeenCalledExactlyOnceWith({ id: 1, name: 'Ada' });
+  ).toEqual({
+    type: 'ok',
+    data: { label: 'Ada' },
+  });
+  expect(mapResponse).toHaveBeenCalledExactlyOnceWith({
+    id: 1,
+    name: 'Ada',
+  });
 });
 
 test.each(['throw', 'reject'] as const)(
@@ -70,10 +88,22 @@ test.each(['throw', 'reject'] as const)(
 
     expect(
       await runResponsePipeline(
-        { type: 'ok', data: { id: 1, name: 'Ada' } },
+        {
+          type: 'ok',
+          data: {
+            id: 1,
+            name: 'Ada',
+          },
+        },
         operation,
       ),
-    ).toEqual({ type: 'error', error: { kind: 'contract', errors: [] } });
+    ).toEqual({
+      type: 'error',
+      error: {
+        kind: 'contract',
+        errors: [],
+      },
+    });
   },
 );
 
@@ -90,15 +120,27 @@ test.each([null, undefined, false, 0, ''])(
 
     expect(
       await runResponsePipeline(
-        { type: 'ok', data: { id: 1, name: 'Ada' } },
+        {
+          type: 'ok',
+          data: {
+            id: 1,
+            name: 'Ada',
+          },
+        },
         operation,
       ),
-    ).toEqual({ type: 'ok', data: output });
+    ).toEqual({
+      type: 'ok',
+      data: output,
+    });
   },
 );
 
 test('validates before applying the async mapper to the original DTO', async () => {
-  const dto = { id: 1, name: 'Ada' };
+  const dto = {
+    id: 1,
+    name: 'Ada',
+  };
   const validate = vi.fn((_raw: unknown) => {
     return [];
   });
@@ -112,7 +154,13 @@ test('validates before applying the async mapper to the original DTO', async () 
   });
 
   expect(
-    await runResponsePipeline({ type: 'ok', data: dto }, operation),
+    await runResponsePipeline(
+      {
+        type: 'ok',
+        data: dto,
+      },
+      operation,
+    ),
   ).toEqual({
     type: 'ok',
     data: { label: 'Ada' },
@@ -141,18 +189,30 @@ test('a thrown validator uses the contract fallback without calling the mapper',
 
   expect(
     await runResponsePipeline(
-      { type: 'ok', data: { id: 1, name: 'Ada' } },
+      {
+        type: 'ok',
+        data: {
+          id: 1,
+          name: 'Ada',
+        },
+      },
       operation,
     ),
   ).toEqual({
     type: 'error',
-    error: { kind: 'contract', errors: [] },
+    error: {
+      kind: 'contract',
+      errors: [],
+    },
   });
   expect(map).not.toHaveBeenCalled();
 });
 
 test('validation-only pipelines pass through the same DTO', async () => {
-  const dto = { id: 1, name: 'Ada' };
+  const dto = {
+    id: 1,
+    name: 'Ada',
+  };
   const validate = vi.fn((_raw: unknown) => {
     return [];
   });
@@ -162,7 +222,10 @@ test('validation-only pipelines pass through the same DTO', async () => {
     response: responsePipeline.validate(validate),
   });
   const result = await runResponsePipeline(
-    { type: 'ok', data: dto },
+    {
+      type: 'ok',
+      data: dto,
+    },
     operation,
   );
 
@@ -200,13 +263,22 @@ test.each([
       .map(map),
   });
   const result = await runResponsePipeline(
-    { type: 'ok', data: { id: 1, name: 'Ada' } },
+    {
+      type: 'ok',
+      data: {
+        id: 1,
+        name: 'Ada',
+      },
+    },
     operation,
   );
 
   expect(result).toEqual({
     type: 'error',
-    error: { kind: 'contract', errors: [] },
+    error: {
+      kind: 'contract',
+      errors: [],
+    },
   });
   expect(map).not.toHaveBeenCalled();
 });

@@ -48,7 +48,14 @@ export const createDispatch = <
     try {
       state = readState();
     } catch (error) {
-      report({ kind: 'readState', action, error }, onError);
+      report(
+        {
+          kind: 'readState',
+          action,
+          error,
+        },
+        onError,
+      );
 
       return;
     }
@@ -59,7 +66,14 @@ export const createDispatch = <
       try {
         writeState(commit.state);
       } catch (error) {
-        report({ kind: 'writeState', action, error }, onError);
+        report(
+          {
+            kind: 'writeState',
+            action,
+            error,
+          },
+          onError,
+        );
 
         return;
       }
@@ -84,7 +98,14 @@ export const createDispatch = <
         }
       });
     } catch (error) {
-      report({ kind: 'reducer', action, error }, onError);
+      report(
+        {
+          kind: 'reducer',
+          action,
+          error,
+        },
+        onError,
+      );
     }
   };
 

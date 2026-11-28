@@ -7,7 +7,10 @@ export const createProjectConfig = async (
   { common = false }: { common?: boolean } = {},
 ): Promise<Linter.Config[]> => {
   return [
-    ...(await createSvelteConfig({ tsconfigRootDir: root, common })),
+    ...(await createSvelteConfig({
+      tsconfigRootDir: root,
+      common,
+    })),
     {
       files: ['src/**/*.svelte'],
       rules: {

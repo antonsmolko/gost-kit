@@ -51,7 +51,11 @@ export const noComponentState = ESLintUtils.RuleCreator.withoutDocs({
             return;
           }
 
-          context.report({ node, messageId: 'componentState', data: { rune } });
+          context.report({
+            node,
+            messageId: 'componentState',
+            data: { rune },
+          });
         });
       },
     };

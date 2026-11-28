@@ -21,7 +21,13 @@ export const svelteRules = {
   'svelte/prefer-derived-over-derived-by': 'error',
   'svelte/prefer-writable-derived': 'error',
   'svelte/no-at-html-tags': 'error',
-  'svelte/block-lang': ['error', { script: 'ts', enforceScriptPresent: false }],
+  'svelte/block-lang': [
+    'error',
+    {
+      script: 'ts',
+      enforceScriptPresent: false,
+    },
+  ],
   'svelte/no-store-async': 'error',
   'svelte/no-ignored-unsubscribe': 'error',
 } satisfies Linter.RulesRecord;

@@ -65,7 +65,10 @@ const view = $derived.by(() => present(app.state.user));`;
 
 writeFileSync(filename, code);
 afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(root, {
+    recursive: true,
+    force: true,
+  });
 });
 RuleTester.afterAll = afterAll;
 RuleTester.describe = describe;
@@ -84,11 +87,19 @@ test('common cannot resolve from the consumer itself', () => {
 new RuleTester({
   languageOptions: {
     parser: parser.parser,
-    parserOptions: { projectService: true, tsconfigRootDir: root },
+    parserOptions: {
+      projectService: true,
+      tsconfigRootDir: root,
+    },
   },
 }).run('nested Store provenance', requireFeatureStateSelector, {
   valid: [],
   invalid: [
-    { filename, code, output: null, errors: [{ messageId: 'selectFeature' }] },
+    {
+      filename,
+      code,
+      output: null,
+      errors: [{ messageId: 'selectFeature' }],
+    },
   ],
 });

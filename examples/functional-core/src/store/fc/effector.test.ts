@@ -19,10 +19,16 @@ const effect: ApiEffect = createApiEffect(loadUser, {
     path: [],
   },
   onSuccess: (response) => {
-    return { action: 'users/SuccessReceiveAction', payload: { response } };
+    return {
+      action: 'users/SuccessReceiveAction',
+      payload: { response },
+    };
   },
   onError: (errors) => {
-    return { action: 'users/ErrorReceiveAction', payload: { errors } };
+    return {
+      action: 'users/ErrorReceiveAction',
+      payload: { errors },
+    };
   },
 });
 
@@ -62,7 +68,10 @@ test('unknown request failures are normalized for the error receiver', async () 
     {
       ...effect,
       onError: (errors) => {
-        return { action: 'users/ErrorReceiveAction', payload: { errors } };
+        return {
+          action: 'users/ErrorReceiveAction',
+          payload: { errors },
+        };
       },
     },
     async (...args) => {
@@ -97,7 +106,10 @@ test('success receiver exceptions reject without calling the error receiver', as
         onError: (errors) => {
           errorCalls += 1;
 
-          return { action: 'users/ErrorReceiveAction', payload: { errors } };
+          return {
+            action: 'users/ErrorReceiveAction',
+            payload: { errors },
+          };
         },
       },
       async () => {},
@@ -121,7 +133,10 @@ test('dispatch failures reject without being reclassified as API failures', asyn
         onError: (errors) => {
           errorCalls += 1;
 
-          return { action: 'users/ErrorReceiveAction', payload: { errors } };
+          return {
+            action: 'users/ErrorReceiveAction',
+            payload: { errors },
+          };
         },
       },
       async () => {

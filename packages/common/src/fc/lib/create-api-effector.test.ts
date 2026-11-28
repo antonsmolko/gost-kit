@@ -37,7 +37,10 @@ const effect: ApiEffect<typeof operation, SuccessAction, ErrorAction> =
       };
     },
     onError: (errors) => {
-      return { action: 'root/FailedAction' as const, payload: { errors } };
+      return {
+        action: 'root/FailedAction' as const,
+        payload: { errors },
+      };
     },
   });
 const setup = (response: Response, mapErrors?: () => AppError[]) => {
@@ -58,7 +61,14 @@ test('handler composes with effecting and dispatches the typed success action', 
     TestAction,
     ApiEffect<typeof operation, SuccessAction, ErrorAction>,
     readonly [ReturnType<typeof setup>]
-  >(setup(Response.json({ id: 1, name: 'Ada' })));
+  >(
+    setup(
+      Response.json({
+        id: 1,
+        name: 'Ada',
+      }),
+    ),
+  );
 
   await effector(effect, dispatch);
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({
@@ -72,7 +82,10 @@ test('request errors dispatch defaultError, preserving failure classification', 
   const onError = vi.fn(effect.onError);
 
   await setup(new Response(null, { status: 503 })).ApiEffect({
-    effect: { ...effect, onError },
+    effect: {
+      ...effect,
+      onError,
+    },
     dispatch,
   });
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({
@@ -90,13 +103,20 @@ test('request errors dispatch defaultError, preserving failure classification', 
 
 test('mapped AppErrors replace the fallback', async () => {
   const errors: AppError[] = [
-    { code: 'NAME', message: 'Invalid name', path: ['name'] },
+    {
+      code: 'NAME',
+      message: 'Invalid name',
+      path: ['name'],
+    },
   ];
   const dispatch = vi.fn(async () => {});
 
   await setup(new Response(null, { status: 422 }), () => {
     return errors;
-  }).ApiEffect({ effect, dispatch });
+  }).ApiEffect({
+    effect,
+    dispatch,
+  });
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({
     action: 'root/FailedAction',
     payload: {
@@ -108,17 +128,32 @@ test('mapped AppErrors replace the fallback', async () => {
 test('missing onSuccess skips dispatch and missing onError rejects the failure', async () => {
   const dispatch = vi.fn(async () => {});
 
-  await setup(Response.json({ id: 1, name: 'Ada' })).ApiEffect({
-    effect: { ...effect, onSuccess: undefined },
+  await setup(
+    Response.json({
+      id: 1,
+      name: 'Ada',
+    }),
+  ).ApiEffect({
+    effect: {
+      ...effect,
+      onSuccess: undefined,
+    },
     dispatch,
   });
   expect(dispatch).not.toHaveBeenCalled();
   await expect(
     setup(new Response(null, { status: 401 })).ApiEffect({
-      effect: { ...effect, onError: undefined },
+      effect: {
+        ...effect,
+        onError: undefined,
+      },
       dispatch,
     }),
-  ).rejects.toEqual({ kind: 'http', status: 401, errors: [] });
+  ).rejects.toEqual({
+    kind: 'http',
+    status: 401,
+    errors: [],
+  });
 });
 
 test('success callback errors propagate without invoking onError', async () => {
@@ -126,7 +161,12 @@ test('success callback errors propagate without invoking onError', async () => {
   const onError = vi.fn(effect.onError);
 
   await expect(
-    setup(Response.json({ id: 1, name: 'Ada' })).ApiEffect({
+    setup(
+      Response.json({
+        id: 1,
+        name: 'Ada',
+      }),
+    ).ApiEffect({
       effect: {
         ...effect,
         onSuccess: () => {
@@ -148,7 +188,10 @@ test('error callback errors propagate exactly once', async () => {
 
   await expect(
     setup(new Response(null, { status: 500 })).ApiEffect({
-      effect: { ...effect, onError },
+      effect: {
+        ...effect,
+        onError,
+      },
       dispatch: async () => {},
     }),
   ).rejects.toBe(error);
@@ -163,8 +206,16 @@ test('dispatch errors are not reclassified as request failures', async () => {
   });
 
   await expect(
-    setup(Response.json({ id: 1, name: 'Ada' })).ApiEffect({
-      effect: { ...effect, onError },
+    setup(
+      Response.json({
+        id: 1,
+        name: 'Ada',
+      }),
+    ).ApiEffect({
+      effect: {
+        ...effect,
+        onError,
+      },
       dispatch,
     }),
   ).rejects.toBe(error);
@@ -183,7 +234,10 @@ test('client implementation exceptions propagate without invoking onError', asyn
 
   await expect(
     handler.ApiEffect({
-      effect: { ...effect, onError },
+      effect: {
+        ...effect,
+        onError,
+      },
       dispatch: async () => {},
     }),
   ).rejects.toBe(error);
@@ -193,7 +247,12 @@ test('client implementation exceptions propagate without invoking onError', asyn
 test('handler waits for the nested action dispatch', async () => {
   const completed = Promise.withResolvers<void>();
   let finished = false;
-  const pending = setup(Response.json({ id: 1, name: 'Ada' }))
+  const pending = setup(
+    Response.json({
+      id: 1,
+      name: 'Ada',
+    }),
+  )
     .ApiEffect({
       effect,
       dispatch: () => {
@@ -221,7 +280,10 @@ test('effect callbacks and fallback metadata never reach the injected client', a
   });
 
   await expect(
-    handler.ApiEffect({ effect, dispatch: async () => {} }),
+    handler.ApiEffect({
+      effect,
+      dispatch: async () => {},
+    }),
   ).rejects.toBe(error);
 
   expect(request).toHaveBeenCalledExactlyOnceWith('post', '/users/{id}', {

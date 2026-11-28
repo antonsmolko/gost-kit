@@ -14,7 +14,10 @@ RuleTester.itOnly = test.only;
 const component = (code: string) => {
   compile(code, { filename: 'Component.svelte' });
 
-  return { code, filename: 'Component.svelte' };
+  return {
+    code,
+    filename: 'Component.svelte',
+  };
 };
 const valid = [
   '<script lang="ts">import type { undefined } from "./types"; let input = $state(undefined);</script><input bind:this={input} />',
@@ -149,7 +152,12 @@ new RuleTester({
       ...component(code),
       name,
       output: null,
-      errors: [{ messageId: 'componentState', data: { rune } }],
+      errors: [
+        {
+          messageId: 'componentState',
+          data: { rune },
+        },
+      ],
     };
   }),
 });
@@ -168,7 +176,12 @@ new RuleTester({ languageOptions: { parser: ts.parser } }).run(
       {
         code: 'let value = $state(0);',
         output: null,
-        errors: [{ messageId: 'componentState', data: { rune: '$state' } }],
+        errors: [
+          {
+            messageId: 'componentState',
+            data: { rune: '$state' },
+          },
+        ],
       },
     ],
   },

@@ -32,13 +32,22 @@ test('reducing composes root handlers and routes the narrowed action payload', (
     },
   });
   const reducer: Reducer<State, Action, Effect> = reducing({
-    root: { ...feature, ...other },
+    root: {
+      ...feature,
+      ...other,
+    },
   });
 
   expect(
     reducer(
-      { count: 0, previous: true },
-      { type: 'SetAction', payload: { count: 7 } },
+      {
+        count: 0,
+        previous: true,
+      },
+      {
+        type: 'SetAction',
+        payload: { count: 7 },
+      },
     ),
   ).toEqual({
     state: { count: 7 },
@@ -94,22 +103,38 @@ test('effects-only results preserve state and normalize a single effect to an ar
     root: {
       SetAction: ({ action }) => {
         return {
-          effects: { type: 'RecordEffect', value: action.payload.count },
+          effects: {
+            type: 'RecordEffect',
+            value: action.payload.count,
+          },
         };
       },
     },
   });
   const state = { count: 0 };
 
-  expect(reducer(state, { type: 'SetAction', payload: { count: 7 } })).toEqual({
+  expect(
+    reducer(state, {
+      type: 'SetAction',
+      payload: { count: 7 },
+    }),
+  ).toEqual({
     state,
-    effects: [{ type: 'RecordEffect', value: 7 }],
+    effects: [
+      {
+        type: 'RecordEffect',
+        value: 7,
+      },
+    ],
   });
 });
 
 test('an effects array passes through without changing its reference', () => {
   const effects: Effect[] = [
-    { type: 'RecordEffect', value: 7 },
+    {
+      type: 'RecordEffect',
+      value: 7,
+    },
     { type: 'OtherEffect' },
   ];
   const reducer: Reducer<
@@ -169,10 +194,25 @@ test('equal action names select their own namespace and retain distinct payloads
   });
   const state = { count: 0 };
   const actions: ScopedAction[] = [
-    { scope: 'users', type: 'LoadAction', payload: { page: 7 } },
-    { scope: 'roles', type: 'LoadAction', payload: { roleId: 'admin' } },
-    { type: 'LoadAction', payload: { reason: 'refresh' } },
-    { scope: 'root', type: 'LoadAction', payload: { reason: 'again' } },
+    {
+      scope: 'users',
+      type: 'LoadAction',
+      payload: { page: 7 },
+    },
+    {
+      scope: 'roles',
+      type: 'LoadAction',
+      payload: { roleId: 'admin' },
+    },
+    {
+      type: 'LoadAction',
+      payload: { reason: 'refresh' },
+    },
+    {
+      scope: 'root',
+      type: 'LoadAction',
+      payload: { reason: 'again' },
+    },
   ];
 
   expect(
@@ -211,14 +251,20 @@ test('the action namespace is independent of its state key', () => {
     SetAction: ({ action }, rootState) => {
       return {
         state: { name: `${rootState.alert}: ${action.payload.name}` },
-        effects: { type: 'RecordEffect', value: action.payload.name.length },
+        effects: {
+          type: 'RecordEffect',
+          value: action.payload.name.length,
+        },
       };
     },
   });
   const reducer: Reducer<RootState, RootAction, Effect> = reducing({
     users: scope('user', handlers),
   });
-  const state: RootState = { user: { name: '' }, alert: 'hello' };
+  const state: RootState = {
+    user: { name: '' },
+    alert: 'hello',
+  };
   const commit = reducer(state, {
     scope: 'users',
     type: 'SetAction',
@@ -226,8 +272,16 @@ test('the action namespace is independent of its state key', () => {
   });
 
   expect(commit).toEqual({
-    state: { user: { name: 'hello: Ada' }, alert: 'hello' },
-    effects: [{ type: 'RecordEffect', value: 3 }],
+    state: {
+      user: { name: 'hello: Ada' },
+      alert: 'hello',
+    },
+    effects: [
+      {
+        type: 'RecordEffect',
+        value: 3,
+      },
+    ],
   });
   expect(state.user.name).toBe('');
 });
@@ -266,8 +320,11 @@ test('requires complete non-optional handler coverage in every namespace', () =>
     root,
   });
   const undefinedHandler: Reducer<State, ScopedAction, Effect> = reducing({
-    // @ts-expect-error A possibly undefined handler cannot guarantee coverage.
-    users: { ...users, SetAction: undefined },
+    users: {
+      ...users,
+      // @ts-expect-error A possibly undefined handler cannot guarantee coverage.
+      SetAction: undefined,
+    },
     root,
   });
   const chooseUsers = (first: boolean) => {
@@ -279,7 +336,12 @@ test('requires complete non-optional handler coverage in every namespace', () =>
     root,
   });
   const chooseMap = (first: boolean) => {
-    return first ? { users, root } : { users };
+    return first
+      ? {
+          users,
+          root,
+        }
+      : { users };
   };
   const mapUnion: Reducer<State, ScopedAction, Effect> = reducing(
     // @ts-expect-error Every namespace-map alternative must be complete.
@@ -299,8 +361,11 @@ test('requires complete non-optional handler coverage in every namespace', () =>
     roles: users,
   });
   const unknownAction: Reducer<State, ScopedAction, Effect> = reducing({
-    // @ts-expect-error Unknown actions cannot be added to a namespace.
-    users: { ...users, ResetAction: root.ResetAction },
+    users: {
+      ...users,
+      // @ts-expect-error Unknown actions cannot be added to a namespace.
+      ResetAction: root.ResetAction,
+    },
     root,
   });
   const noActions: Reducer<State, never, Effect> = reducing({});
@@ -326,8 +391,11 @@ test('one scope/type pair cannot be declared twice in a handler map', () => {
     State,
     Extract<Action, { type: 'IdleAction' }>,
     never
+  > = reducing({
+    root: handlers,
     // @ts-expect-error One namespace has one table; duplicate object keys are rejected by TypeScript.
-  > = reducing({ root: handlers, root: handlers });
+    root: handlers,
+  });
   const duplicateAction: Reducer<
     State,
     Extract<Action, { type: 'IdleAction' }>,
@@ -386,8 +454,13 @@ test('requires a result contract or explicit generics for nonempty namespace map
   });
 
   expect(
-    explicit({ count: 0 }, { type: 'SetAction', payload: { count: 7 } }).state
-      .count,
+    explicit(
+      { count: 0 },
+      {
+        type: 'SetAction',
+        payload: { count: 7 },
+      },
+    ).state.count,
   ).toBe(7);
   void [untyped, withState, fromVariable, noActions];
 });

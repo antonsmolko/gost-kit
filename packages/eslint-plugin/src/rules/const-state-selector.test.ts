@@ -66,7 +66,10 @@ new RuleTester({
       extraFileExtensions: ['.svelte'],
     },
   },
-}).run('const-state-selector', requireFeatureStateSelector, { valid, invalid });
+}).run('const-state-selector', requireFeatureStateSelector, {
+  valid,
+  invalid,
+});
 
 test('combines presenter and selector rules without duplicate presenter diagnostics', async () => {
   const file = component(

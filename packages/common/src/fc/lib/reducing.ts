@@ -30,7 +30,13 @@ export const reducing = <
       ) => Draft<TState, TEffect>
     >;
     const readonlyState = state as DeepReadonly<TState>;
-    const draft = handler?.({ state: readonlyState, action }, readonlyState);
+    const draft = handler?.(
+      {
+        state: readonlyState,
+        action,
+      },
+      readonlyState,
+    );
     const effects = draft?.effects;
 
     return {

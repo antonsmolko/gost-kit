@@ -17,5 +17,8 @@ export const observe = <TState, TView>(
 
   flushSync();
 
-  return { values, stop };
+  return {
+    values,
+    stop,
+  };
 };

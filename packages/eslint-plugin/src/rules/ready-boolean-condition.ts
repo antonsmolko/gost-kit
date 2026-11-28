@@ -39,7 +39,10 @@ export const readyBooleanCondition = ESLintUtils.RuleCreator.withoutDocs({
         }
 
         if (!readyBooleanExpression(expression)) {
-          context.report({ node: expression, messageId: 'readyBoolean' });
+          context.report({
+            node: expression,
+            messageId: 'readyBoolean',
+          });
 
           return;
         }
@@ -62,7 +65,10 @@ export const readyBooleanCondition = ESLintUtils.RuleCreator.withoutDocs({
         }
 
         if (!checkType(expression)) {
-          context.report({ node: expression, messageId: 'readyBoolean' });
+          context.report({
+            node: expression,
+            messageId: 'readyBoolean',
+          });
         }
       },
     };

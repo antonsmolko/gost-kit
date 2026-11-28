@@ -21,19 +21,33 @@ const checkTypes = () => {
   });
 
   expectTypeOf(mapped.method).toEqualTypeOf<'post'>();
-  expectTypeOf(mapped.mapResponse({ id: 1, name: 'Ada' })).toEqualTypeOf<{
+  expectTypeOf(
+    mapped.mapResponse({
+      id: 1,
+      name: 'Ada',
+    }),
+  ).toEqualTypeOf<{
     label: string;
   }>();
 
-  const identity = defineOperation({ method: 'get', url: '/users/{id}' });
+  const identity = defineOperation({
+    method: 'get',
+    url: '/users/{id}',
+  });
 
   expectTypeOf(identity.mapResponse(null)).toEqualTypeOf<Nlx<TestUser>>();
 
-  const head = defineOperation({ method: 'head', url: '/head-json' });
+  const head = defineOperation({
+    method: 'head',
+    url: '/head-json',
+  });
 
   expectTypeOf(head.mapResponse(undefined)).toEqualTypeOf<undefined>();
 
-  const empty = defineOperation({ method: 'delete', url: '/empty' });
+  const empty = defineOperation({
+    method: 'delete',
+    url: '/empty',
+  });
 
   expectTypeOf(empty.mapResponse(undefined)).toEqualTypeOf<undefined>();
 
@@ -41,12 +55,18 @@ const checkTypes = () => {
     method: 'post';
     url: '/users/{id}';
     mapResponse?: (dto: TestUser) => string;
-  } = { method: 'post', url: '/users/{id}' };
+  } = {
+    method: 'post',
+    url: '/users/{id}',
+  };
   const optional = defineOperation(optionalMapper);
 
-  expectTypeOf(optional.mapResponse({ id: 1, name: 'Ada' })).toEqualTypeOf<
-    TestUser | string
-  >();
+  expectTypeOf(
+    optional.mapResponse({
+      id: 1,
+      name: 'Ada',
+    }),
+  ).toEqualTypeOf<TestUser | string>();
 
   const widened: ApiOperationDefinition<TestPaths> = {
     method: 'post',
@@ -58,7 +78,10 @@ const checkTypes = () => {
   const unknownResult = defineOperation(widened);
 
   expectTypeOf(
-    unknownResult.mapResponse({ id: 1, name: 'Ada' }),
+    unknownResult.mapResponse({
+      id: 1,
+      name: 'Ada',
+    }),
   ).toEqualTypeOf<unknown>();
 
   const pipeline = defineOperation({
@@ -77,9 +100,12 @@ const checkTypes = () => {
       }),
   });
 
-  expectTypeOf(pipeline.mapResponse({ id: 1, name: 'Ada' })).toEqualTypeOf<
-    Promise<{ label: string }>
-  >();
+  expectTypeOf(
+    pipeline.mapResponse({
+      id: 1,
+      name: 'Ada',
+    }),
+  ).toEqualTypeOf<Promise<{ label: string }>>();
 
   expectTypeOf(pipeline.validateResponse).toEqualTypeOf<ApiResponseValidator>();
   expectTypeOf(mapped.validateResponse).toEqualTypeOf<undefined>();
@@ -96,7 +122,10 @@ const checkTypes = () => {
     validatorOnly.validateResponse,
   ).toEqualTypeOf<ApiResponseValidator>();
   expectTypeOf(
-    validatorOnly.mapResponse({ id: 1, name: 'Ada' }),
+    validatorOnly.mapResponse({
+      id: 1,
+      name: 'Ada',
+    }),
   ).toEqualTypeOf<TestUser>();
 
   const optionalPipeline = (enabled: boolean) => {
@@ -116,9 +145,12 @@ const checkTypes = () => {
   };
   const conditional = defineOperation(optionalPipeline(true));
 
-  expectTypeOf(conditional.mapResponse({ id: 1, name: 'Ada' })).toEqualTypeOf<
-    TestUser | number
-  >();
+  expectTypeOf(
+    conditional.mapResponse({
+      id: 1,
+      name: 'Ada',
+    }),
+  ).toEqualTypeOf<TestUser | number>();
 
   const wrongMapper = responsePipeline
     .validate(() => {
@@ -156,10 +188,16 @@ const checkTypes = () => {
     },
   });
 
-  // @ts-expect-error unknown route
-  defineOperation({ method: 'get', url: '/missing' });
+  defineOperation({
+    method: 'get',
+    // @ts-expect-error unknown route
+    url: '/missing',
+  });
   // @ts-expect-error invalid method for route
-  defineOperation({ method: 'post', url: '/empty' });
+  defineOperation({
+    method: 'post',
+    url: '/empty',
+  });
   defineOperation({
     method: 'post',
     url: '/users/{id}',
@@ -188,7 +226,12 @@ test('operation construction does not call mapper and preserves route/mapper', (
     url: '/users/{id}',
     mapResponse,
   });
-  expect(operation.mapResponse({ id: 1, name: 'Ada' })).toEqual({
+  expect(
+    operation.mapResponse({
+      id: 1,
+      name: 'Ada',
+    }),
+  ).toEqual({
     label: 'Ada',
   });
 });
@@ -198,7 +241,10 @@ test('omitted mapper preserves null and DTO identity', () => {
     method: 'get',
     url: '/users/{id}',
   });
-  const dto = { id: 1, name: 'Ada' };
+  const dto = {
+    id: 1,
+    name: 'Ada',
+  };
 
   expect(operation.mapResponse(dto)).toBe(dto);
   expect(operation.mapResponse(null)).toBeNull();

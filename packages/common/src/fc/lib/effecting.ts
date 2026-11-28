@@ -22,7 +22,10 @@ export const effecting = <
 ): Effector<TAction, TEffect> => {
   const handlers = targets.reduce<Partial<EffectorHandlers<TAction, TEffect>>>(
     (merged, target) => {
-      return { ...merged, ...target };
+      return {
+        ...merged,
+        ...target,
+      };
     },
     {},
   );
@@ -32,6 +35,9 @@ export const effecting = <
       AsyncFn<[params: { effect: TEffect; dispatch: Dispatch<TAction> }]>
     >;
 
-    await handler?.({ effect, dispatch });
+    await handler?.({
+      effect,
+      dispatch,
+    });
   };
 };

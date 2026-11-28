@@ -27,9 +27,16 @@ export const createTypeScriptPolicy = ({
     tseslint.configs.recommended,
     compatibility,
     {
-      plugins: { '@stylistic': stylistic, 'import-x': importX, gost: plugin },
+      plugins: {
+        '@stylistic': stylistic,
+        'import-x': importX,
+        gost: plugin,
+      },
       languageOptions: {
-        parserOptions: { projectService: true, tsconfigRootDir },
+        parserOptions: {
+          projectService: true,
+          tsconfigRootDir,
+        },
       },
       rules: {
         ...sharedRules,
@@ -46,8 +53,14 @@ export const createTypeScriptPolicy = ({
   // filename selectors do not restrict the policy exported to framework adapters.
   return layers.reduce<Linter.Config>((policy, layer) => {
     return {
-      plugins: { ...policy.plugins, ...layer.plugins },
-      rules: { ...policy.rules, ...layer.rules },
+      plugins: {
+        ...policy.plugins,
+        ...layer.plugins,
+      },
+      rules: {
+        ...policy.rules,
+        ...layer.rules,
+      },
       languageOptions: {
         ...policy.languageOptions,
         ...layer.languageOptions,

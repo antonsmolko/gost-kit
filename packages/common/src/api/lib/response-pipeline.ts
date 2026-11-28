@@ -8,7 +8,10 @@ export const responsePipeline = {
       map: <TDto, TData>(
         mapResponse: (dto: TDto) => TData,
       ): Required<ApiResponsePipeline<TDto, TData>> => {
-        return { validate, mapResponse };
+        return {
+          validate,
+          mapResponse,
+        };
       },
     };
   },

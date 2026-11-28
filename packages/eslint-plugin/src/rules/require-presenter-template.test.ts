@@ -121,4 +121,7 @@ new RuleTester({
       extraFileExtensions: ['.svelte'],
     },
   },
-}).run('require-presenter templates', requirePresenter, { valid, invalid });
+}).run('require-presenter templates', requirePresenter, {
+  valid,
+  invalid,
+});

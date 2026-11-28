@@ -4,7 +4,10 @@ import { prepareResult } from './prepare-result';
 import type { TestUser } from '../types/api-client.test';
 
 const checkPipelineTypes = async () => {
-  const data: TestUser = { id: 1, name: 'Ada' };
+  const data: TestUser = {
+    id: 1,
+    name: 'Ada',
+  };
   const result = await captureRequest(async () => {
     return {
       data,

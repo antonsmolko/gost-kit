@@ -33,7 +33,12 @@ export const createStore = <
     effector,
     onError,
   });
-  const reset = createReset({ initState, readState, writeState, onError });
+  const reset = createReset({
+    initState,
+    readState,
+    writeState,
+    onError,
+  });
 
   return {
     get state() {

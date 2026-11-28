@@ -42,7 +42,11 @@ test('equal action names in different scopes retain their own payload types', ()
     handlers.users.LoadAction(
       {
         state,
-        action: { scope: 'users', type: 'LoadAction', payload: { page: 7 } },
+        action: {
+          scope: 'users',
+          type: 'LoadAction',
+          payload: { page: 7 },
+        },
       },
       state,
     )?.state,
@@ -64,7 +68,10 @@ test('equal action names in different scopes retain their own payload types', ()
     handlers.root.ShowAlertAction(
       {
         state,
-        action: { type: 'ShowAlertAction', payload: { message: 'Failed' } },
+        action: {
+          type: 'ShowAlertAction',
+          payload: { message: 'Failed' },
+        },
       },
       state,
     )?.state,

@@ -11,7 +11,10 @@ test('null alert has no visible block and empty text', () => {
 test.each(['Could not load user', ''])(
   'an alert renders its exact text: %j',
   (message) => {
-    const alert = Object.freeze({ status: 'error' as const, message });
+    const alert = Object.freeze({
+      status: 'error' as const,
+      message,
+    });
 
     expect(globalAlertPresenter({ alert })).toEqual({
       isVisible: true,
@@ -21,6 +24,9 @@ test.each(['Could not load user', ''])(
       isVisible: true,
       message,
     });
-    expect(alert).toEqual({ status: 'error', message });
+    expect(alert).toEqual({
+      status: 'error',
+      message,
+    });
   },
 );

@@ -2,11 +2,19 @@ import { expect, test, vi } from 'vitest';
 import { createApiClient } from './create-api-client';
 import type { TestPaths } from '../types/api-client.test';
 
-const user = { id: 1, name: 'Ada' };
+const user = {
+  id: 1,
+  name: 'Ada',
+};
 const get = [
   'get',
   '/users/{id}',
-  { params: { path: { id: 1 }, query: { active: true } } },
+  {
+    params: {
+      path: { id: 1 },
+      query: { active: true },
+    },
+  },
 ] as const;
 const setup = (response: Response) => {
   const fetch = vi.fn(async (_request: Request) => {
@@ -25,7 +33,10 @@ const setup = (response: Response) => {
 test('GET serializes typed path/query and returns centrally parsed data', async () => {
   const { api, fetch } = setup(Response.json(user));
 
-  expect(await api.request(...get)).toEqual({ type: 'ok', data: user });
+  expect(await api.request(...get)).toEqual({
+    type: 'ok',
+    data: user,
+  });
 
   const request = fetch.mock.calls[0][0];
 
@@ -55,10 +66,16 @@ test('204 and HEAD succeed with undefined and JSON null remains null', async () 
       'delete',
       '/empty',
     ),
-  ).toEqual({ type: 'ok', data: undefined });
+  ).toEqual({
+    type: 'ok',
+    data: undefined,
+  });
   expect(
     await setup(new Response(null)).api.request('head', '/health'),
-  ).toEqual({ type: 'ok', data: undefined });
+  ).toEqual({
+    type: 'ok',
+    data: undefined,
+  });
   expect(await setup(Response.json(null)).api.request(...get)).toEqual({
     type: 'ok',
     data: null,
@@ -74,13 +91,23 @@ test.each([
   async (_name, response) => {
     expect(await setup(response).api.request(...get)).toEqual({
       type: 'error',
-      error: { kind: 'http', status: response.status, errors: [] },
+      error: {
+        kind: 'http',
+        status: response.status,
+        errors: [],
+      },
     });
   },
 );
 
 test('custom error mapping runs once centrally with parsed error and response', async () => {
-  const errors = [{ code: 'NAME', message: 'Invalid name', path: ['name'] }];
+  const errors = [
+    {
+      code: 'NAME',
+      message: 'Invalid name',
+      path: ['name'],
+    },
+  ];
   const response = Response.json({ fields: ['name'] }, { status: 422 });
   const mapErrors = vi.fn(() => {
     return errors;
@@ -95,7 +122,11 @@ test('custom error mapping runs once centrally with parsed error and response', 
 
   expect(await api.request(...get)).toEqual({
     type: 'error',
-    error: { kind: 'http', status: 422, errors },
+    error: {
+      kind: 'http',
+      status: 422,
+      errors,
+    },
   });
   expect(mapErrors).toHaveBeenCalledExactlyOnceWith(
     { fields: ['name'] },
@@ -105,7 +136,11 @@ test('custom error mapping runs once centrally with parsed error and response', 
 
 test('onFailure sees mapped HTTP errors and the request returns the same failure', async () => {
   const errors = [
-    { code: 'invalid_session', message: 'Session expired', path: [] },
+    {
+      code: 'invalid_session',
+      message: 'Session expired',
+      path: [],
+    },
   ];
   const onFailure = vi.fn();
   const api = createApiClient<TestPaths>({
@@ -123,7 +158,11 @@ test('onFailure sees mapped HTTP errors and the request returns the same failure
 
   expect(result).toEqual({
     type: 'error',
-    error: { kind: 'http', status: 401, errors },
+    error: {
+      kind: 'http',
+      status: 401,
+      errors,
+    },
   });
   expect(onFailure).toHaveBeenCalledExactlyOnceWith({
     kind: 'http',
@@ -152,9 +191,15 @@ test('onFailure is isolated per client and runs only for failed requests', async
 
   expect(await first.request(...get)).toEqual({
     type: 'error',
-    error: { kind: 'network', errors: [] },
+    error: {
+      kind: 'network',
+      errors: [],
+    },
   });
-  expect(await second.request(...get)).toEqual({ type: 'ok', data: user });
+  expect(await second.request(...get)).toEqual({
+    type: 'ok',
+    data: user,
+  });
   expect(observeFirst).toHaveBeenCalledExactlyOnceWith({
     kind: 'network',
     errors: [],
@@ -175,12 +220,25 @@ test('onFailure observes each failed request once, including contract failures a
     fetch,
     onFailure,
   });
-  const contract = { kind: 'contract', status: 200, errors: [] };
-  const aborted = { kind: 'aborted', errors: [] };
+  const contract = {
+    kind: 'contract',
+    status: 200,
+    errors: [],
+  };
+  const aborted = {
+    kind: 'aborted',
+    errors: [],
+  };
 
-  expect(await api.request(...get)).toEqual({ type: 'error', error: contract });
+  expect(await api.request(...get)).toEqual({
+    type: 'error',
+    error: contract,
+  });
   expect(onFailure).toHaveBeenCalledExactlyOnceWith(contract);
-  expect(await api.request(...get)).toEqual({ type: 'error', error: aborted });
+  expect(await api.request(...get)).toEqual({
+    type: 'error',
+    error: aborted,
+  });
   expect(onFailure.mock.calls).toEqual([[contract], [aborted]]);
 });
 
@@ -198,7 +256,11 @@ test('an exception in onFailure is reported and preserves the request failure', 
   });
 
   try {
-    const failure = { kind: 'contract', status: 200, errors: [] };
+    const failure = {
+      kind: 'contract',
+      status: 200,
+      errors: [],
+    };
 
     expect(await api.request(...get)).toEqual({
       type: 'error',
@@ -206,7 +268,10 @@ test('an exception in onFailure is reported and preserves the request failure', 
     });
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
       'Error handler failed',
-      { failure, error },
+      {
+        failure,
+        error,
+      },
     );
   } finally {
     consoleError.mockRestore();
@@ -249,7 +314,10 @@ test.each([
 
     expect(await api.request(...get)).toEqual({
       type: 'error',
-      error: { kind, errors: [] },
+      error: {
+        kind,
+        errors: [],
+      },
     });
   },
 );
@@ -285,7 +353,10 @@ test('signal explains rejection but cannot override a resolved success', async (
 
   controller.abort();
 
-  const options = { ...get[2], signal: controller.signal };
+  const options = {
+    ...get[2],
+    signal: controller.signal,
+  };
   const rejected = createApiClient<TestPaths>({
     baseUrl: 'https://example.test',
     fetch: async () => {
@@ -295,19 +366,31 @@ test('signal explains rejection but cannot override a resolved success', async (
 
   expect(await rejected.request(get[0], get[1], options)).toEqual({
     type: 'error',
-    error: { kind: 'aborted', errors: [] },
+    error: {
+      kind: 'aborted',
+      errors: [],
+    },
   });
   expect(
     await setup(Response.json(user)).api.request(get[0], get[1], options),
-  ).toEqual({ type: 'ok', data: user });
+  ).toEqual({
+    type: 'ok',
+    data: user,
+  });
 });
 
 test('clients keep independent configuration and no browser origin is needed', async () => {
   const a = setup(Response.json(user));
   const b = setup(Response.json(null));
 
-  expect(await a.api.request(...get)).toEqual({ type: 'ok', data: user });
-  expect(await b.api.request(...get)).toEqual({ type: 'ok', data: null });
+  expect(await a.api.request(...get)).toEqual({
+    type: 'ok',
+    data: user,
+  });
+  expect(await b.api.request(...get)).toEqual({
+    type: 'ok',
+    data: null,
+  });
 });
 
 test.each(['application/json', 'text/plain'])(
@@ -323,7 +406,11 @@ test.each(['application/json', 'text/plain'])(
 
     expect(await setup(response).api.request(...get)).toEqual({
       type: 'error',
-      error: { kind: 'contract', status: 200, errors: [] },
+      error: {
+        kind: 'contract',
+        status: 200,
+        errors: [],
+      },
     });
   },
 );

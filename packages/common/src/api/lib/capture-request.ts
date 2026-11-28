@@ -9,8 +9,14 @@ export const captureRequest = async <TResponse>(
   try {
     const data = await operation();
 
-    return { type: 'ok', data };
+    return {
+      type: 'ok',
+      data,
+    };
   } catch (error) {
-    return { type: 'error', error: normalizeError(error, signal) };
+    return {
+      type: 'error',
+      error: normalizeError(error, signal),
+    };
   }
 };

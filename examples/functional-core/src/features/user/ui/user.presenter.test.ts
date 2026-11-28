@@ -9,7 +9,10 @@ test.each([
   ['ready', false],
   ['error', false],
 ] as const)('presents form state for status %s', (status, isLoading) => {
-  const state = userState({ email: 'ada@example.test', status });
+  const state = userState({
+    email: 'ada@example.test',
+    status,
+  });
 
   expect(userPresenter({ state })).toEqual({
     email: 'ada@example.test',
@@ -25,8 +28,15 @@ test.each([
 test.each(['idle', 'ready', 'loading', 'error'] as const)(
   'keeps the loaded user available during %s',
   (status) => {
-    const user: User = { id: '1', name: 'Ada', email: 'ada@example.test' };
-    const state = userState({ status, data: user });
+    const user: User = {
+      id: '1',
+      name: 'Ada',
+      email: 'ada@example.test',
+    };
+    const state = userState({
+      status,
+      data: user,
+    });
 
     const view = userPresenter({ state });
 
@@ -44,7 +54,11 @@ test('returns deterministic view data without changing the input state', () => {
     email: 'ada@example.test',
   });
   const errors = Object.freeze([
-    { code: 'OFFLINE', message: 'Offline', path: [] },
+    {
+      code: 'OFFLINE',
+      message: 'Offline',
+      path: [],
+    },
   ]);
   const state = Object.freeze(
     userState({

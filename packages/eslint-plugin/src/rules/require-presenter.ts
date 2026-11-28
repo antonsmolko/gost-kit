@@ -55,13 +55,19 @@ export const requirePresenter = ESLintUtils.RuleCreator.withoutDocs({
 
     const display = (node: TSESTree.Node) => {
       if (!readyValue(node)) {
-        context.report({ node, messageId: 'requirePresenter' });
+        context.report({
+          node,
+          messageId: 'requirePresenter',
+        });
       }
     };
 
     const binding = (node: TSESTree.Node) => {
       if (!readyPattern(node, isReady)) {
-        context.report({ node, messageId: 'requirePresenter' });
+        context.report({
+          node,
+          messageId: 'requirePresenter',
+        });
       }
     };
 
@@ -141,7 +147,10 @@ export const requirePresenter = ESLintUtils.RuleCreator.withoutDocs({
             );
           })
         ) {
-          context.report({ node: raw, messageId: 'requirePresenter' });
+          context.report({
+            node: raw,
+            messageId: 'requirePresenter',
+          });
         }
       },
       SvelteRenderTag(raw: TSESTree.Node) {
@@ -158,7 +167,10 @@ export const requirePresenter = ESLintUtils.RuleCreator.withoutDocs({
             return readyValue(argument);
           })
         ) {
-          context.report({ node: raw, messageId: 'requirePresenter' });
+          context.report({
+            node: raw,
+            messageId: 'requirePresenter',
+          });
         }
       },
       SvelteSnippetBlock(raw: TSESTree.Node) {
@@ -192,7 +204,10 @@ export const requirePresenter = ESLintUtils.RuleCreator.withoutDocs({
           !(by ? derivedValue(argument, isReady) : isReady(argument))
         ) {
           reportedDerived.add(node);
-          context.report({ node, messageId: 'requirePresenter' });
+          context.report({
+            node,
+            messageId: 'requirePresenter',
+          });
         }
       },
     };

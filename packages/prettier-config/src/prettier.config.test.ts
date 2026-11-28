@@ -29,9 +29,12 @@ test('formats JS/TS consistently and converges without framework plugins', async
   expect(formatted).toContain('(value: string) =>');
   expect(formatted).not.toContain('\r');
   expect(formatted.endsWith(';\n')).toBe(true);
-  expect(await format(formatted, { ...config, parser: 'typescript' })).toBe(
-    formatted,
-  );
+  expect(
+    await format(formatted, {
+      ...config,
+      parser: 'typescript',
+    }),
+  ).toBe(formatted);
 });
 
 test('preserves deliberately multiline objects and permits local overrides', async () => {

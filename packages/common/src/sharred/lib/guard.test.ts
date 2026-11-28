@@ -135,7 +135,12 @@ describe('guard for objects and collections', () => {
   it('recognizes Error and native Promise instances', () => {
     expect(guard.error(new Error('failure'))).toBe(true);
 
-    expect(guard.error({ name: 'Error', message: 'failure' })).toBe(false);
+    expect(
+      guard.error({
+        name: 'Error',
+        message: 'failure',
+      }),
+    ).toBe(false);
 
     expect(guard.promise(Promise.resolve(1))).toBe(true);
 

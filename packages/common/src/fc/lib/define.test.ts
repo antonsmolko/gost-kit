@@ -33,35 +33,66 @@ test('define.reducer infers feature handlers and checks their returned state', (
   };
   const rootState: RootState = {
     user: state,
-    auth: { user: { id: '42' }, roles: [] },
+    auth: {
+      user: { id: '42' },
+      roles: [],
+    },
   };
 
   expect(
     handlers.LoadAction(
-      { state, action: { type: 'LoadAction', payload: { count: 7 } } },
+      {
+        state,
+        action: {
+          type: 'LoadAction',
+          payload: { count: 7 },
+        },
+      },
       rootState,
     ),
   ).toEqual({
-    state: { status: 'loading', nested: { count: 7 }, items: ['42'] },
+    state: {
+      status: 'loading',
+      nested: { count: 7 },
+      items: ['42'],
+    },
   });
 
   define.reducer<FeatureState, Action>()({
     // @ts-expect-error Extra state keys must be rejected without a return annotation.
     LoadAction: ({ state }) => {
-      return { state: { ...state, wrongKey: 'loading' } };
+      return {
+        state: {
+          ...state,
+          wrongKey: 'loading',
+        },
+      };
     },
   });
   define.reducer<FeatureState, Action>()({
     // @ts-expect-error Extra nested state keys must also be rejected.
     LoadAction: ({ state }) => {
-      return { state: { ...state, nested: { count: 0, wrongKey: true } } };
+      return {
+        state: {
+          ...state,
+          nested: {
+            count: 0,
+            wrongKey: true,
+          },
+        },
+      };
     },
   });
   define.reducer<FeatureState, Action>()({
     // @ts-expect-error Returning void in another branch must not bypass the state check.
     LoadAction: ({ state, action }) => {
       return action.payload.count
-        ? { state: { ...state, wrongKey: true } }
+        ? {
+            state: {
+              ...state,
+              wrongKey: true,
+            },
+          }
         : undefined;
     },
   });
@@ -70,7 +101,13 @@ test('define.reducer infers feature handlers and checks their returned state', (
     LoadAction: ({
       state,
     }): { state?: FeatureState & { wrongKey: boolean } } => {
-      return { state: { ...state, items: [...state.items], wrongKey: true } };
+      return {
+        state: {
+          ...state,
+          items: [...state.items],
+          wrongKey: true,
+        },
+      };
     },
   });
   define.reducer<FeatureState, Action, never, RootState>()({
@@ -96,28 +133,45 @@ describe('define.state', () => {
   test('принимает фабрику с необязательным объектом параметров', () => {
     const createState = define.state(
       (options: { counter?: number } = {}): State => {
-        return { counter: options.counter ?? 0, name: '', items: [] };
+        return {
+          counter: options.counter ?? 0,
+          name: '',
+          items: [],
+        };
       },
     );
 
     expectTypeOf(createState).parameters.toEqualTypeOf<
       [options?: { counter?: number }]
     >();
-    expect(createState()).toEqual({ counter: 0, name: '', items: [] });
+    expect(createState()).toEqual({
+      counter: 0,
+      name: '',
+      items: [],
+    });
     expect(createState({ counter: 7 }).counter).toBe(7);
     expect(createState().items).not.toBe(createState().items);
   });
 
   test('создаёт состояние из initialState с частичными переопределениями', () => {
-    const initialState = { counter: 0, name: 'initial' };
+    const initialState = {
+      counter: 0,
+      name: 'initial',
+    };
     const createState = define.state(initialState);
 
-    expect(createState()).toEqual({ counter: 0, name: 'initial' });
+    expect(createState()).toEqual({
+      counter: 0,
+      name: 'initial',
+    });
     expect(createState({ counter: 7 })).toEqual({
       counter: 7,
       name: 'initial',
     });
-    expect(initialState).toEqual({ counter: 0, name: 'initial' });
+    expect(initialState).toEqual({
+      counter: 0,
+      name: 'initial',
+    });
     expect(createState()).not.toBe(initialState);
   });
 
@@ -139,13 +193,19 @@ describe('define.state', () => {
       counter: 0,
       name: 'initial',
     });
-    const overrides = { counter: undefined, name: 'updated' };
+    const overrides = {
+      counter: undefined,
+      name: 'updated',
+    };
 
     expect(createState(overrides)).toEqual({
       counter: undefined,
       name: 'updated',
     });
-    expect(overrides).toEqual({ counter: undefined, name: 'updated' });
+    expect(overrides).toEqual({
+      counter: undefined,
+      name: 'updated',
+    });
   });
 
   test('принимает null и ложные значения как явные переопределения', () => {
@@ -154,10 +214,20 @@ describe('define.state', () => {
       name: string;
       enabled: boolean;
       selected: Nlx<string>;
-    }>({ counter: 1, name: 'initial', enabled: true, selected: 'value' });
+    }>({
+      counter: 1,
+      name: 'initial',
+      enabled: true,
+      selected: 'value',
+    });
 
     expect(
-      createState({ counter: 0, name: '', enabled: false, selected: null }),
+      createState({
+        counter: 0,
+        name: '',
+        enabled: false,
+        selected: null,
+      }),
     ).toEqual({
       counter: 0,
       name: '',

@@ -8,7 +8,11 @@ import type { TestPaths, TestUser } from '../../api/types/api-client.test';
 type Action = { type: 'DoneAction' };
 
 const checkEffectTypes = () => {
-  const fallback = { code: 'FAILED', message: 'Failed', path: [] };
+  const fallback = {
+    code: 'FAILED',
+    message: 'Failed',
+    path: [],
+  };
   const postOperation = defineApiOperation<TestPaths>()({
     method: 'post',
     url: '/users/{id}',
@@ -55,7 +59,10 @@ const checkEffectTypes = () => {
     createApiClient<TestPaths>({ baseUrl: 'https://example.test' }),
   );
 
-  void handler.ApiEffect({ effect: empty, dispatch: async () => {} });
+  void handler.ApiEffect({
+    effect: empty,
+    dispatch: async () => {},
+  });
   void handler.ApiEffect({
     // @ts-expect-error effect type is not supported by this handler
     effect: { type: 'OtherEffect' },
@@ -89,7 +96,10 @@ const checkEffectTypes = () => {
     '/other': {
       get: { responses: { 200: { content: { 'application/json': string } } } };
     };
-  }>()({ method: 'get', url: '/other' });
+  }>()({
+    method: 'get',
+    url: '/other',
+  });
 
   // @ts-expect-error handler operations belong to its client schema
   createApiEffector<TestPaths, Action, typeof other>(

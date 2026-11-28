@@ -33,7 +33,10 @@ writeFileSync(
   }),
 );
 afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(root, {
+    recursive: true,
+    force: true,
+  });
 });
 RuleTester.afterAll = afterAll;
 RuleTester.describe = describe;
@@ -49,7 +52,10 @@ const fixture = (code: string) => {
   compile(code, { filename });
   writeFileSync(filename, code);
 
-  return { code, filename };
+  return {
+    code,
+    filename,
+  };
 };
 const component = (declaration: string, condition: string) => {
   return fixture(
@@ -178,32 +184,36 @@ const parserOptions = {
   extraFileExtensions: ['.svelte'],
 };
 
-new RuleTester({ languageOptions: { parser: svelte, parserOptions } }).run(
-  'ready-boolean-condition',
-  readyBooleanCondition,
-  {
-    valid,
-    invalid: [
-      ...invalid.map((entry) => {
-        return {
-          ...entry,
-          output: null,
-          errors: [{ messageId: 'readyBoolean' as const }],
-        };
-      }),
-      {
-        ...fixture(
-          '<script lang="ts">const value = "wrong";</script>{#if value}<p>A</p>{:else if !value}<p>B</p>{/if}',
-        ),
-        output: null,
-        errors: [{ messageId: 'readyBoolean' }, { messageId: 'readyBoolean' }],
-      },
-    ],
+new RuleTester({
+  languageOptions: {
+    parser: svelte,
+    parserOptions,
   },
-);
+}).run('ready-boolean-condition', readyBooleanCondition, {
+  valid,
+  invalid: [
+    ...invalid.map((entry) => {
+      return {
+        ...entry,
+        output: null,
+        errors: [{ messageId: 'readyBoolean' as const }],
+      };
+    }),
+    {
+      ...fixture(
+        '<script lang="ts">const value = "wrong";</script>{#if value}<p>A</p>{:else if !value}<p>B</p>{/if}',
+      ),
+      output: null,
+      errors: [{ messageId: 'readyBoolean' }, { messageId: 'readyBoolean' }],
+    },
+  ],
+});
 
 const withoutServices = new RuleTester({
-  languageOptions: { parser: svelte, parserOptions: { parser: ts.parser } },
+  languageOptions: {
+    parser: svelte,
+    parserOptions: { parser: ts.parser },
+  },
 });
 
 withoutServices.run(
@@ -260,42 +270,44 @@ test('ready reads require actual type services', async () => {
     lintInstance(false).lintText(entry.code, { filePath: entry.filename }),
   ).rejects.toThrow(/type information/u);
 });
-test.each([{ strict: false }, { strict: true, strictNullChecks: false }])(
-  'ready reads require strictNullChecks: %j',
-  async (compilerOptions) => {
-    const loose = mkdtempSync(join(tmpdir(), 'gost-ready-loose-'));
-
-    try {
-      symlinkSync(
-        join(root, 'node_modules'),
-        join(loose, 'node_modules'),
-        'dir',
-      );
-      writeFileSync(
-        join(loose, 'tsconfig.json'),
-        JSON.stringify({
-          compilerOptions: {
-            ...compilerOptions,
-            target: 'ESNext',
-            module: 'ESNext',
-          },
-          include: ['**/*.svelte'],
-        }),
-      );
-
-      const filename = join(loose, 'Loose.svelte');
-      const code =
-        '<script lang="ts">let { ready }: { ready: boolean | null } = $props();</script>{#if ready}<p>Ready</p>{/if}';
-
-      writeFileSync(filename, code);
-      await expect(
-        lintInstance(true, loose).lintText(code, { filePath: filename }),
-      ).rejects.toThrow(/strictNullChecks/u);
-    } finally {
-      rmSync(loose, { recursive: true, force: true });
-    }
+test.each([
+  { strict: false },
+  {
+    strict: true,
+    strictNullChecks: false,
   },
-);
+])('ready reads require strictNullChecks: %j', async (compilerOptions) => {
+  const loose = mkdtempSync(join(tmpdir(), 'gost-ready-loose-'));
+
+  try {
+    symlinkSync(join(root, 'node_modules'), join(loose, 'node_modules'), 'dir');
+    writeFileSync(
+      join(loose, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          ...compilerOptions,
+          target: 'ESNext',
+          module: 'ESNext',
+        },
+        include: ['**/*.svelte'],
+      }),
+    );
+
+    const filename = join(loose, 'Loose.svelte');
+    const code =
+      '<script lang="ts">let { ready }: { ready: boolean | null } = $props();</script>{#if ready}<p>Ready</p>{/if}';
+
+    writeFileSync(filename, code);
+    await expect(
+      lintInstance(true, loose).lintText(code, { filePath: filename }),
+    ).rejects.toThrow(/strictNullChecks/u);
+  } finally {
+    rmSync(loose, {
+      recursive: true,
+      force: true,
+    });
+  }
+});
 
 test('indexed reads respect noUncheckedIndexedAccess', async () => {
   const checked = mkdtempSync(join(tmpdir(), 'gost-ready-indexed-'));
@@ -333,13 +345,22 @@ test('indexed reads respect noUncheckedIndexedAccess', async () => {
     expect(result.fatalErrorCount).toBe(0);
     expect(
       result.messages.map(({ ruleId, messageId }) => {
-        return { ruleId, messageId };
+        return {
+          ruleId,
+          messageId,
+        };
       }),
     ).toEqual([
-      { ruleId: 'gost/ready-boolean-condition', messageId: 'readyBoolean' },
+      {
+        ruleId: 'gost/ready-boolean-condition',
+        messageId: 'readyBoolean',
+      },
     ]);
   } finally {
-    rmSync(checked, { recursive: true, force: true });
+    rmSync(checked, {
+      recursive: true,
+      force: true,
+    });
   }
 });
 

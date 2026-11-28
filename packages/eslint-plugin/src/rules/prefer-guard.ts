@@ -143,17 +143,33 @@ const checkOperand = (
       return undefined;
     }
 
-    return { method: candidate.value, value: value.argument, negated };
+    return {
+      method: candidate.value,
+      value: value.argument,
+      negated,
+    };
   }
 
   if (candidate.type === Node.Literal) {
     switch (candidate.value) {
       case null:
-        return { method: 'nlx', value, negated };
+        return {
+          method: 'nlx',
+          value,
+          negated,
+        };
       case true:
-        return { method: 'true', value, negated };
+        return {
+          method: 'true',
+          value,
+          negated,
+        };
       case false:
-        return { method: 'false', value, negated };
+        return {
+          method: 'false',
+          value,
+          negated,
+        };
     }
   }
 
@@ -161,7 +177,11 @@ const checkOperand = (
     const variable = findValueVariable(source.getScope(candidate), 'undefined');
 
     if (!variable || variable.defs.length === 0) {
-      return { method: 'ulx', value, negated };
+      return {
+        method: 'ulx',
+        value,
+        negated,
+      };
     }
   }
 
@@ -178,7 +198,11 @@ const equalityCheck = (
     node.right.name === 'Error' &&
     !findValueVariable(source.getScope(node.right), 'Error')?.defs.length
   ) {
-    return { method: 'error', value: node.left, negated: false };
+    return {
+      method: 'error',
+      value: node.left,
+      negated: false,
+    };
   }
 
   if (node.operator !== '===' && node.operator !== '!==') {
@@ -226,7 +250,11 @@ const nilCheck = (
     return undefined;
   }
 
-  return { method: 'nil', value: left.value, negated };
+  return {
+    method: 'nil',
+    value: left.value,
+    negated,
+  };
 };
 
 export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
@@ -275,7 +303,10 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
       context.report({
         node,
         messageId: 'preferGuard',
-        data: { method: check.method, source: path },
+        data: {
+          method: check.method,
+          source: path,
+        },
         fix:
           source.getCommentsInside(node).length > 0
             ? null
