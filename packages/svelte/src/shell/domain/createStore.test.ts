@@ -251,62 +251,68 @@ describe('createStore', () => {
       observed.stop();
     }
   });
-});
 
-test('keeps the configured reducer, effector and error handler for each store', async () => {
-  type Effect = { type: 'SaveEffect' };
+  test('uses the config fields read at each store creation', async () => {
+    type Effect = { type: 'SaveEffect' };
 
-  const originalFailure = new Error('original effect failed');
-  const replacementFailure = new Error('replacement effect failed');
-  const originalOnError = vi.fn();
-  const replacementOnError = vi.fn();
-  const config: StoreConfig<CounterState, CounterAction, Effect> = {
-    initState: () => {
-      return { counter: 0 };
-    },
-    reducer: (_state, action) => {
+    const originalFailure = new Error('original effect failed');
+    const replacementFailure = new Error('replacement effect failed');
+    const originalOnError = vi.fn();
+    const replacementOnError = vi.fn();
+    const config: StoreConfig<CounterState, CounterAction, Effect> = {
+      initState: () => {
+        return { counter: 0 };
+      },
+      reducer: (_state, action) => {
+        return {
+          state: { counter: action.payload.counter },
+          effects: [{ type: 'SaveEffect' }],
+        };
+      },
+      effector: async () => {
+        throw originalFailure;
+      },
+      onError: originalOnError,
+    };
+    const first = createStore(config);
+
+    config.initState = () => {
+      return { counter: 10 };
+    };
+    config.reducer = (_state, action) => {
       return {
-        state: { counter: action.payload.counter },
+        state: { counter: action.payload.counter * 2 },
         effects: [{ type: 'SaveEffect' }],
       };
-    },
-    effector: async () => {
-      throw originalFailure;
-    },
-    onError: originalOnError,
-  };
-  const first = createStore(config);
-
-  config.reducer = (_state, action) => {
-    return {
-      state: { counter: action.payload.counter * 2 },
-      effects: [{ type: 'SaveEffect' }],
     };
-  };
-  config.effector = async () => {
-    throw replacementFailure;
-  };
-  config.onError = replacementOnError;
+    config.effector = async () => {
+      throw replacementFailure;
+    };
+    config.onError = replacementOnError;
 
-  const second = createStore(config);
+    const second = createStore(config);
 
-  await first.dispatch('root/SetCounterAction', { counter: 3 });
-  await second.dispatch('root/SetCounterAction', { counter: 3 });
+    expect(first.state.counter).toBe(0);
+    expect(second.state.counter).toBe(10);
 
-  expect(first.state.counter).toBe(3);
-  expect(second.state.counter).toBe(6);
-  expect(originalOnError).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      kind: 'effect',
-      error: originalFailure,
-    }),
-  );
-  expect(replacementOnError).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      kind: 'effect',
-      error: replacementFailure,
-    }),
-  );
+    await first.dispatch('root/SetCounterAction', { counter: 3 });
+    await second.dispatch('root/SetCounterAction', { counter: 3 });
+
+    expect(first.state.counter).toBe(3);
+    expect(second.state.counter).toBe(6);
+    expect(originalOnError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: 'effect',
+        error: originalFailure,
+      }),
+    );
+    expect(replacementOnError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: 'effect',
+        error: replacementFailure,
+      }),
+    );
+  });
 });
 
 test('captures the factory and calls it without arguments on creation and every reset', async () => {
