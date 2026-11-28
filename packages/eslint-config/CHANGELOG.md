@@ -1,5 +1,17 @@
 # @gost-kit/eslint-config
 
+## 0.4.0
+
+### Minor Changes
+
+- 05d1e97: Require multiline object literals with two or more properties.
+  The autofix preserves comments and works with the shared Prettier config.
+
+### Patch Changes
+
+- Updated dependencies [05d1e97]
+  - @gost-kit/eslint-plugin@0.5.0
+
 ## 0.3.0
 
 ### Minor Changes

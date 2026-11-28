@@ -1,5 +1,12 @@
 # @gost-kit/eslint-config-svelte
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [05d1e97]
+  - @gost-kit/eslint-config@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
