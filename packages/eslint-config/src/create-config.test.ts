@@ -39,7 +39,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await rm(root, { recursive: true, force: true });
+  await rm(root, {
+    recursive: true,
+    force: true,
+  });
 });
 
 const lint = async (
@@ -67,7 +70,10 @@ test('opts into common helper diagnostics in plain TypeScript', async () => {
   const enabled = new ESLint({
     cwd: root,
     overrideConfigFile: true,
-    overrideConfig: createConfig({ tsconfigRootDir: root, common: true }),
+    overrideConfig: createConfig({
+      tsconfigRootDir: root,
+      common: true,
+    }),
   });
   const commonRules = (result: ESLint.LintResult) => {
     return result.messages
@@ -101,7 +107,10 @@ test('keeps nullish comparisons without strictNullChecks', async () => {
   const enabled = new ESLint({
     cwd: root,
     overrideConfigFile: true,
-    overrideConfig: createConfig({ tsconfigRootDir: root, common: true }),
+    overrideConfig: createConfig({
+      tsconfigRootDir: root,
+      common: true,
+    }),
   });
   const result = await lint(
     'export const read = (value: string | null): boolean => { return value === null; };',
@@ -261,7 +270,10 @@ describe.each(cases)('%s', (_policy, ruleId, source, extension) => {
     const result = await lint(source, `case.${extension}`);
 
     expect(result.messages).toContainEqual(
-      expect.objectContaining({ ruleId, severity: 2 }),
+      expect.objectContaining({
+        ruleId,
+        severity: 2,
+      }),
     );
   });
 });
@@ -393,9 +405,64 @@ test('autofixes and Prettier converge, including merged value/type imports', asy
   expect(second.messages).toEqual([]);
   expect(second.output ?? formatted).toBe(formatted);
   expect(
-    await format(formatted, { ...prettierConfig, parser: 'typescript' }),
+    await format(formatted, {
+      ...prettierConfig,
+      parser: 'typescript',
+    }),
   ).toBe(formatted);
   expect(formatted).toMatch(/import \{ token, type User \}/);
+});
+
+test('fixes nested object literals and converges with Prettier', async () => {
+  const source = [
+    'export type Pair = { first: number; second: number };',
+    'const { first, second } = { first: 1, second: 2 };',
+    'export const result = { state: { first, second } };',
+    'export const compact = { value: 1 };',
+  ].join('\n');
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    fix: true,
+    overrideConfig: createConfig({ tsconfigRootDir: root }),
+  });
+  const first = await lint(source, 'object-layout.ts', instance);
+  const formatting = {
+    ...prettierConfig,
+    parser: 'typescript',
+  };
+  const output = await format(first.output ?? source, formatting);
+  const repeated = await lint(output, 'object-layout.ts', instance);
+
+  expect(repeated.messages).toEqual([]);
+  expect(repeated.output).toBeUndefined();
+  expect(await format(output, formatting)).toBe(output);
+  expect(output).toContain(
+    'export type Pair = { first: number; second: number };',
+  );
+  expect(output).toContain('const { first, second } =');
+  expect(output).toContain('export const compact = { value: 1 };');
+  expect(output).toContain('state: {\n    first,\n    second,\n  }');
+});
+
+test('preserves the target of an inline next-line directive when fixing an object', async () => {
+  const source = [
+    'export const settings = { /* eslint-disable-next-line no-undef */ enabled: true,',
+    '  value: injectedValue,',
+    '};',
+  ].join('\n');
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    fix: true,
+    overrideConfig: createConfig({ tsconfigRootDir: root }),
+  });
+  const fixed = await lint(source, 'object-directive.js', instance);
+
+  expect(fixed.messages).toEqual([]);
+  expect(fixed.output).toContain(
+    '{\n/* eslint-disable-next-line no-undef */ enabled: true,',
+  );
 });
 
 test('all active rules are errors in JS, TS and test configurations', async () => {
@@ -484,10 +551,16 @@ test.each(['jsx', 'tsx'])(
     const result = await lint(source, `View.${extension}`);
 
     expect(result.messages).toContainEqual(
-      expect.objectContaining({ ruleId: 'eqeqeq', severity: 2 }),
+      expect.objectContaining({
+        ruleId: 'eqeqeq',
+        severity: 2,
+      }),
     );
     expect(result.messages).toContainEqual(
-      expect.objectContaining({ ruleId: 'curly', severity: 2 }),
+      expect.objectContaining({
+        ruleId: 'curly',
+        severity: 2,
+      }),
     );
   },
 );
