@@ -53,10 +53,15 @@ the Svelte binding only supplies reactivity.
 
 ## State and factories
 
-createStore accepts StoreConfig and returns Store, both public common types.
+`createStore` accepts `StoreConfig` and returns `Store`, both public common types.
 It replaces the complete state through `$state.raw`; it does not merge state
 or deeply proxy it. Each store has independent state. Reducers must return
 immutable replacements and preserve unchanged feature references.
+
+`createStore` reads the `initState`, `reducer`, `effector`, and `onError` fields
+once per call. The store keeps those function references for dispatch and
+reset. Replacing a field on the original config affects future stores created
+from that config. Existing stores keep the functions they received at creation.
 
 initState is a synchronous zero-argument factory, called once at creation and
 once per reset. Use a factory per scope and compose the root from them:
