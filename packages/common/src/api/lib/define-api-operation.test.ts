@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, test, vi } from 'vitest';
-import { defineApiOperation, response } from '..';
+import { defineApiOperation, response, type ApiResponseValidator } from '..';
 import type { ApiOperationDefinition } from '../types/api-operation-definition';
 import type { TestPaths, TestUser } from '../types/api-client.test';
 import type { Nlx } from '../../types';
@@ -76,6 +76,24 @@ const checkTypes = () => {
   expectTypeOf(pipeline.mapResponse({ id: 1, name: 'Ada' })).toEqualTypeOf<
     Promise<{ label: string }>
   >();
+
+  expectTypeOf(pipeline.validateResponse).toEqualTypeOf<ApiResponseValidator>();
+  expectTypeOf(mapped.validateResponse).toEqualTypeOf<undefined>();
+
+  const validatorOnly = defineOperation({
+    method: 'post',
+    url: '/users/{id}',
+    response: response.validate(() => {
+      return [];
+    }),
+  });
+
+  expectTypeOf(
+    validatorOnly.validateResponse,
+  ).toEqualTypeOf<ApiResponseValidator>();
+  expectTypeOf(
+    validatorOnly.mapResponse({ id: 1, name: 'Ada' }),
+  ).toEqualTypeOf<TestUser>();
 
   const optionalPipeline = (enabled: boolean) => {
     return {

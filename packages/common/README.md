@@ -520,6 +520,7 @@ const loadValidatedUser = defineApiOperation<Paths>()({
 The validator receives `unknown` and returns `AppError[]` synchronously.
 An empty array passes the original DTO to the mapper. A nonempty array reaches
 `onError(errors, failure)` with `kind: 'contract'` and skips mapping and success.
+Omit `.map(...)` to validate and pass the original DTO to `onSuccess`.
 An exception in either stage uses the existing contract failure and default
 error path. The mapper's awaited output determines the `onSuccess` argument.
 

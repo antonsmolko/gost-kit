@@ -2,8 +2,10 @@ import type { AnyFn } from '../../types';
 import type { ApiOperationDefinition } from './api-operation-definition';
 import type { apiOperationSchema } from './api-operation-schema';
 import type { ApiResponse } from './api-response';
-import type { ApiResponsePipeline } from './api-response-pipeline';
 import type { ApiResponseValidator } from './api-response-validator';
+
+type MapperData<TMapper> =
+  TMapper extends AnyFn<never[], infer TData> ? TData : never;
 
 export type DefinedApiOperation<
   TPaths extends object,
@@ -13,22 +15,25 @@ export type DefinedApiOperation<
     ? {
         readonly method: TDefinition['method'];
         readonly url: TDefinition['url'];
-        readonly validateResponse?: ApiResponseValidator;
         readonly mapResponse: (
           dto: ApiResponse<TPaths, TDefinition>,
         ) => TDefinition extends {
-          response: ApiResponsePipeline<never, infer TData>;
+          response: { mapResponse: AnyFn<never[], infer TData> };
         }
           ? TData
           : TDefinition extends { mapResponse: AnyFn<never[], infer TData> }
             ? TData
             : | ApiResponse<TPaths, TDefinition>
-              | ('response' extends keyof TDefinition
-                  ? ReturnType<NonNullable<TDefinition['response']>['map']>
-                  : never)
-              | ('mapResponse' extends keyof TDefinition
-                  ? ReturnType<NonNullable<TDefinition['mapResponse']>>
-                  : never);
+              | MapperData<
+                  | TDefinition['mapResponse']
+                  | NonNullable<TDefinition['response']>['mapResponse']
+                >;
         readonly [apiOperationSchema]?: TPaths;
-      }
+      } & (TDefinition extends { response: { validate: ApiResponseValidator } }
+        ? { readonly validateResponse: ApiResponseValidator }
+        : {
+            readonly validateResponse?: 'response' extends keyof TDefinition
+              ? NonNullable<TDefinition['response']>['validate']
+              : never;
+          })
     : never;

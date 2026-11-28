@@ -4,10 +4,11 @@ import type { ApiResponseValidator } from '../types/api-response-validator';
 export const response = {
   validate: (validate: ApiResponseValidator) => {
     return {
+      validate,
       map: <TDto, TData>(
-        map: (dto: TDto) => TData,
-      ): ApiResponsePipeline<TDto, TData> => {
-        return { validate, map };
+        mapResponse: (dto: TDto) => TData,
+      ): Required<ApiResponsePipeline<TDto, TData>> => {
+        return { validate, mapResponse };
       },
     };
   },

@@ -1,8 +1,9 @@
 import type { ApiOperation, ApiResult } from '../../api';
+import { guard } from '../../sharred';
 import type { AnyFn } from '../../types';
 
 /** Run response validation and mapping before effect callbacks. */
-export const mapApiResult = async (
+export const runResponsePipeline = async (
   result: ApiResult<unknown>,
   operation: ApiOperation,
 ): Promise<ApiResult<unknown>> => {
@@ -15,10 +16,18 @@ export const mapApiResult = async (
   const mapResponse = operation.mapResponse as AnyFn<[unknown]>;
 
   try {
-    const errors = operation.validateResponse?.(result.data);
+    if (operation.validateResponse) {
+      const errors = await Promise.resolve(
+        operation.validateResponse(result.data),
+      );
 
-    if (errors?.length) {
-      return { type: 'error', error: { kind: 'contract', errors } };
+      if (!guard.array(errors)) {
+        throw new TypeError('Response validator must return AppError[]');
+      }
+
+      if (errors.length > 0) {
+        return { type: 'error', error: { kind: 'contract', errors } };
+      }
     }
 
     return { type: 'ok', data: await mapResponse(result.data) };

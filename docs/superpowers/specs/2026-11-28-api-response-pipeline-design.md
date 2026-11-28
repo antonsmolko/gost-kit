@@ -20,7 +20,8 @@ The validator receives `unknown` and returns `AppError[]` synchronously. A
 mapper receives the original DTO. The method and URL determine its input
 type through OpenAPI. The awaited mapper return type determines the
 `onSuccess` argument. The builder describes the pipeline. The effector
-executes it.
+executes it. An operation can use `response.validate(validator)` by itself.
+Successful validation then passes the unchanged DTO to `onSuccess`.
 
 The existing `mapResponse` option remains available. Each operation
 chooses either the pipeline or `mapResponse`. With neither, the operation
@@ -50,8 +51,9 @@ different route and an operation with both forms were rejected.
    are skipped. The effector sends the existing `onError(errors, failure)`
    callback the returned list. Omitting the callback keeps the store
    reporter path.
-4. An exception from either stage follows the existing mapper exception
-   policy and becomes a contract failure with an empty error list.
+4. An exception from either stage or a validator result that is not an array
+   follows the existing mapper exception policy and becomes a contract failure
+   with an empty error list.
    The effect applies its existing `defaultError` fallback.
 
 The operation factory can store the validator alongside the existing

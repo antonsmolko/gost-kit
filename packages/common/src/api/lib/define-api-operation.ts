@@ -14,7 +14,7 @@ export const defineApiOperation = <TPaths extends object>() => {
       url: definition.url,
       ...(pipeline && { validateResponse: pipeline.validate }),
       mapResponse:
-        pipeline?.map ??
+        pipeline?.mapResponse ??
         definition.mapResponse ??
         ((dto: unknown) => {
           return dto;

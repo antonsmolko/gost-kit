@@ -1,6 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import { defineApiOperation, response, type ApiFailure } from '../../api';
-import { mapApiResult } from './map-api-result';
+import {
+  defineApiOperation,
+  response,
+  type ApiFailure,
+  type ApiResponseValidator,
+} from '../../api';
+import { runResponsePipeline } from './run-response-pipeline';
 import type { TestPaths, TestUser } from '../../api/types/api-client.test';
 
 test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
@@ -19,7 +24,7 @@ test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
     });
     const result = { type: 'error' as const, error: { kind, errors: [] } };
 
-    expect(await mapApiResult(result, operation)).toBe(result);
+    expect(await runResponsePipeline(result, operation)).toBe(result);
     expect(validate).not.toHaveBeenCalled();
     expect(mapResponse).not.toHaveBeenCalled();
   },
@@ -38,7 +43,10 @@ test('successful DTO is mapped exactly once and async mapper is awaited', async 
   });
 
   expect(
-    await mapApiResult({ type: 'ok', data: { id: 1, name: 'Ada' } }, operation),
+    await runResponsePipeline(
+      { type: 'ok', data: { id: 1, name: 'Ada' } },
+      operation,
+    ),
   ).toEqual({ type: 'ok', data: { label: 'Ada' } });
   expect(mapResponse).toHaveBeenCalledExactlyOnceWith({ id: 1, name: 'Ada' });
 });
@@ -61,7 +69,7 @@ test.each(['throw', 'reject'] as const)(
     });
 
     expect(
-      await mapApiResult(
+      await runResponsePipeline(
         { type: 'ok', data: { id: 1, name: 'Ada' } },
         operation,
       ),
@@ -81,7 +89,7 @@ test.each([null, undefined, false, 0, ''])(
     });
 
     expect(
-      await mapApiResult(
+      await runResponsePipeline(
         { type: 'ok', data: { id: 1, name: 'Ada' } },
         operation,
       ),
@@ -103,7 +111,9 @@ test('validates before applying the async mapper to the original DTO', async () 
     response: response.validate(validate).map(map),
   });
 
-  expect(await mapApiResult({ type: 'ok', data: dto }, operation)).toEqual({
+  expect(
+    await runResponsePipeline({ type: 'ok', data: dto }, operation),
+  ).toEqual({
     type: 'ok',
     data: { label: 'Ada' },
   });
@@ -130,8 +140,71 @@ test('a thrown validator uses the contract fallback without calling the mapper',
   });
 
   expect(
-    await mapApiResult({ type: 'ok', data: { id: 1, name: 'Ada' } }, operation),
+    await runResponsePipeline(
+      { type: 'ok', data: { id: 1, name: 'Ada' } },
+      operation,
+    ),
   ).toEqual({
+    type: 'error',
+    error: { kind: 'contract', errors: [] },
+  });
+  expect(map).not.toHaveBeenCalled();
+});
+
+test('validation-only pipelines pass through the same DTO', async () => {
+  const dto = { id: 1, name: 'Ada' };
+  const validate = vi.fn((_raw: unknown) => {
+    return [];
+  });
+  const operation = defineApiOperation<TestPaths>()({
+    method: 'post',
+    url: '/users/{id}',
+    response: response.validate(validate),
+  });
+  const result = await runResponsePipeline(
+    { type: 'ok', data: dto },
+    operation,
+  );
+
+  expect(validate).toHaveBeenCalledExactlyOnceWith(dto);
+
+  if (result.type === 'ok') {
+    expect(result.data).toBe(dto);
+  } else {
+    expect.unreachable('Expected the original DTO');
+  }
+});
+
+test.each([
+  [
+    'an invalid return value',
+    () => {
+      return undefined;
+    },
+  ],
+  [
+    'an untyped rejection',
+    () => {
+      return Promise.reject(new Error('Broken validator'));
+    },
+  ],
+])('validator returning %s fails the contract', async (_name, validate) => {
+  const map = vi.fn((dto: TestUser) => {
+    return dto.name;
+  });
+  const operation = defineApiOperation<TestPaths>()({
+    method: 'post',
+    url: '/users/{id}',
+    response: response
+      .validate(validate as unknown as ApiResponseValidator)
+      .map(map),
+  });
+  const result = await runResponsePipeline(
+    { type: 'ok', data: { id: 1, name: 'Ada' } },
+    operation,
+  );
+
+  expect(result).toEqual({
     type: 'error',
     error: { kind: 'contract', errors: [] },
   });
