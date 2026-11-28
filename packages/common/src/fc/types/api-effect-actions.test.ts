@@ -27,7 +27,11 @@ const operation = defineApiOperation<TestPaths>()({
 const options = {
   params: { path: { id: 1 } },
   body: { name: 'Ada' },
-  defaultError: { code: 'LOAD', message: 'Failed', path: [] },
+  defaultError: {
+    code: 'LOAD',
+    message: 'Failed',
+    path: [],
+  },
 };
 
 const checkActionRoles = () => {
@@ -38,13 +42,19 @@ const checkActionRoles = () => {
     onSuccess: (user) => {
       expectTypeOf(user).toEqualTypeOf<{ label: string }>();
 
-      return { action: 'root/LoadedAction', payload: { label: user.label } };
+      return {
+        action: 'root/LoadedAction',
+        payload: { label: user.label },
+      };
     },
     onError: (errors, failure) => {
       expectTypeOf(errors).toEqualTypeOf<AppError[]>();
       expectTypeOf(failure).toEqualTypeOf<ApiFailure>();
 
-      return { action: 'root/FailedAction', payload: { errors } };
+      return {
+        action: 'root/FailedAction',
+        payload: { errors },
+      };
     },
   });
   const secondSuccess: Effect = createApiEffect(operation, {
@@ -57,7 +67,10 @@ const checkActionRoles = () => {
     ...valid,
     // @ts-expect-error success callback cannot return an error action
     onSuccess: () => {
-      return { action: 'root/FailedAction', payload: { errors: [] } };
+      return {
+        action: 'root/FailedAction',
+        payload: { errors: [] },
+      };
     },
   };
   const swappedError: Effect = {
@@ -74,7 +87,10 @@ const checkActionRoles = () => {
       return { action: 'root/FailedAction' };
     },
   };
-  const noData = { action: 'root/EmptyAction' as const, payload: 2 };
+  const noData = {
+    action: 'root/EmptyAction' as const,
+    payload: 2,
+  };
   const extraPayload: Effect = {
     ...valid,
     // @ts-expect-error Callback results cannot add data to a no-data action.
@@ -91,7 +107,10 @@ const checkActionRoles = () => {
     ...options,
     // @ts-expect-error explicit factory action roles are checked too
     onSuccess: () => {
-      return { action: 'root/FailedAction', payload: { errors: [] } };
+      return {
+        action: 'root/FailedAction',
+        payload: { errors: [] },
+      };
     },
   });
   type FeatureSuccessAction = SuccessAction & { scope: 'users' };
@@ -104,10 +123,16 @@ const checkActionRoles = () => {
   > = createApiEffect(operation, {
     ...options,
     onSuccess: (user) => {
-      return { action: 'users/LoadedAction', payload: { label: user.label } };
+      return {
+        action: 'users/LoadedAction',
+        payload: { label: user.label },
+      };
     },
     onError: (errors) => {
-      return { action: 'users/FailedAction', payload: { errors } };
+      return {
+        action: 'users/FailedAction',
+        payload: { errors },
+      };
     },
   });
   const wrongScope: ApiEffect<
@@ -118,13 +143,19 @@ const checkActionRoles = () => {
     ...scoped,
     // @ts-expect-error required scope is preserved for the error action
     onError: (errors) => {
-      return { action: 'other/FailedAction', payload: { errors } };
+      return {
+        action: 'other/FailedAction',
+        payload: { errors },
+      };
     },
   };
   const swappedFactory = createApiEffect(operation, {
     ...options,
     onSuccess: () => {
-      return { action: 'root/FailedAction', payload: { errors: [] } };
+      return {
+        action: 'root/FailedAction',
+        payload: { errors: [] },
+      };
     },
     onError: () => {
       return { action: 'root/EmptyAction' };
@@ -145,16 +176,31 @@ const checkActionRoles = () => {
     createApiEffect(operation, {
       ...options,
       onError: (errors) => {
-        return { action: 'root/FailedAction', payload: { errors } };
+        return {
+          action: 'root/FailedAction',
+          payload: { errors },
+        };
       },
     });
   const api = createApiClient<TestPaths>({ baseUrl: 'https://example.test' });
   const handler = createApiEffector<TestPaths, Action, typeof operation>(api);
 
-  void handler.ApiEffect({ effect: valid, dispatch: async () => {} });
-  void handler.ApiEffect({ effect: secondSuccess, dispatch: async () => {} });
-  void handler.ApiEffect({ effect: successOnly, dispatch: async () => {} });
-  void handler.ApiEffect({ effect: errorOnly, dispatch: async () => {} });
+  void handler.ApiEffect({
+    effect: valid,
+    dispatch: async () => {},
+  });
+  void handler.ApiEffect({
+    effect: secondSuccess,
+    dispatch: async () => {},
+  });
+  void handler.ApiEffect({
+    effect: successOnly,
+    dispatch: async () => {},
+  });
+  void handler.ApiEffect({
+    effect: errorOnly,
+    dispatch: async () => {},
+  });
   void handler.ApiEffect({
     effect: withoutCallbacks,
     dispatch: async () => {},
@@ -166,7 +212,10 @@ const checkActionRoles = () => {
     typeof operation
   >(api);
 
-  void featureHandler.ApiEffect({ effect: scoped, dispatch: async () => {} });
+  void featureHandler.ApiEffect({
+    effect: scoped,
+    dispatch: async () => {},
+  });
 
   const unrelatedError = createApiEffect(operation, {
     ...options,
@@ -175,8 +224,11 @@ const checkActionRoles = () => {
     },
   });
 
-  // @ts-expect-error both callback results must belong to RootAction
-  void handler.ApiEffect({ effect: unrelatedError, dispatch: async () => {} });
+  void handler.ApiEffect({
+    // @ts-expect-error both callback results must belong to RootAction
+    effect: unrelatedError,
+    dispatch: async () => {},
+  });
 
   return [
     valid,

@@ -46,7 +46,10 @@ test.each([undefined, { isEnabled: false }])(
   'runs the reducer without logging when disabled: %s',
   (config) => {
     const output = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const commit: Commit<State, Effect> = { state: { count: 1 }, effects: [] };
+    const commit: Commit<State, Effect> = {
+      state: { count: 1 },
+      effects: [],
+    };
     const reducer = vi.fn<Reducer<State, Action, Effect>>(() => {
       return commit;
     });
@@ -97,8 +100,16 @@ test('logs the full scoped action while equal type names select different handle
   const logged = logReducer(reducer, { isEnabled: true });
   const state = { count: 0 };
   const actions: Action[] = [
-    { scope: 'users', type: 'LoadAction', page: 7 },
-    { scope: 'roles', type: 'LoadAction', roleId: 'admin' },
+    {
+      scope: 'users',
+      type: 'LoadAction',
+      page: 7,
+    },
+    {
+      scope: 'roles',
+      type: 'LoadAction',
+      roleId: 'admin',
+    },
   ];
 
   actions.forEach((action, index) => {
@@ -110,7 +121,12 @@ test('logs the full scoped action while equal type names select different handle
       '📟 %c%s',
       expect.any(String),
       `${action.scope}/${action.type}`,
-      { trigger: action, prev: state, next: commit.state, effects: [] },
+      {
+        trigger: action,
+        prev: state,
+        next: commit.state,
+        effects: [],
+      },
     );
   });
 });

@@ -19,7 +19,10 @@ test('uses the trigger name and logs a snapshot of the payload', async () => {
     '📟 %c%s',
     expect.any(String),
     'LoadAction',
-    { trigger: { type: 'LoadAction' }, state: { count: 1 } },
+    {
+      trigger: { type: 'LoadAction' },
+      state: { count: 1 },
+    },
   );
 });
 
@@ -28,7 +31,10 @@ test('a serialization failure does not escape or write an incomplete log', async
 
   // BigInt cannot be serialized with JSON.stringify.
   expect(() => {
-    return logInfoAsync({ trigger: { type: 'LoadAction' }, value: 1n });
+    return logInfoAsync({
+      trigger: { type: 'LoadAction' },
+      value: 1n,
+    });
   }).not.toThrow();
   await Promise.resolve();
   expect(output).not.toHaveBeenCalled();

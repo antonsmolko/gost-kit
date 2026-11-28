@@ -19,7 +19,11 @@ before(async () => {
   await writeFile(
     join(root, 'tsconfig.json'),
     JSON.stringify({
-      compilerOptions: { strict: true, target: 'ES2024', module: 'ESNext' },
+      compilerOptions: {
+        strict: true,
+        target: 'ES2024',
+        module: 'ESNext',
+      },
       include: ['**/*.ts', '**/*.svelte'],
     }),
   );
@@ -31,7 +35,10 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(root, { recursive: true, force: true });
+  await rm(root, {
+    recursive: true,
+    force: true,
+  });
 });
 
 const lint = async (file: string, source: string) => {

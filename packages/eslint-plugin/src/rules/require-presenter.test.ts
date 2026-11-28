@@ -170,7 +170,10 @@ new RuleTester({
       extraFileExtensions: ['.svelte'],
     },
   },
-}).run('require-presenter', requirePresenter, { valid, invalid });
+}).run('require-presenter', requirePresenter, {
+  valid,
+  invalid,
+});
 
 test('requires type services only when deciding a presenter call', async () => {
   const eslint = new ESLint({

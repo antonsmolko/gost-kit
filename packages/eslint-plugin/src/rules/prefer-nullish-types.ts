@@ -102,7 +102,10 @@ export const preferNullishTypes = ESLintUtils.RuleCreator.withoutDocs<
         context.report({
           node,
           messageId: 'preferAlias',
-          data: { name, source: path },
+          data: {
+            name,
+            source: path,
+          },
           fix: canFix
             ? (fixer) => {
                 const binding = useImport(path, name, 'type');

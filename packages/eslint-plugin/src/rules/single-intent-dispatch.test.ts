@@ -61,11 +61,17 @@ const fixture = (
   compile(code, { filename });
   writeFileSync(filename, code);
 
-  return { filename, code };
+  return {
+    filename,
+    code,
+  };
 };
 
 afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(root, {
+    recursive: true,
+    force: true,
+  });
 });
 RuleTester.afterAll = afterAll;
 RuleTester.describe = describe;
@@ -453,7 +459,10 @@ test('enabled typed component requires type services', () => {
 });
 
 new RuleTester({
-  languageOptions: { parser: svelte, parserOptions: { parser: ts.parser } },
+  languageOptions: {
+    parser: svelte,
+    parserOptions: { parser: ts.parser },
+  },
 }).run('single-intent-dispatch skips untyped scripts', singleIntentDispatch, {
   valid: [
     {
@@ -464,7 +473,10 @@ new RuleTester({
       filename: 'Mixed.svelte',
       code: '<script lang="ts" module>type Action = {type: "OneAction"};</script><script>const send = () => {}; const handle = () => { send(); send(); };</script><button onclick={handle}>Go</button>',
     },
-    { filename: 'Stateless.svelte', code: '<p>Ready</p>' },
+    {
+      filename: 'Stateless.svelte',
+      code: '<p>Ready</p>',
+    },
   ],
   invalid: [],
 });

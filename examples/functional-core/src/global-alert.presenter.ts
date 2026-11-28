@@ -8,5 +8,8 @@ export const globalAlertPresenter = ({
 }: {
   alert: RootState['alert'];
 }): AlertViewState => {
-  return { isVisible: !guard.nlx(alert), message: alert?.message ?? '' };
+  return {
+    isVisible: !guard.nlx(alert),
+    message: alert?.message ?? '',
+  };
 };

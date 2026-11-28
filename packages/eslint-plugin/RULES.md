@@ -460,3 +460,11 @@ Both rules support `--fix` and reuse visible imports. They report without a
 fix where the replacement could discard a comment or introducing an import
 would turn a TypeScript script into a module. The guard rule does not add an
 ESM value import to a `.cts` file.
+
+## gost/object-literal-newlines
+
+Object literals with at least two properties use one line per property and a
+separate closing brace. A one-property literal also wraps around a multiline
+property. ESLint fixes whitespace around the properties and closing brace.
+Fixes leave lines targeted by suppression directives for manual formatting.
+This rule visits object expressions, including those in Svelte source.

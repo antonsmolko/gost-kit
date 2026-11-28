@@ -23,7 +23,11 @@ test('demo user response preserves the 400ms delay', async () => {
 
   expect(await pending).toEqual({
     type: 'ok',
-    data: { user_id: 1, full_name: 'Ada Lovelace', email: 'ada@example.test' },
+    data: {
+      user_id: 1,
+      full_name: 'Ada Lovelace',
+      email: 'ada@example.test',
+    },
   });
 });
 
@@ -38,6 +42,9 @@ test('configured demo failure remains a normalized network result', async () => 
 
   expect(await pending).toEqual({
     type: 'error',
-    error: { kind: 'network', errors: [] },
+    error: {
+      kind: 'network',
+      errors: [],
+    },
   });
 });

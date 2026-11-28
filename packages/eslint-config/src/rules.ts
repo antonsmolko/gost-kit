@@ -5,9 +5,16 @@ export const sharedRules = {
   eqeqeq: ['error', 'always'],
   'no-var': 'error',
   'prefer-const': 'error',
-  'no-unused-vars': ['error', { args: 'all', argsIgnorePattern: '^_' }],
+  'no-unused-vars': [
+    'error',
+    {
+      args: 'all',
+      argsIgnorePattern: '^_',
+    },
+  ],
   'no-else-return': ['error', { allowElseIf: false }],
   'object-shorthand': ['error', 'always'],
+  'gost/object-literal-newlines': 'error',
   'import-x/no-duplicates': ['error', { 'prefer-inline': true }],
   'import-x/no-default-export': 'error',
   'arrow-body-style': ['error', 'always'],
@@ -24,10 +31,26 @@ export const sharedRules = {
   ],
   '@stylistic/padding-line-between-statements': [
     'error',
-    { blankLine: 'always', prev: '*', next: 'if' },
-    { blankLine: 'always', prev: '*', next: 'return' },
-    { blankLine: 'always', prev: ['const', 'let', 'var', 'export'], next: '*' },
-    { blankLine: 'always', prev: '*', next: ['const', 'let', 'var', 'export'] },
+    {
+      blankLine: 'always',
+      prev: '*',
+      next: 'if',
+    },
+    {
+      blankLine: 'always',
+      prev: '*',
+      next: 'return',
+    },
+    {
+      blankLine: 'always',
+      prev: ['const', 'let', 'var', 'export'],
+      next: '*',
+    },
+    {
+      blankLine: 'always',
+      prev: '*',
+      next: ['const', 'let', 'var', 'export'],
+    },
     {
       blankLine: 'any',
       prev: ['const', 'let', 'var', 'export'],

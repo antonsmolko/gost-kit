@@ -5,14 +5,22 @@ import type { Reset } from '../types/reset';
 import type { ResetError } from '../types/reset-error';
 
 const usersState = define.state<{ errors: string[] }>((options = {}) => {
-  return { errors: [], ...options };
+  return {
+    errors: [],
+    ...options,
+  };
 });
 const rootState = define.state<{
   users: ReturnType<typeof usersState>;
   auth: { token: string };
   alerts: string[];
 }>((options = {}) => {
-  return { users: usersState(), auth: { token: '' }, alerts: [], ...options };
+  return {
+    users: usersState(),
+    auth: { token: '' },
+    alerts: [],
+    ...options,
+  };
 });
 
 test('creates initial nested defaults on every reset without mutating prior state', () => {
@@ -51,7 +59,10 @@ test('creates initial nested defaults on every reset without mutating prior stat
 });
 
 test('preserves multiple excluded references and publishes only the composed root', () => {
-  const previous = rootState({ auth: { token: 'session' }, alerts: ['saved'] });
+  const previous = rootState({
+    auth: { token: 'session' },
+    alerts: ['saved'],
+  });
   const initial = Object.freeze(rootState());
   let state = previous;
   const writes: (typeof state)[] = [];
@@ -71,7 +82,11 @@ test('preserves multiple excluded references and publishes only the composed roo
   reset({ excluded: ['auth', 'alerts', 'auth'] });
 
   expect(writes).toEqual([
-    { users: { errors: [] }, auth: { token: 'session' }, alerts: ['saved'] },
+    {
+      users: { errors: [] },
+      auth: { token: 'session' },
+      alerts: ['saved'],
+    },
   ]);
   expect(state.auth).toBe(previous.auth);
   expect(state.alerts).toBe(previous.alerts);
@@ -107,7 +122,12 @@ test.each([null, 'auth', '', {}, { length: 0 }, 7, false])(
     const readState = vi.fn(rootState);
     const writeState = vi.fn();
     const onError = vi.fn();
-    const reset = createReset({ initState, readState, writeState, onError });
+    const reset = createReset({
+      initState,
+      readState,
+      writeState,
+      onError,
+    });
 
     Reflect.apply(reset, undefined, [{ excluded }]);
     expect(onError).toHaveBeenCalledExactlyOnceWith({
@@ -184,10 +204,26 @@ test('reports a read failure without publishing or throwing', () => {
 });
 
 test.each([
-  { current: { users: [] }, initial: {}, key: 'users' },
-  { current: {}, initial: { users: [] }, key: 'users' },
-  { current: {}, initial: {}, key: 'unknown' },
-  { current: {}, initial: {}, key: 'toString' },
+  {
+    current: { users: [] },
+    initial: {},
+    key: 'users',
+  },
+  {
+    current: {},
+    initial: { users: [] },
+    key: 'users',
+  },
+  {
+    current: {},
+    initial: {},
+    key: 'unknown',
+  },
+  {
+    current: {},
+    initial: {},
+    key: 'toString',
+  },
 ])(
   'skips excluded keys absent from either root: %j',
   ({ current, initial, key }) => {
@@ -209,7 +245,10 @@ test.each([
 );
 
 test('preserves available scopes while skipping missing and inherited keys', () => {
-  const current = rootState({ auth: { token: 'session' }, alerts: ['old'] });
+  const current = rootState({
+    auth: { token: 'session' },
+    alerts: ['old'],
+  });
   const initial = Object.freeze(rootState());
   const writeState = vi.fn();
   const reset = createReset({
@@ -242,11 +281,17 @@ test.each([true, false])(
     type State = { auth: string; debug?: boolean };
 
     const current: State = hasCurrentScope
-      ? { auth: 'session', debug: true }
+      ? {
+          auth: 'session',
+          debug: true,
+        }
       : { auth: 'session' };
     const initial: State = hasCurrentScope
       ? { auth: '' }
-      : { auth: '', debug: false };
+      : {
+          auth: '',
+          debug: false,
+        };
     const writeState = vi.fn();
     const reset = createReset({
       initState: () => {
@@ -261,17 +306,28 @@ test.each([true, false])(
     reset({ excluded: ['debug', 'auth'] });
 
     expect(writeState).toHaveBeenCalledExactlyOnceWith(
-      hasCurrentScope ? { auth: 'session' } : { auth: 'session', debug: false },
+      hasCurrentScope
+        ? { auth: 'session' }
+        : {
+            auth: 'session',
+            debug: false,
+          },
     );
   },
 );
 
 test('resets reshaped roots while preserving only valid scopes', () => {
-  const old = { users: ['Ada'], debug: true };
+  const old = {
+    users: ['Ada'],
+    debug: true,
+  };
   const writeState = vi.fn();
   const reset = createReset({
     initState: () => {
-      return { users: [] as string[], auth: '' };
+      return {
+        users: [] as string[],
+        auth: '',
+      };
     },
     readState: () => {
       return old;
@@ -280,9 +336,15 @@ test('resets reshaped roots while preserving only valid scopes', () => {
   });
 
   reset({ excluded: ['users'] });
-  expect(writeState).toHaveBeenLastCalledWith({ users: ['Ada'], auth: '' });
+  expect(writeState).toHaveBeenLastCalledWith({
+    users: ['Ada'],
+    auth: '',
+  });
   reset();
-  expect(writeState).toHaveBeenLastCalledWith({ users: [], auth: '' });
+  expect(writeState).toHaveBeenLastCalledWith({
+    users: [],
+    auth: '',
+  });
 });
 
 test('preserves own numeric, symbol and __proto__ keys without changing the prototype', () => {
@@ -403,7 +465,12 @@ test('reports write failures through the reset error channel', () => {
   });
 
   reset();
-  expect(failures).toEqual([{ kind: 'reset', error: failure }]);
+  expect(failures).toEqual([
+    {
+      kind: 'reset',
+      error: failure,
+    },
+  ]);
 });
 
 test('reports malformed reset options instead of throwing during destructuring', () => {
@@ -466,7 +533,10 @@ test('uses the reporter fallback when a reset error handler itself throws', () =
   try {
     reset();
     expect(logged).toHaveBeenCalledExactlyOnceWith('Error handler failed', {
-      failure: { kind: 'reset', error: failure },
+      failure: {
+        kind: 'reset',
+        error: failure,
+      },
       error: handlerFailure,
     });
   } finally {

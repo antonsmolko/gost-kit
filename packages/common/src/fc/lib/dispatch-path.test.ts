@@ -17,14 +17,26 @@ test.each([2, 'Ada', false, null, ['1', '2'], { email: 'ada@example.test' }])(
       reducer: (state, action) => {
         received.push(action);
 
-        return { state, effects: [] };
+        return {
+          state,
+          effects: [],
+        };
       },
       effector: async () => {},
     });
 
-    await dispatch({ action: 'users/SetAction', payload });
+    await dispatch({
+      action: 'users/SetAction',
+      payload,
+    });
 
-    expect(received).toEqual([{ scope: 'users', type: 'SetAction', payload }]);
+    expect(received).toEqual([
+      {
+        scope: 'users',
+        type: 'SetAction',
+        payload,
+      },
+    ]);
     expect((received[0] as { payload: unknown }).payload).toBe(payload);
   },
 );
@@ -41,7 +53,10 @@ test.each([2, 'Ada', false, null, ['1', '2'], { email: 'ada@example.test' }])(
           payload: typeof payload;
         },
       ) => {
-        return { state: 1, effects: [] };
+        return {
+          state: 1,
+          effects: [],
+        };
       },
     );
     const writeState = vi.fn();
@@ -84,7 +99,10 @@ test('distinguishes absent payload from explicitly passed undefined', async () =
     reducer: (state, action) => {
       received.push(action);
 
-      return { state, effects: [] };
+      return {
+        state,
+        effects: [],
+      };
     },
     effector: async () => {},
   });
@@ -93,8 +111,15 @@ test('distinguishes absent payload from explicitly passed undefined', async () =
   await dispatch('root/SetAction', undefined);
 
   expect(received).toEqual([
-    { scope: 'root', type: 'LoadAction' },
-    { scope: 'root', type: 'SetAction', payload: undefined },
+    {
+      scope: 'root',
+      type: 'LoadAction',
+    },
+    {
+      scope: 'root',
+      type: 'SetAction',
+      payload: undefined,
+    },
   ]);
   expect(Object.hasOwn(received[0], 'payload')).toBe(false);
   expect(Object.hasOwn(received[1], 'payload')).toBe(true);
@@ -114,17 +139,30 @@ test('object calls preserve absent payload and explicit undefined', async () => 
     reducer: (state, action) => {
       received.push(action);
 
-      return { state, effects: [] };
+      return {
+        state,
+        effects: [],
+      };
     },
     effector: async () => {},
   });
 
   await dispatch({ action: 'root/load' });
-  await dispatch({ action: 'root/set', payload: undefined });
+  await dispatch({
+    action: 'root/set',
+    payload: undefined,
+  });
 
   expect(received).toEqual([
-    { scope: 'root', type: 'load' },
-    { scope: 'root', type: 'set', payload: undefined },
+    {
+      scope: 'root',
+      type: 'load',
+    },
+    {
+      scope: 'root',
+      type: 'set',
+      payload: undefined,
+    },
   ]);
   expect(Object.hasOwn(received[0], 'payload')).toBe(false);
   expect(Object.hasOwn(received[1], 'payload')).toBe(true);
@@ -147,7 +185,10 @@ test.each([
     });
     const writeState = vi.fn();
     const reducer = vi.fn(() => {
-      return { state: 1, effects: [] };
+      return {
+        state: 1,
+        effects: [],
+      };
     });
     const effector = vi.fn(async () => {});
     const onError = vi.fn();
@@ -181,7 +222,10 @@ test.each([undefined, 42, 'users//load'])(
       return 0;
     });
     const reducer = vi.fn(() => {
-      return { state: 1, effects: [] };
+      return {
+        state: 1,
+        effects: [],
+      };
     });
     const onError = vi.fn();
     const dispatch = createDispatch<number, { type: 'load' }, never>({

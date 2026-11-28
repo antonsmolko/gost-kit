@@ -11,7 +11,10 @@ test('sync returns the original value as a successful result', () => {
   });
 
   expectTypeOf(result).toEqualTypeOf<Result<{ count: number }>>();
-  expect(result).toEqual({ type: 'ok', data });
+  expect(result).toEqual({
+    type: 'ok',
+    data,
+  });
 
   if (result.type === 'ok') {
     expect(result.data).toBe(data);
@@ -22,7 +25,10 @@ test('sync returns undefined for a callback without a result', () => {
   const result = safeRun.sync(() => {});
 
   expectTypeOf(result).toEqualTypeOf<Result<undefined>>();
-  expect(result).toEqual({ type: 'ok', data: undefined });
+  expect(result).toEqual({
+    type: 'ok',
+    data: undefined,
+  });
 });
 
 test('sync preserves the original Error instance', () => {
@@ -61,14 +67,20 @@ test('async returns the resolved value as a successful result', async () => {
   });
 
   expectTypeOf(result).toEqualTypeOf<Promise<Result<number>>>();
-  await expect(result).resolves.toEqual({ type: 'ok', data: 42 });
+  await expect(result).resolves.toEqual({
+    type: 'ok',
+    data: 42,
+  });
 });
 
 test('async returns undefined for a callback without a result', async () => {
   const result = safeRun.async(async () => {});
 
   expectTypeOf(result).toEqualTypeOf<Promise<Result<undefined>>>();
-  await expect(result).resolves.toEqual({ type: 'ok', data: undefined });
+  await expect(result).resolves.toEqual({
+    type: 'ok',
+    data: undefined,
+  });
 });
 
 test('async preserves the original Error instance', async () => {
@@ -108,5 +120,8 @@ test('async catches a synchronous exception from its callback', async () => {
     safeRun.async(() => {
       throw error;
     }),
-  ).resolves.toEqual({ type: 'error', error });
+  ).resolves.toEqual({
+    type: 'error',
+    error,
+  });
 });

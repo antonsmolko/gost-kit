@@ -5,7 +5,7 @@ Stylistic 5.10.0, Import-X 4.17.1 and eslint-config-prettier 10.1.8.
 This records the complete base configuration before consumer overrides.
 All active rules have error severity. Tests have no automatic exceptions.
 
-## JavaScript: 77 active rules
+## JavaScript: 78 active rules
 
 | Rule                                         | Level/options                                                                                                                                                                                                                                                                                                                                               | Source                 | Policy      |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------- |
@@ -16,6 +16,7 @@ All active rules have error severity. Tests have no automatic exceptions.
 | `eqeqeq`                                     | `["error","always"]`                                                                                                                                                                                                                                                                                                                                        | Selected shared policy | E03         |
 | `for-direction`                              | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | @eslint/js recommended | E01         |
 | `getter-return`                              | `["error",{"allowImplicit":false}]`                                                                                                                                                                                                                                                                                                                         | @eslint/js recommended | E01         |
+| `gost/object-literal-newlines`               | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | Selected shared policy | E13         |
 | `import-x/no-default-export`                 | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | Selected shared policy | A02         |
 | `import-x/no-duplicates`                     | `["error",{"prefer-inline":true}]`                                                                                                                                                                                                                                                                                                                          | Selected shared policy | E09         |
 | `no-async-promise-executor`                  | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | @eslint/js recommended | E01         |
@@ -447,7 +448,7 @@ Disabled inherited/compatibility rules (level off):
 - `wrap-regex` — Prettier compatibility
 - `yield-star-spacing` — Prettier compatibility
 
-## TypeScript: 88 active rules
+## TypeScript: 89 active rules
 
 | Rule                                                     | Level/options                                                                                                                                                                                                                                                                                                                                               | Source                               | Policy      |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ----------- |
@@ -484,6 +485,7 @@ Disabled inherited/compatibility rules (level off):
 | `curly`                                                  | `["error","all"]`                                                                                                                                                                                                                                                                                                                                           | Selected shared policy               | E02         |
 | `eqeqeq`                                                 | `["error","always"]`                                                                                                                                                                                                                                                                                                                                        | Selected shared policy               | E03         |
 | `for-direction`                                          | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | @eslint/js recommended               | E01         |
+| `gost/object-literal-newlines`                           | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | Selected shared policy               | E13         |
 | `import-x/no-default-export`                             | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | Selected shared policy               | A02         |
 | `import-x/no-duplicates`                                 | `["error",{"prefer-inline":true}]`                                                                                                                                                                                                                                                                                                                          | Selected shared policy               | E09         |
 | `no-async-promise-executor`                              | `["error"]`                                                                                                                                                                                                                                                                                                                                                 | @eslint/js recommended               | E01         |
@@ -941,6 +943,13 @@ are provided without React or other framework-specific policy. TSX uses the
 consumer's TypeScript project and JSX configuration. Framework adapters consume
 `createTypeScriptPolicy` from the public package entry point; policy composition
 preserves preset precedence without normalizing a synthetic filename through ESLint.
+
+## Object literal layout
+
+`gost/object-literal-newlines` puts object literal properties on separate lines
+when there are two or more properties. A one-property object stays compact
+when its property fits on one line. The rule fixes whitespace in object
+literals, including nested ones, and works with Prettier's `objectWrap: 'preserve'`.
 
 ## Common helpers
 

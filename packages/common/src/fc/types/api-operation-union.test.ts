@@ -21,12 +21,22 @@ type Paths = {
 };
 type Action = { type: 'DoneAction' };
 
-const fallback = { code: 'FAILED', message: 'Failed', path: [] };
+const fallback = {
+  code: 'FAILED',
+  message: 'Failed',
+  path: [],
+};
 
 const checkUnionTypes = (search: boolean) => {
   const definition: ApiOperationDefinition<Paths> = search
-    ? { method: 'get', url: '/search' }
-    : { method: 'get', url: '/status' };
+    ? {
+        method: 'get',
+        url: '/search',
+      }
+    : {
+        method: 'get',
+        url: '/status',
+      };
   const operation = defineApiOperation<Paths>()(definition);
   // @ts-expect-error unresolved routes must be narrowed before constructing an effect
   const invalid = createApiEffect(operation, { defaultError: fallback });
@@ -59,14 +69,23 @@ const checkUnionTypes = (search: boolean) => {
 
     const effect: ApiEffect<typeof operation, Action, never> = createApiEffect(
       operation,
-      { params: { query: { term: 'Ada' } }, defaultError: fallback },
+      {
+        params: { query: { term: 'Ada' } },
+        defaultError: fallback,
+      },
     );
 
-    void handler.ApiEffect({ effect, dispatch: async () => {} });
+    void handler.ApiEffect({
+      effect,
+      dispatch: async () => {},
+    });
   } else {
     const effect = createApiEffect(operation, { defaultError: fallback });
 
-    void handler.ApiEffect({ effect, dispatch: async () => {} });
+    void handler.ApiEffect({
+      effect,
+      dispatch: async () => {},
+    });
   }
 
   return invalid;

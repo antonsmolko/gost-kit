@@ -35,11 +35,15 @@ test('effecting composes effect tables and forwards dispatch and async completio
   const dispatch: Dispatch<Action> = async (...args) => {
     actions.push(args);
   };
-  const pending = effector({ type: 'RecordEffect', value: 7 }, dispatch).then(
-    () => {
-      completed = true;
+  const pending = effector(
+    {
+      type: 'RecordEffect',
+      value: 7,
     },
-  );
+    dispatch,
+  ).then(() => {
+    completed = true;
+  });
 
   await Promise.resolve();
   expect(actions).toEqual([['root/SetAction', { count: 7 }]]);
@@ -133,8 +137,14 @@ test('retains inline effect inference across complete tables', async () => {
     },
   );
 
-  await effector({ type: 'RecordEffect', value: 3 }, async (...args) => {
-    actions.push(args);
-  });
+  await effector(
+    {
+      type: 'RecordEffect',
+      value: 3,
+    },
+    async (...args) => {
+      actions.push(args);
+    },
+  );
   expect(actions).toEqual([['root/SetAction', { count: 3 }]]);
 });

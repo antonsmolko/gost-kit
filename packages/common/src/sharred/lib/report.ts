@@ -9,6 +9,9 @@ export const report = <TFailure>(
   try {
     onError(failure);
   } catch (error) {
-    console.error('Error handler failed', { failure, error });
+    console.error('Error handler failed', {
+      failure,
+      error,
+    });
   }
 };

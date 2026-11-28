@@ -35,12 +35,21 @@ const onError = (
   errors: AppError[],
   failure: ApiFailure,
 ): DispatchAction<Action> => {
-  return { action: 'root/FailedAction' as const, payload: { errors, failure } };
+  return {
+    action: 'root/FailedAction' as const,
+    payload: {
+      errors,
+      failure,
+    },
+  };
 };
 const setup = <TMap extends (dto: TestUser) => unknown>(
   mapResponse: TMap,
   fetch: typeof globalThis.fetch = async () => {
-    return Response.json({ id: 1, name: 'Ada' });
+    return Response.json({
+      id: 1,
+      name: 'Ada',
+    });
   },
   mapErrors?: () => AppError[],
 ) => {
@@ -74,7 +83,10 @@ test('shared effector maps DTO and dispatches a domain action without leaking ef
       expect(input).toBeInstanceOf(Request);
       seen.push(new Request(input));
 
-      return Response.json({ id: 1, name: 'Ada' });
+      return Response.json({
+        id: 1,
+        name: 'Ada',
+      });
     },
   );
   const invoke = vi.spyOn(api, 'request');
@@ -111,8 +123,16 @@ test('shared effector maps DTO and dispatches a domain action without leaking ef
 
 test('dispatches all validation errors and skips mapping and success', async () => {
   const errors: AppError[] = [
-    { code: 'TYPE', message: 'Expected number', path: ['id'] },
-    { code: 'TYPE', message: 'Expected string', path: ['name'] },
+    {
+      code: 'TYPE',
+      message: 'Expected number',
+      path: ['id'],
+    },
+    {
+      code: 'TYPE',
+      message: 'Expected string',
+      path: ['name'],
+    },
   ];
   const validate = vi.fn(() => {
     return errors;
@@ -129,7 +149,10 @@ test('dispatches all validation errors and skips mapping and success', async () 
   const api = createApiClient<TestPaths>({
     baseUrl: 'https://example.test',
     fetch: async () => {
-      return Response.json({ id: 'invalid', name: 42 });
+      return Response.json({
+        id: 'invalid',
+        name: 42,
+      });
     },
     onFailure,
   });
@@ -142,7 +165,10 @@ test('dispatches all validation errors and skips mapping and success', async () 
     };
   });
   const observe = vi.fn(onError);
-  const failure = { kind: 'contract', errors };
+  const failure = {
+    kind: 'contract',
+    errors,
+  };
 
   await handler.ApiEffect({
     effect: createApiEffect(operation, {
@@ -157,12 +183,18 @@ test('dispatches all validation errors and skips mapping and success', async () 
     dispatch,
   });
 
-  expect(validate).toHaveBeenCalledExactlyOnceWith({ id: 'invalid', name: 42 });
+  expect(validate).toHaveBeenCalledExactlyOnceWith({
+    id: 'invalid',
+    name: 42,
+  });
   expect(observe).toHaveBeenCalledExactlyOnceWith(errors, failure);
   expect(observe.mock.calls[0][0]).toBe(errors);
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({
     action: 'root/FailedAction',
-    payload: { errors, failure },
+    payload: {
+      errors,
+      failure,
+    },
   });
   expect(map).not.toHaveBeenCalled();
   expect(success).not.toHaveBeenCalled();
@@ -192,7 +224,10 @@ test.each(['sync', 'async'] as const)(
     });
     const { operation, handler } = setup(mapper, undefined, mapErrors);
     const success = vi.fn(() => {
-      return { action: 'root/LoadedAction' as const, payload: { label: '' } };
+      return {
+        action: 'root/LoadedAction' as const,
+        payload: { label: '' },
+      };
     });
     const dispatch = vi.fn(async () => {});
 
@@ -208,7 +243,10 @@ test.each(['sync', 'async'] as const)(
       action: 'root/FailedAction',
       payload: {
         errors: [fallback],
-        failure: { kind: 'contract', errors: [] },
+        failure: {
+          kind: 'contract',
+          errors: [],
+        },
       },
     });
     expect(success).not.toHaveBeenCalled();
@@ -224,14 +262,20 @@ test('mapper executes without onSuccess and rejects failure without onError', as
   const dispatch = vi.fn(async () => {});
 
   await handler.ApiEffect({
-    effect: createApiEffect(operation, { ...request, onError }),
+    effect: createApiEffect(operation, {
+      ...request,
+      onError,
+    }),
     dispatch,
   });
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({
     action: 'root/FailedAction',
     payload: {
       errors: [fallback],
-      failure: { kind: 'contract', errors: [] },
+      failure: {
+        kind: 'contract',
+        errors: [],
+      },
     },
   });
   await expect(
@@ -239,7 +283,10 @@ test('mapper executes without onSuccess and rejects failure without onError', as
       effect: createApiEffect(operation, request),
       dispatch,
     }),
-  ).rejects.toEqual({ kind: 'contract', errors: [] });
+  ).rejects.toEqual({
+    kind: 'contract',
+    errors: [],
+  });
   expect(mapper).toHaveBeenCalledTimes(2);
 });
 
@@ -281,7 +328,10 @@ test.each(['http', 'network', 'aborted', 'contract'] as const)(
     const dispatch = vi.fn(async () => {});
 
     await handler.ApiEffect({
-      effect: createApiEffect(operation, { ...request, onError }),
+      effect: createApiEffect(operation, {
+        ...request,
+        onError,
+      }),
       dispatch,
     });
     expect(validate).not.toHaveBeenCalled();
@@ -306,7 +356,11 @@ test.each(['http', 'network', 'aborted', 'contract'] as const)(
 
 test('http AppErrors are retained instead of defaultError', async () => {
   const errors: AppError[] = [
-    { code: 'EMAIL', message: 'Invalid email', path: ['email'] },
+    {
+      code: 'EMAIL',
+      message: 'Invalid email',
+      path: ['email'],
+    },
   ];
   const { operation, handler } = setup(
     (dto) => {
@@ -322,14 +376,21 @@ test('http AppErrors are retained instead of defaultError', async () => {
   const dispatch = vi.fn(async () => {});
 
   await handler.ApiEffect({
-    effect: createApiEffect(operation, { ...request, onError }),
+    effect: createApiEffect(operation, {
+      ...request,
+      onError,
+    }),
     dispatch,
   });
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({
     action: 'root/FailedAction',
     payload: {
       errors,
-      failure: { kind: 'http', status: 422, errors },
+      failure: {
+        kind: 'http',
+        status: 422,
+        errors,
+      },
     },
   });
 });
@@ -376,7 +437,10 @@ test.each(['success', 'error', 'dispatch'] as const)(
       async () => {
         return phase === 'error'
           ? new Response(null, { status: 500 })
-          : Response.json({ id: 1, name: 'Ada' });
+          : Response.json({
+              id: 1,
+              name: 'Ada',
+            });
       },
     );
 
@@ -444,7 +508,10 @@ test('identity operations preserve null, 204 and HEAD undefined', async () => {
   const done = (data: unknown): DispatchAction<Action> => {
     values.push(data);
 
-    return { action: 'root/LoadedAction' as const, payload: { label: 'done' } };
+    return {
+      action: 'root/LoadedAction' as const,
+      payload: { label: 'done' },
+    };
   };
   const dispatch = async () => {};
 
@@ -457,11 +524,17 @@ test('identity operations preserve null, 204 and HEAD undefined', async () => {
     dispatch,
   });
   await handler.ApiEffect({
-    effect: createApiEffect(empty, { defaultError: fallback, onSuccess: done }),
+    effect: createApiEffect(empty, {
+      defaultError: fallback,
+      onSuccess: done,
+    }),
     dispatch,
   });
   await handler.ApiEffect({
-    effect: createApiEffect(head, { defaultError: fallback, onSuccess: done }),
+    effect: createApiEffect(head, {
+      defaultError: fallback,
+      onSuccess: done,
+    }),
     dispatch,
   });
   expect(values).toEqual([null, undefined, undefined]);
@@ -483,7 +556,10 @@ const checkHandlerTypes = () => {
     },
   });
 
-  void handler.ApiEffect({ effect, dispatch: async () => {} });
+  void handler.ApiEffect({
+    effect,
+    dispatch: async () => {},
+  });
 
   const invalid = createApiEffect(operation, {
     ...request,
@@ -492,8 +568,11 @@ const checkHandlerTypes = () => {
     },
   });
 
-  // @ts-expect-error handler must enforce RootAction
-  void handler.ApiEffect({ effect: invalid, dispatch: async () => {} });
+  void handler.ApiEffect({
+    // @ts-expect-error handler must enforce RootAction
+    effect: invalid,
+    dispatch: async () => {},
+  });
 };
 
 test('direct handler type assertions are checked by tsc', () => {
@@ -511,7 +590,10 @@ test('successful mapper runs without success callback and skips dispatch', async
     effect: createApiEffect(operation, request),
     dispatch,
   });
-  expect(mapper).toHaveBeenCalledExactlyOnceWith({ id: 1, name: 'Ada' });
+  expect(mapper).toHaveBeenCalledExactlyOnceWith({
+    id: 1,
+    name: 'Ada',
+  });
   expect(dispatch).not.toHaveBeenCalled();
 });
 
@@ -535,7 +617,10 @@ test('mapper AbortError is a contract failure even after a late abort', async ()
     action: 'root/FailedAction',
     payload: {
       errors: [fallback],
-      failure: { kind: 'contract', errors: [] },
+      failure: {
+        kind: 'contract',
+        errors: [],
+      },
     },
   });
 });
@@ -553,7 +638,10 @@ test('unexpected API client rejection bypasses mapper and API callbacks', async 
 
   await expect(
     handler.ApiEffect({
-      effect: createApiEffect(operation, { ...request, onError: error }),
+      effect: createApiEffect(operation, {
+        ...request,
+        onError: error,
+      }),
       dispatch: async () => {},
     }),
   ).rejects.toBe(problem);

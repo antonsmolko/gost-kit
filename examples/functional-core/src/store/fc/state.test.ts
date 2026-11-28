@@ -12,7 +12,12 @@ test('root initialization creates separate instances', () => {
 });
 
 test('composes a user scope override without cloning supplied errors', () => {
-  const errors = [appError({ code: 'test', message: 'Failed' })];
+  const errors = [
+    appError({
+      code: 'test',
+      message: 'Failed',
+    }),
+  ];
   const user = userState({ errors });
   const state = initialState({ user });
 

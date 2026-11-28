@@ -26,12 +26,27 @@ export const runResponsePipeline = async (
       }
 
       if (errors.length > 0) {
-        return { type: 'error', error: { kind: 'contract', errors } };
+        return {
+          type: 'error',
+          error: {
+            kind: 'contract',
+            errors,
+          },
+        };
       }
     }
 
-    return { type: 'ok', data: await mapResponse(result.data) };
+    return {
+      type: 'ok',
+      data: await mapResponse(result.data),
+    };
   } catch {
-    return { type: 'error', error: { kind: 'contract', errors: [] } };
+    return {
+      type: 'error',
+      error: {
+        kind: 'contract',
+        errors: [],
+      },
+    };
   }
 };

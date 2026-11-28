@@ -17,7 +17,10 @@ export const define = {
     }
 
     return (options) => {
-      return { ...value, ...options };
+      return {
+        ...value,
+        ...options,
+      };
     };
   },
   // Infer handler results first; NoInfer keeps validation from widening away extra keys.

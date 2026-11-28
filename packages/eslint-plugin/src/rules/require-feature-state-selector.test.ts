@@ -33,7 +33,10 @@ writeFileSync(
   "export type { Store as AppStore } from '@gost-kit/common';\n",
 );
 afterAll(() => {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(root, {
+    recursive: true,
+    force: true,
+  });
 });
 RuleTester.afterAll = afterAll;
 RuleTester.describe = describe;
@@ -66,7 +69,10 @@ const fixture = (source: string) => {
 
   writeFileSync(filename, code);
 
-  return { filename, code };
+  return {
+    filename,
+    code,
+  };
 };
 const valid = [
   'const $derived = { by: (fn: () => unknown) => fn() }; const view = $derived.by(() => userPresenter(root.state.user));',
@@ -295,7 +301,10 @@ const noFixCases = [
 const tester = new RuleTester({
   languageOptions: {
     parser: ts.parser,
-    parserOptions: { projectService: true, tsconfigRootDir: root },
+    parserOptions: {
+      projectService: true,
+      tsconfigRootDir: root,
+    },
   },
 });
 
@@ -311,7 +320,12 @@ tester.run('require-feature-state-selector', requireFeatureStateSelector, {
           {
             messageId: 'selectFeature' as const,
             ...(name === 'simple selector'
-              ? { line: 10, column: 37, endLine: 10, endColumn: 52 }
+              ? {
+                  line: 10,
+                  column: 37,
+                  endLine: 10,
+                  endColumn: 52,
+                }
               : {}),
           },
         ],

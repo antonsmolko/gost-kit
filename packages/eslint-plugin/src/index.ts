@@ -1,4 +1,5 @@
 import type { ESLint } from 'eslint';
+import { objectLiteralNewlines } from './rules/object-literal-newlines';
 import { preferGuard } from './rules/prefer-guard';
 import { preferNullishTypes } from './rules/prefer-nullish-types';
 import { requirePresenter } from './rules/require-presenter';
@@ -12,6 +13,9 @@ export const plugin: ESLint.Plugin = {
   // typescript-eslint still types the legacy context members removed in ESLint 10.
   // At this public boundary the implementation uses only the current APIs.
   rules: {
+    'object-literal-newlines': objectLiteralNewlines as unknown as NonNullable<
+      ESLint.Plugin['rules']
+    >[string],
     'prefer-guard': preferGuard as unknown as NonNullable<
       ESLint.Plugin['rules']
     >[string],

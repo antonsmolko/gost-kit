@@ -103,7 +103,10 @@ export const singleIntentDispatch = ESLintUtils.RuleCreator.withoutDocs({
           visitHandlerBody(handler.body, source, inspect);
 
           if (calls > 1) {
-            context.report({ node: handler, messageId: 'multipleDispatch' });
+            context.report({
+              node: handler,
+              messageId: 'multipleDispatch',
+            });
           } else if (calls === 1 && condition) {
             context.report({
               node: condition,

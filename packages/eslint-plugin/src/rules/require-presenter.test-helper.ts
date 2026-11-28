@@ -52,7 +52,10 @@ export default personPresenter;`,
     writeFileSync(join(root, file), code);
   });
   afterAll(() => {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(root, {
+      recursive: true,
+      force: true,
+    });
   });
 
   let count = 0;
@@ -81,11 +84,18 @@ export default personPresenter;`,
     }
     writeFileSync(filename, code);
 
-    return { code, filename };
+    return {
+      code,
+      filename,
+    };
   };
   const component = (script: string, template = '') => {
     return fixture(`<script lang="ts">${script}</script>${template}`);
   };
 
-  return { root, fixture, component };
+  return {
+    root,
+    fixture,
+    component,
+  };
 };

@@ -53,8 +53,11 @@ const checkDispatch = (dispatch: Dispatch<Action>) => {
   void dispatch('users/LoadAction', 2);
   // @ts-expect-error Required undefined still requires an argument.
   void dispatch('users/UndefinedAction');
-  // @ts-expect-error Old object dispatch is removed.
-  void dispatch({ scope: 'users', type: 'LoadAction' });
+  void dispatch({
+    // @ts-expect-error Old object dispatch is removed.
+    scope: 'users',
+    type: 'LoadAction',
+  });
 
   const path = Math.random() ? 'users/PageAction' : 'users/LoadAction';
 
@@ -68,29 +71,50 @@ const checkDispatch = (dispatch: Dispatch<Action>) => {
   void dispatch(...args);
 
   void dispatch({ action: 'users/LoadAction' });
-  void dispatch({ action: 'users/PageAction', payload: 2 });
-  void dispatch({ action: 'users/SelectAction', payload: ['1', '2'] });
+  void dispatch({
+    action: 'users/PageAction',
+    payload: 2,
+  });
+  void dispatch({
+    action: 'users/SelectAction',
+    payload: ['1', '2'],
+  });
   void dispatch({ action: 'users/OptionalAction' });
   void dispatch({ action: 'users/FiltersAction' });
-  void dispatch({ action: 'users/UndefinedAction', payload: undefined });
+  void dispatch({
+    action: 'users/UndefinedAction',
+    payload: undefined,
+  });
   // @ts-expect-error Object calls preserve the selected payload type.
-  void dispatch({ action: 'users/PageAction', payload: 'two' });
+  void dispatch({
+    action: 'users/PageAction',
+    payload: 'two',
+  });
   // @ts-expect-error Required data is still required in the object form.
   void dispatch({ action: 'users/PageAction' });
   // @ts-expect-error An action without data does not accept payload.
-  void dispatch({ action: 'users/LoadAction', payload: 2 });
+  void dispatch({
+    action: 'users/LoadAction',
+    payload: 2,
+  });
   // @ts-expect-error Object calls preserve namespace/action pairing.
   void dispatch({ action: 'users/RunAction' });
   // @ts-expect-error Required undefined still needs a payload property.
   void dispatch({ action: 'users/UndefinedAction' });
 
   const saved: DispatchAction<Action> = Math.random()
-    ? { action: 'users/PageAction', payload: 2 }
+    ? {
+        action: 'users/PageAction',
+        payload: 2,
+      }
     : { action: 'users/LoadAction' };
 
   void dispatch(saved);
 
-  const noData = { action: 'users/LoadAction' as const, payload: 2 };
+  const noData = {
+    action: 'users/LoadAction' as const,
+    payload: 2,
+  };
 
   // @ts-expect-error Saved objects cannot add data to a no-data action.
   void dispatch(noData);
@@ -101,7 +125,10 @@ const checkDispatch = (dispatch: Dispatch<Action>) => {
   const selected: 'users/LoadAction' | 'users/PageAction' = Math.random()
     ? 'users/LoadAction'
     : 'users/PageAction';
-  const uncorrelated = { action: selected, payload: 2 };
+  const uncorrelated = {
+    action: selected,
+    payload: 2,
+  };
 
   // @ts-expect-error The saved path does not guarantee this payload is valid.
   void dispatch(uncorrelated);
@@ -130,7 +157,10 @@ const checkShortNames = (
   >,
 ) => {
   void dispatch('users/setPage', 2);
-  void dispatch({ action: 'users/setPage', payload: 2 });
+  void dispatch({
+    action: 'users/setPage',
+    payload: 2,
+  });
   void dispatch('users/load');
 };
 
@@ -145,7 +175,10 @@ const checkInvalidDeclarations = (
   // @ts-expect-error Data must be declared in payload before it can be dispatched.
   void flat('root/SetAction');
   // @ts-expect-error The adapter must not silently discard action data.
-  void flat({ action: 'root/SetAction', payload: 41 });
+  void flat({
+    action: 'root/SetAction',
+    payload: 41,
+  });
   // @ts-expect-error Empty namespace cannot produce a valid dispatch path.
   void paths('/LoadAction');
   // @ts-expect-error A namespace cannot include the path separator.

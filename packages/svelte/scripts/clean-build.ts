@@ -7,5 +7,8 @@ const paths = globSync([
 ]);
 
 paths.forEach((path) => {
-  rmSync(path, { recursive: true, force: true });
+  rmSync(path, {
+    recursive: true,
+    force: true,
+  });
 });

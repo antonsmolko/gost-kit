@@ -1,7 +1,11 @@
 import { expect, test } from 'vitest';
 import { createSyntheticApi } from './create-synthetic-api';
 
-const user = { user_id: 1, full_name: 'Ada', email: 'ada@example.test' };
+const user = {
+  user_id: 1,
+  full_name: 'Ada',
+  email: 'ada@example.test',
+};
 
 test('synthetic transport parses the email once and returns the operation result', async () => {
   const received: { email: string }[] = [];
@@ -13,7 +17,10 @@ test('synthetic transport parses the email once and returns the operation result
 
   expect(
     await api.request('post', '/user', { body: { email: user.email } }),
-  ).toEqual({ type: 'ok', data: user });
+  ).toEqual({
+    type: 'ok',
+    data: user,
+  });
   expect(received).toEqual([{ email: user.email }]);
 });
 
@@ -35,7 +42,10 @@ test.each([null, [], {}, { email: 42 }])(
 
     expect(result).toEqual({
       type: 'error',
-      error: { kind: 'network', errors: [] },
+      error: {
+        kind: 'network',
+        errors: [],
+      },
     });
     expect(called).toBe(false);
   },

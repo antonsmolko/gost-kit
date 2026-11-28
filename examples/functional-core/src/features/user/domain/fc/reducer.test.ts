@@ -21,19 +21,31 @@ const reducer: Reducer<
 > = reducing({
   users: scope('user', userReducer),
 });
-const user: User = { id: '1', name: 'Ada', email: 'ada@example.test' };
+const user: User = {
+  id: '1',
+  name: 'Ada',
+  email: 'ada@example.test',
+};
 
 test('feature handlers receive and return feature state separately from root state', () => {
   const rootState = initialState();
   const draft = userReducer.SetEmailAction(
     {
       state: rootState.user,
-      action: { type: 'SetEmailAction', payload: { email: user.email } },
+      action: {
+        type: 'SetEmailAction',
+        payload: { email: user.email },
+      },
     },
     rootState,
   );
 
-  expect(draft).toEqual({ state: { ...rootState.user, email: user.email } });
+  expect(draft).toEqual({
+    state: {
+      ...rootState.user,
+      email: user.email,
+    },
+  });
   expect(rootState.user.email).toBe('');
 });
 
@@ -51,7 +63,10 @@ test('setting email returns full state without mutating the previous state', () 
 
   expect(commit.state).toEqual({
     ...state,
-    user: { ...state.user, email: user.email },
+    user: {
+      ...state.user,
+      email: user.email,
+    },
   });
   expect(commit.state).not.toBe(state);
   expect(commit.effects).toEqual([]);
@@ -60,7 +75,10 @@ test('setting email returns full state without mutating the previous state', () 
 
 test('loading only describes a request and its success/error receivers', () => {
   const state = initialState();
-  const commit = reducer(state, { scope: 'users', type: 'LoadAction' });
+  const commit = reducer(state, {
+    scope: 'users',
+    type: 'LoadAction',
+  });
 
   expect(commit.state.user.status).toBe('loading');
   expect(state.user.status).toBe('idle');
@@ -86,13 +104,30 @@ test('loading only describes a request and its success/error receivers', () => {
     payload: { response: user },
   });
   expect(
-    effect.onError([{ code: 'OFFLINE', message: 'Offline', path: [] }], {
-      kind: 'network',
-      errors: [],
-    }),
+    effect.onError(
+      [
+        {
+          code: 'OFFLINE',
+          message: 'Offline',
+          path: [],
+        },
+      ],
+      {
+        kind: 'network',
+        errors: [],
+      },
+    ),
   ).toEqual({
     action: 'users/ErrorReceiveAction',
-    payload: { errors: [{ code: 'OFFLINE', message: 'Offline', path: [] }] },
+    payload: {
+      errors: [
+        {
+          code: 'OFFLINE',
+          message: 'Offline',
+          path: [],
+        },
+      ],
+    },
   });
 });
 
@@ -101,7 +136,15 @@ test('API error describes a global alert action through an effect', () => {
   const commit = reducer(state, {
     scope: 'users',
     type: 'ErrorReceiveAction',
-    payload: { errors: [{ code: 'OFFLINE', message: 'Offline', path: [] }] },
+    payload: {
+      errors: [
+        {
+          code: 'OFFLINE',
+          message: 'Offline',
+          path: [],
+        },
+      ],
+    },
   });
 
   expect(commit.state.user.status).toBe('error');
@@ -111,7 +154,10 @@ test('API error describes a global alert action through an effect', () => {
       type: 'DispatchActionEffect',
       action: {
         action: 'root/ShowAlertAction',
-        payload: { status: 'error', message: 'Offline' },
+        payload: {
+          status: 'error',
+          message: 'Offline',
+        },
       },
     },
   ]);

@@ -19,7 +19,10 @@ export const scopeHandler = <
 ): ReducerHandlers<TRootState, TAction, TEffect>[TAction['type']] => {
   return ({ state, action }, rootState) => {
     const draft = handler(
-      { state: state[key] as DeepReadonly<TRootState[TKey]>, action },
+      {
+        state: state[key] as DeepReadonly<TRootState[TKey]>,
+        action,
+      },
       rootState,
     );
     const nextState = draft?.state;
@@ -28,7 +31,10 @@ export const scopeHandler = <
       state:
         guard.ulx(nextState) || nextState === state[key]
           ? undefined
-          : { ...state, [key]: nextState },
+          : {
+              ...state,
+              [key]: nextState,
+            },
       effects: draft?.effects,
     };
   };

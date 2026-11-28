@@ -40,7 +40,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await rm(root, { recursive: true, force: true });
+  await rm(root, {
+    recursive: true,
+    force: true,
+  });
 });
 
 let caseNumber = 0;
@@ -234,7 +237,10 @@ describe.each(cases)('%s', (_policy, name, source) => {
     const result = await lint(source);
 
     expect(result.messages).toContainEqual(
-      expect.objectContaining({ ruleId: `svelte/${name}`, severity: 2 }),
+      expect.objectContaining({
+        ruleId: `svelte/${name}`,
+        severity: 2,
+      }),
     );
   });
 });
@@ -324,7 +330,10 @@ test('ordinary JavaScript works without a TypeScript project or inherited browse
       expect.objectContaining({ ruleId: 'no-undef' }),
     );
   } finally {
-    await rm(project, { recursive: true, force: true });
+    await rm(project, {
+      recursive: true,
+      force: true,
+    });
   }
 });
 
@@ -348,7 +357,10 @@ test('factory requires an absolute root and missing TS projects fail explicitly'
     expect(result.fatalErrorCount).toBe(1);
     expect(result.messages[0].message).toMatch(/project service|tsconfig/i);
   } finally {
-    await rm(project, { recursive: true, force: true });
+    await rm(project, {
+      recursive: true,
+      force: true,
+    });
   }
 });
 
@@ -361,7 +373,10 @@ test('JavaScript rune modules retain rune parsing and JS policy', async () => {
 
   expect(good.messages).toEqual([]);
   expect(bad.messages).toContainEqual(
-    expect.objectContaining({ ruleId: 'arrow-body-style', severity: 2 }),
+    expect.objectContaining({
+      ruleId: 'arrow-body-style',
+      severity: 2,
+    }),
   );
 });
 
@@ -372,7 +387,10 @@ test('consumer overrides preserve known configuration export exceptions', async 
     overrideConfigFile: true,
     overrideConfig: [
       ...(await createSvelteConfig({ tsconfigRootDir: root })),
-      { files: ['**/*.svelte'], rules: { 'svelte/button-has-type': 'off' } },
+      {
+        files: ['**/*.svelte'],
+        rules: { 'svelte/button-has-type': 'off' },
+      },
     ],
   });
   const overridden = await lint(
@@ -416,6 +434,36 @@ test('component fixes merge value/type imports and converge with Prettier', asyn
     }),
   ).toBe(formatted);
   expect(formatted).toContain('prefix, type User');
+});
+
+test('inherits object literal autofix for authored Svelte TypeScript', async () => {
+  const source = [
+    '<script lang="ts">',
+    "  const record = { label: 'Ada', active: true };",
+    '</script>',
+    '<p>{record.label}</p>',
+  ].join('\n');
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    fix: true,
+    overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
+  });
+  const first = await lint(source, 'ObjectLayout.svelte', instance);
+  const formatting = {
+    ...prettierConfig,
+    parser: 'svelte',
+    plugins: ['prettier-plugin-svelte'],
+  };
+  const output = await format(first.output ?? source, formatting);
+  const repeated = await lint(output, 'ObjectLayout.svelte', instance);
+
+  expect(output).toContain(
+    "const record = {\n    label: 'Ada',\n    active: true,\n  };",
+  );
+  expect(repeated.messages).toEqual([]);
+  expect(repeated.output).toBeUndefined();
+  expect(await format(output, formatting)).toBe(output);
 });
 
 test.each(['Reactive.svelte', 'reactive.svelte.ts'])(
@@ -513,7 +561,10 @@ test('component state policy is off by default and explicit for the caller file 
   const strict = await lint(source, 'src/features/Panel.svelte', instance);
 
   expect(strict.messages).toContainEqual(
-    expect.objectContaining({ ruleId: 'gost/no-component-state', severity: 2 }),
+    expect.objectContaining({
+      ruleId: 'gost/no-component-state',
+      severity: 2,
+    }),
   );
   expect(
     strict.messages.find((message) => {
@@ -550,7 +601,10 @@ test('UI-Kit override allows its local state while preserving ordinary Svelte ch
     }),
   ).toEqual([]);
   expect(result.messages).toContainEqual(
-    expect.objectContaining({ ruleId: 'svelte/button-has-type', severity: 2 }),
+    expect.objectContaining({
+      ruleId: 'svelte/button-has-type',
+      severity: 2,
+    }),
   );
 });
 
@@ -560,7 +614,10 @@ test('explicit component policy preserves a simple DOM ref binding', async () =>
     overrideConfigFile: true,
     overrideConfig: [
       ...(await createSvelteConfig({ tsconfigRootDir: root })),
-      { files: ['**/*.svelte'], rules: { 'gost/no-component-state': 'error' } },
+      {
+        files: ['**/*.svelte'],
+        rules: { 'gost/no-component-state': 'error' },
+      },
     ],
   });
   const result = await lint(
@@ -645,7 +702,10 @@ test('UI-Kit may opt out of business intent policy while retaining Svelte checks
     }),
   ).toBe(false);
   expect(result.messages).toContainEqual(
-    expect.objectContaining({ ruleId: 'svelte/button-has-type', severity: 2 }),
+    expect.objectContaining({
+      ruleId: 'svelte/button-has-type',
+      severity: 2,
+    }),
   );
 });
 
@@ -763,7 +823,10 @@ test('UI-Kit may disable condition policy while keeping Svelte checks', async ()
     }),
   ).toBe(false);
   expect(result.messages).toContainEqual(
-    expect.objectContaining({ ruleId: 'svelte/button-has-type', severity: 2 }),
+    expect.objectContaining({
+      ruleId: 'svelte/button-has-type',
+      severity: 2,
+    }),
   );
 });
 
@@ -781,7 +844,10 @@ test('presenter opt-in checks derived and template calculations without autofix'
     overrideConfigFile: true,
     overrideConfig: [
       ...(await createSvelteConfig({ tsconfigRootDir: root })),
-      { files: ['**/*.svelte'], rules: { 'gost/require-presenter': 'error' } },
+      {
+        files: ['**/*.svelte'],
+        rules: { 'gost/require-presenter': 'error' },
+      },
     ],
   });
   const result = await lint(
@@ -848,6 +914,9 @@ test('UI-Kit may disable presenter policy while keeping Svelte checks', async ()
     }),
   ).toBe(false);
   expect(result.messages).toContainEqual(
-    expect.objectContaining({ ruleId: 'svelte/button-has-type', severity: 2 }),
+    expect.objectContaining({
+      ruleId: 'svelte/button-has-type',
+      severity: 2,
+    }),
   );
 });

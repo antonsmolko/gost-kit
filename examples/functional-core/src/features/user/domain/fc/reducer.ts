@@ -13,7 +13,10 @@ export const userReducer = define.reducer<
 >()({
   SetEmailAction: ({ state, action }) => {
     return {
-      state: { ...state, email: action.payload.email },
+      state: {
+        ...state,
+        email: action.payload.email,
+      },
     };
   },
   LoadAction: ({ state }) => {
@@ -38,7 +41,10 @@ export const userReducer = define.reducer<
             };
           },
           onError: (errors) => {
-            return { action: 'users/ErrorReceiveAction', payload: { errors } };
+            return {
+              action: 'users/ErrorReceiveAction',
+              payload: { errors },
+            };
           },
         }),
       ],
@@ -56,7 +62,11 @@ export const userReducer = define.reducer<
   },
   ErrorReceiveAction: ({ state, action }) => {
     return {
-      state: { ...state, status: 'error', errors: action.payload.errors },
+      state: {
+        ...state,
+        status: 'error',
+        errors: action.payload.errors,
+      },
       effects: {
         type: 'DispatchActionEffect',
         action: {

@@ -115,7 +115,10 @@ const checkRequestTypes = async () => {
   // @ts-expect-error JSON-only response contract
   void api.request('get', '/users/{id}', invalidParse);
   // @ts-expect-error obsolete object-style client call
-  void api.request({ method: 'delete', url: '/empty' });
+  void api.request({
+    method: 'delete',
+    url: '/empty',
+  });
 };
 
 test('request type assertions are checked by tsc without executing requests', () => {

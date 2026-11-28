@@ -15,7 +15,10 @@ describe('createStore', () => {
         return initial;
       },
       reducer: (state) => {
-        return { state, effects: [] };
+        return {
+          state,
+          effects: [],
+        };
       },
       effector: async () => {},
     });
@@ -30,7 +33,10 @@ describe('createStore', () => {
         return { counter: 0 };
       },
       reducer: (_state, action) => {
-        return { state: { counter: action.payload.counter }, effects: [] };
+        return {
+          state: { counter: action.payload.counter },
+          effects: [],
+        };
       },
       effector: async () => {},
     });
@@ -62,13 +68,19 @@ describe('createStore', () => {
       payload: { state: RootState };
     };
 
-    const initial: RootState = { user: { name: 'Ada' }, alert: '' };
+    const initial: RootState = {
+      user: { name: 'Ada' },
+      alert: '',
+    };
     const store = createStore<RootState, ReplaceAction, never>({
       initState: () => {
         return initial;
       },
       reducer: (_state, action) => {
-        return { state: action.payload.state, effects: [] };
+        return {
+          state: action.payload.state,
+          effects: [],
+        };
       },
       effector: async () => {},
     });
@@ -90,7 +102,10 @@ describe('createStore', () => {
       expect(observed.values).toEqual([{ label: 'ADA' }]);
 
       await store.dispatch('root/ReplaceAction', {
-        state: { ...initial, alert: 'Opened' },
+        state: {
+          ...initial,
+          alert: 'Opened',
+        },
       });
       flushSync();
 
@@ -100,7 +115,10 @@ describe('createStore', () => {
       expect(direct.values).toEqual([{ label: 'ADA' }, { label: 'ADA' }]);
 
       await store.dispatch('root/ReplaceAction', {
-        state: { user: { name: 'Grace' }, alert: 'Opened' },
+        state: {
+          user: { name: 'Grace' },
+          alert: 'Opened',
+        },
       });
       flushSync();
 
@@ -120,7 +138,10 @@ describe('createStore', () => {
         return { ...initial };
       },
       reducer: (_state, action) => {
-        return { state: { counter: action.payload.counter }, effects: [] };
+        return {
+          state: { counter: action.payload.counter },
+          effects: [],
+        };
       },
       effector: async () => {},
     };
@@ -177,8 +198,16 @@ describe('createStore', () => {
   });
 
   test.each([
-    { kind: 'primitive', initial: 0, next: 7 },
-    { kind: 'array', initial: [0], next: [7] },
+    {
+      kind: 'primitive',
+      initial: 0,
+      next: 7,
+    },
+    {
+      kind: 'array',
+      initial: [0],
+      next: [7],
+    },
   ])('reactively replaces the $kind root', async ({ initial, next }) => {
     const store = createStore<typeof initial, { type: 'ReplaceAction' }, never>(
       {
@@ -186,7 +215,10 @@ describe('createStore', () => {
           return initial;
         },
         reducer: () => {
-          return { state: next, effects: [] };
+          return {
+            state: next,
+            effects: [],
+          };
         },
         effector: async () => {},
       },
@@ -263,17 +295,28 @@ test('publishes a complete reset once and preserves excluded scope presentation'
 
   const store = createStore<RootState, ReplaceAction, never>({
     initState: () => {
-      return { user: { name: '' }, alerts: [], count: 0 };
+      return {
+        user: { name: '' },
+        alerts: [],
+        count: 0,
+      };
     },
     reducer: (_state, action) => {
-      return { state: action.payload.state, effects: [] };
+      return {
+        state: action.payload.state,
+        effects: [],
+      };
     },
     effector: async () => {},
   });
   const selected = { name: 'Ada' };
 
   await store.dispatch('root/ReplaceAction', {
-    state: { user: selected, alerts: ['open'], count: 8 },
+    state: {
+      user: selected,
+      alerts: ['open'],
+      count: 8,
+    },
   });
 
   const presenter = vi.fn((user: RootState['user']) => {
@@ -302,8 +345,16 @@ test('publishes a complete reset once and preserves excluded scope presentation'
     expect(presenter).toHaveBeenCalledTimes(1);
     expect(scope.values).toEqual(['Ada']);
     expect(root.values).toEqual([
-      { name: 'Ada', alerts: 1, count: 8 },
-      { name: 'Ada', alerts: 0, count: 0 },
+      {
+        name: 'Ada',
+        alerts: 1,
+        count: 8,
+      },
+      {
+        name: 'Ada',
+        alerts: 0,
+        count: 0,
+      },
     ]);
     store.reset();
     flushSync();
@@ -328,7 +379,10 @@ test('does not change state or notify consumers if a reset factory fails', () =>
       return { counter: 0 };
     },
     reducer: (state) => {
-      return { state, effects: [] };
+      return {
+        state,
+        effects: [],
+      };
     },
     effector: async () => {},
     onError,
@@ -369,8 +423,14 @@ test('allows an already pending effect to dispatch against the reset state', asy
     },
     reducer: (state, action) => {
       return action.type === 'StartAction'
-        ? { state: { counter: 100 }, effects: [{ type: 'WaitEffect' }] }
-        : { state: { counter: state.counter + 1 }, effects: [] };
+        ? {
+            state: { counter: 100 },
+            effects: [{ type: 'WaitEffect' }],
+          }
+        : {
+            state: { counter: state.counter + 1 },
+            effects: [],
+          };
     },
     effector: async (_effect, dispatch) => {
       await gate.promise;

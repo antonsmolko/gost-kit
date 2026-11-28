@@ -31,13 +31,22 @@ export const reactiveContext = (
     const template = parent as unknown as AST.SvelteConstTag;
 
     if (template.type === 'SvelteConstTag') {
-      return call ? { kind: 'templateConst' as const, call } : undefined;
+      return call
+        ? {
+            kind: 'templateConst' as const,
+            call,
+          }
+        : undefined;
     }
 
     if (parent.type === AST_NODE_TYPES.CallExpression) {
       if (isDerived(parent, source)) {
         return call
-          ? { kind: 'derived' as const, derived: parent, call }
+          ? {
+              kind: 'derived' as const,
+              derived: parent,
+              call,
+            }
           : undefined;
       }
     }
@@ -78,7 +87,11 @@ export const reactiveContext = (
         isDerived(owner, source)
       ) {
         return call
-          ? { kind: 'derived' as const, derived: owner, call }
+          ? {
+              kind: 'derived' as const,
+              derived: owner,
+              call,
+            }
           : undefined;
       }
 

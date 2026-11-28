@@ -5,7 +5,11 @@ import type { TestPaths, TestUser } from '../../api/types/api-client.test';
 import type { ApiEffect } from '../types/api-effect';
 import type { AppError } from '../../app-error';
 
-const fallback: AppError = { code: 'LOAD', message: 'Failed', path: [] };
+const fallback: AppError = {
+  code: 'LOAD',
+  message: 'Failed',
+  path: [],
+};
 const operation = defineApiOperation<TestPaths>()({
   method: 'post',
   url: '/users/{id}',
@@ -31,7 +35,10 @@ const checkTypes = () => {
       };
     },
     onError: (errors) => {
-      return { action: 'root/FailedAction' as const, payload: { errors } };
+      return {
+        action: 'root/FailedAction' as const,
+        payload: { errors },
+      };
     },
   });
   const rootEffect: ApiEffect<typeof operation, SuccessAction, ErrorAction> =
@@ -49,7 +56,10 @@ const checkTypes = () => {
     defaultError: fallback,
   });
   // @ts-expect-error missing params
-  createApiEffect(operation, { body: { name: 'Ada' }, defaultError: fallback });
+  createApiEffect(operation, {
+    body: { name: 'Ada' },
+    defaultError: fallback,
+  });
   createApiEffect(operation, {
     // @ts-expect-error no route override
     method: 'get',
@@ -77,7 +87,10 @@ const checkTypes = () => {
     defaultError: fallback,
     // @ts-expect-error mapped callback receives domain, not DTO
     onSuccess: (_dto: TestUser) => {
-      return { action: 'root/LoadedAction' as const, payload: { label: '' } };
+      return {
+        action: 'root/LoadedAction' as const,
+        payload: { label: '' },
+      };
     },
   });
 
@@ -125,7 +138,10 @@ const checkTypes = () => {
   > = {
     ...otherEffect,
     onSuccess: (_user: { label: string }) => {
-      return { action: 'root/LoadedAction' as const, payload: { label: '' } };
+      return {
+        action: 'root/LoadedAction' as const,
+        payload: { label: '' },
+      };
     },
   };
   const queryOperation = defineApiOperation<{
@@ -135,7 +151,10 @@ const checkTypes = () => {
         responses: { 200: { content: { 'application/json': string[] } } };
       };
     };
-  }>()({ method: 'get', url: '/search' });
+  }>()({
+    method: 'get',
+    url: '/search',
+  });
 
   createApiEffect(queryOperation, {
     params: { query: { term: 'Ada' } },
@@ -189,10 +208,16 @@ test('factory describes one effect without executing mapper or callbacks', () =>
     mapResponse,
   });
   const onSuccess = vi.fn(() => {
-    return { action: 'root/LoadedAction' as const, payload: { label: 'Ada' } };
+    return {
+      action: 'root/LoadedAction' as const,
+      payload: { label: 'Ada' },
+    };
   });
   const onError = vi.fn(() => {
-    return { action: 'root/FailedAction' as const, payload: { errors: [] } };
+    return {
+      action: 'root/FailedAction' as const,
+      payload: { errors: [] },
+    };
   });
   const effect = createApiEffect(load, {
     params: { path: { id: 1 } },

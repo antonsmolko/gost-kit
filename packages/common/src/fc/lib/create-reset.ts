@@ -35,12 +35,21 @@ export const createReset = <TState>({
           return Object.hasOwn(current, key) && Object.hasOwn(initial, key);
         })
         .reduce((state, key) => {
-          return { ...state, [key]: current[key] };
+          return {
+            ...state,
+            [key]: current[key],
+          };
         }, initial);
 
       writeState(next);
     } catch (error) {
-      report({ kind: 'reset', error }, onError);
+      report(
+        {
+          kind: 'reset',
+          error,
+        },
+        onError,
+      );
     }
   };
 };

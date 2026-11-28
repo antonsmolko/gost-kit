@@ -12,11 +12,20 @@ export const createSvelteConfig = async ({
   tsconfigRootDir,
   common,
 }: ConfigOptions): Promise<Linter.Config[]> => {
-  const shared = createConfig({ tsconfigRootDir, common });
-  const policy = createTypeScriptPolicy({ tsconfigRootDir, common });
+  const shared = createConfig({
+    tsconfigRootDir,
+    common,
+  });
+  const policy = createTypeScriptPolicy({
+    tsconfigRootDir,
+    common,
+  });
 
   return [
-    { name: 'gost-svelte/ignores', ignores: ['**/.svelte-kit/**'] },
+    {
+      name: 'gost-svelte/ignores',
+      ignores: ['**/.svelte-kit/**'],
+    },
     ...shared,
     ...svelte.configs.base,
     ...svelte.configs.prettier,

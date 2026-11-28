@@ -38,7 +38,12 @@ const createTestStore = <
       return state;
     },
     dispatch,
-    reset: createReset({ initState, readState, writeState, onError }),
+    reset: createReset({
+      initState,
+      readState,
+      writeState,
+      onError,
+    }),
   };
 };
 
@@ -53,7 +58,10 @@ test('does not call callbacks when creating dispatch', () => {
     }),
     writeState: vi.fn(),
     reducer: vi.fn(() => {
-      return { state: 1, effects: [] };
+      return {
+        state: 1,
+        effects: [],
+      };
     }),
     effector: vi.fn(async () => {}),
     onError: vi.fn(),
@@ -135,7 +143,15 @@ test('reads state, runs the reducer and writes the commit synchronously before e
     reducer: () => {
       steps.push('reducer');
 
-      return { state: 7, effects: [{ type: 'WorkEffect', id: 0 }] };
+      return {
+        state: 7,
+        effects: [
+          {
+            type: 'WorkEffect',
+            id: 0,
+          },
+        ],
+      };
     },
     writeState: (next) => {
       steps.push('write');
@@ -179,7 +195,13 @@ test('accepts a synchronous onError in dispatch config', async () => {
 
   const pending = dispatch('root/RunAction');
 
-  expect(reported).toEqual([{ kind: 'reducer', action, error: failure }]);
+  expect(reported).toEqual([
+    {
+      kind: 'reducer',
+      action,
+      error: failure,
+    },
+  ]);
   await expect(pending).resolves.toBeUndefined();
 });
 
@@ -192,7 +214,10 @@ test('dispatch routes root paths independently of optional scope in source types
     reducer: (state, action) => {
       received.push(action);
 
-      return { state: state + 1, effects: [] };
+      return {
+        state: state + 1,
+        effects: [],
+      };
     },
     effector: async () => {},
   });
@@ -200,7 +225,12 @@ test('dispatch routes root paths independently of optional scope in source types
   await root.dispatch('root/RunAction');
 
   expect(root.state).toBe(1);
-  expect(received).toEqual([{ scope: 'root', type: 'RunAction' }]);
+  expect(received).toEqual([
+    {
+      scope: 'root',
+      type: 'RunAction',
+    },
+  ]);
 });
 
 test('dispatch commits before effects and awaits nested actions across namespaces', async () => {
@@ -217,28 +247,49 @@ test('dispatch commits before effects and awaits nested actions across namespace
   const rootEffectStarted = Promise.withResolvers<void>();
   const root = createTestStore<State, Action, Effect>({
     initState: () => {
-      return { users: 0, roles: '', message: '' };
+      return {
+        users: 0,
+        roles: '',
+        message: '',
+      };
     },
     reducer: reducing({
       users: {
         LoadAction: ({ state, action }) => {
           return {
-            state: { ...state, users: action.payload.page },
-            effects: { type: 'NextEffect', target: 'roles' },
+            state: {
+              ...state,
+              users: action.payload.page,
+            },
+            effects: {
+              type: 'NextEffect',
+              target: 'roles',
+            },
           };
         },
       },
       roles: {
         LoadAction: ({ state, action }) => {
           return {
-            state: { ...state, roles: action.payload.roleId },
-            effects: { type: 'NextEffect', target: 'root' },
+            state: {
+              ...state,
+              roles: action.payload.roleId,
+            },
+            effects: {
+              type: 'NextEffect',
+              target: 'root',
+            },
           };
         },
       },
       root: {
         LoadAction: ({ state, action }) => {
-          return { state: { ...state, message: action.payload.reason } };
+          return {
+            state: {
+              ...state,
+              message: action.payload.reason,
+            },
+          };
         },
       },
     }),
@@ -260,14 +311,26 @@ test('dispatch commits before effects and awaits nested actions across namespace
     completed = true;
   });
 
-  expect(root.state).toEqual({ users: 7, roles: '', message: '' });
+  expect(root.state).toEqual({
+    users: 7,
+    roles: '',
+    message: '',
+  });
   firstRequest.resolve();
   await rootEffectStarted.promise;
-  expect(root.state).toEqual({ users: 7, roles: 'admin', message: '' });
+  expect(root.state).toEqual({
+    users: 7,
+    roles: 'admin',
+    message: '',
+  });
   expect(completed).toBe(false);
   lastRequest.resolve();
   await pending;
-  expect(root.state).toEqual({ users: 7, roles: 'admin', message: 'ready' });
+  expect(root.state).toEqual({
+    users: 7,
+    roles: 'admin',
+    message: 'ready',
+  });
   expect(completed).toBe(true);
 });
 
@@ -279,7 +342,10 @@ test('scoped reducer and effect failures retain the original action and effect c
 
   const reducerFailure = new Error('Users reducer failed');
   const effectFailure = new Error('Roles effect failed');
-  const effect: Effect = { type: 'WorkEffect', id: 7 };
+  const effect: Effect = {
+    type: 'WorkEffect',
+    id: 7,
+  };
   const reported: StoreError<Action, Effect>[] = [];
   const root = createTestStore<number, Action, Effect>({
     initState: () => {
@@ -293,7 +359,10 @@ test('scoped reducer and effect failures retain the original action and effect c
       },
       roles: {
         LoadAction: ({ action }) => {
-          return { state: action.payload.roleId.length, effects: effect };
+          return {
+            state: action.payload.roleId.length,
+            effects: effect,
+          };
         },
       },
     }),
@@ -324,8 +393,17 @@ test('scoped reducer and effect failures retain the original action and effect c
   ).resolves.toBeUndefined();
   expect(root.state).toBe(5);
   expect(reported).toEqual([
-    { kind: 'reducer', action: users, error: reducerFailure },
-    { kind: 'effect', action: roles, effect, error: effectFailure },
+    {
+      kind: 'reducer',
+      action: users,
+      error: reducerFailure,
+    },
+    {
+      kind: 'effect',
+      action: roles,
+      effect,
+      error: effectFailure,
+    },
   ]);
 
   if (reported[0].kind === 'reducer') {
@@ -344,7 +422,12 @@ test('a readState failure is reported before reducer, writeState or effects run'
   const reducer = vi.fn<TestDispatchConfig['reducer']>(() => {
     return {
       state: 1,
-      effects: [{ type: 'WorkEffect', id: 0 }],
+      effects: [
+        {
+          type: 'WorkEffect',
+          id: 0,
+        },
+      ],
     };
   });
   const writeState = vi.fn<TestDispatchConfig['writeState']>();
@@ -381,7 +464,12 @@ test('a writeState failure is reported after reducer and prevents effects', asyn
   const reducer = vi.fn<TestDispatchConfig['reducer']>(() => {
     return {
       state: 1,
-      effects: [{ type: 'WorkEffect', id: 0 }],
+      effects: [
+        {
+          type: 'WorkEffect',
+          id: 0,
+        },
+      ],
     };
   });
   const writeState = vi.fn<TestDispatchConfig['writeState']>(() => {
@@ -428,8 +516,14 @@ test('effects start in parallel after state commit and dispatch waits for all', 
       return {
         state: { count: 1 },
         effects: [
-          { type: 'WorkEffect', id: 0 },
-          { type: 'WorkEffect', id: 1 },
+          {
+            type: 'WorkEffect',
+            id: 0,
+          },
+          {
+            type: 'WorkEffect',
+            id: 1,
+          },
         ],
       };
     },
@@ -456,7 +550,10 @@ test('effects start in parallel after state commit and dispatch waits for all', 
 test('writes the complete state without merging and skips effects when the list is empty', async () => {
   type State = { count: number; previous?: boolean };
 
-  let state: State = { count: 0, previous: true };
+  let state: State = {
+    count: 0,
+    previous: true,
+  };
   const next = { count: 2 };
   const writeState = vi.fn((value: State) => {
     state = value;
@@ -470,7 +567,10 @@ test('writes the complete state without merging and skips effects when the list 
     },
     writeState,
     reducer: () => {
-      return { state: next, effects: [] };
+      return {
+        state: next,
+        effects: [],
+      };
     },
     effector,
     onError,
@@ -507,7 +607,10 @@ test('a reducer exception is reported with the action and dispatch resolves', as
   expect(reported).toEqual([
     {
       kind: 'reducer',
-      action: { scope: 'root', type: 'RunAction' },
+      action: {
+        scope: 'root',
+        type: 'RunAction',
+      },
       error: failure,
     },
   ]);
@@ -528,12 +631,21 @@ test('dispatch waits for another effect and its nested state update after a reje
     },
     reducer: (_state, action) => {
       return action.type === 'DoneAction'
-        ? { state: { count: 2 }, effects: [] }
+        ? {
+            state: { count: 2 },
+            effects: [],
+          }
         : {
             state: { count: 1 },
             effects: [
-              { type: 'WorkEffect', id: 0 },
-              { type: 'WorkEffect', id: 1 },
+              {
+                type: 'WorkEffect',
+                id: 0,
+              },
+              {
+                type: 'WorkEffect',
+                id: 1,
+              },
             ],
           };
     },
@@ -575,8 +687,14 @@ test('dispatch waits for another effect and its nested state update after a reje
   expect(reported).toEqual([
     {
       kind: 'effect',
-      action: { scope: 'root', type: 'RunAction' },
-      effect: { type: 'WorkEffect', id: 0 },
+      action: {
+        scope: 'root',
+        type: 'RunAction',
+      },
+      effect: {
+        type: 'WorkEffect',
+        id: 0,
+      },
       error: firstError,
     },
   ]);
@@ -594,8 +712,14 @@ test('synchronous effect throws do not skip siblings and all failures are collec
       return {
         state: null,
         effects: [
-          { type: 'WorkEffect', id: 0 },
-          { type: 'WorkEffect', id: 1 },
+          {
+            type: 'WorkEffect',
+            id: 0,
+          },
+          {
+            type: 'WorkEffect',
+            id: 1,
+          },
         ],
       };
     },
@@ -624,8 +748,14 @@ test('synchronous effect throws do not skip siblings and all failures are collec
     failures.map((error, id) => {
       return {
         kind: 'effect',
-        action: { scope: 'root', type: 'RunAction' },
-        effect: { type: 'WorkEffect', id },
+        action: {
+          scope: 'root',
+          type: 'RunAction',
+        },
+        effect: {
+          type: 'WorkEffect',
+          id,
+        },
         error,
       };
     }),
@@ -646,7 +776,15 @@ test('a nested reducer failure is reported once by the nested dispatch', async (
         throw failure;
       }
 
-      return { state: { count: 1 }, effects: [{ type: 'WorkEffect', id: 0 }] };
+      return {
+        state: { count: 1 },
+        effects: [
+          {
+            type: 'WorkEffect',
+            id: 0,
+          },
+        ],
+      };
     },
     effector: async (_effect, dispatch) => {
       await dispatch('root/NestedAction');
@@ -661,7 +799,10 @@ test('a nested reducer failure is reported once by the nested dispatch', async (
   expect(reported).toEqual([
     {
       kind: 'reducer',
-      action: { scope: 'root', type: 'NestedAction' },
+      action: {
+        scope: 'root',
+        type: 'NestedAction',
+      },
       error: failure,
     },
   ]);
@@ -677,7 +818,15 @@ test('the default error handler logs context without rejecting dispatch', async 
         return null;
       },
       reducer: () => {
-        return { state: null, effects: [{ type: 'WorkEffect', id: 0 }] };
+        return {
+          state: null,
+          effects: [
+            {
+              type: 'WorkEffect',
+              id: 0,
+            },
+          ],
+        };
       },
       effector: async () => {
         throw failure;
@@ -687,8 +836,14 @@ test('the default error handler logs context without rejecting dispatch', async 
     await expect(root.dispatch('root/RunAction')).resolves.toBeUndefined();
     expect(log).toHaveBeenCalledExactlyOnceWith({
       kind: 'effect',
-      action: { scope: 'root', type: 'RunAction' },
-      effect: { type: 'WorkEffect', id: 0 },
+      action: {
+        scope: 'root',
+        type: 'RunAction',
+      },
+      effect: {
+        type: 'WorkEffect',
+        id: 0,
+      },
       error: failure,
     });
   } finally {
@@ -702,7 +857,10 @@ test('a throwing error handler is logged by the fallback without rejecting dispa
   const reporterFailure = new Error('Reporter failed');
   const context = {
     kind: 'reducer',
-    action: { scope: 'root', type: 'RunAction' },
+    action: {
+      scope: 'root',
+      type: 'RunAction',
+    },
     error: failure,
   };
 
@@ -737,10 +895,10 @@ test('invalid reducer output is caught inside dispatch as a reducer failure', as
       return null;
     },
     reducer: () => {
-      return { state: null, effects: undefined } as unknown as Commit<
-        null,
-        Effect
-      >;
+      return {
+        state: null,
+        effects: undefined,
+      } as unknown as Commit<null, Effect>;
     },
     effector: async () => {},
     onError: (error) => {
