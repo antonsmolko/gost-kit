@@ -7,7 +7,7 @@ export type { ApiMethod } from './types/api-method';
 export type { ApiResponse } from './types/api-response';
 export type { ApiResponsePipeline } from './types/api-response-pipeline';
 export type { ApiResponseValidator } from './types/api-response-validator';
-export { response } from './lib/response';
+export { responsePipeline } from './lib/response-pipeline';
 export type { ApiResult } from './types/api-result';
 export { defineApiOperation } from './lib/define-api-operation';
 export type { ApiOperation } from './types/api-operation';

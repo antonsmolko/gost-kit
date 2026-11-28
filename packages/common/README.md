@@ -493,13 +493,13 @@ import {
   appError,
   defineApiOperation,
   guard,
-  response,
+  responsePipeline,
 } from '@gost-kit/common';
 
 const loadValidatedUser = defineApiOperation<Paths>()({
   method: 'get',
   url: '/users/{id}',
-  response: response
+  response: responsePipeline
     .validate((value) => {
       if (
         guard.record(value) &&

@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import {
   defineApiOperation,
-  response,
+  responsePipeline,
   type ApiFailure,
   type ApiResponseValidator,
 } from '../../api';
@@ -20,7 +20,7 @@ test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
     const operation = defineApiOperation<TestPaths>()({
       method: 'post',
       url: '/users/{id}',
-      response: response.validate(validate).map(mapResponse),
+      response: responsePipeline.validate(validate).map(mapResponse),
     });
     const result = { type: 'error' as const, error: { kind, errors: [] } };
 
@@ -108,7 +108,7 @@ test('validates before applying the async mapper to the original DTO', async () 
   const operation = defineApiOperation<TestPaths>()({
     method: 'post',
     url: '/users/{id}',
-    response: response.validate(validate).map(map),
+    response: responsePipeline.validate(validate).map(map),
   });
 
   expect(
@@ -132,7 +132,7 @@ test('a thrown validator uses the contract fallback without calling the mapper',
   const operation = defineApiOperation<TestPaths>()({
     method: 'post',
     url: '/users/{id}',
-    response: response
+    response: responsePipeline
       .validate(() => {
         throw new Error('Broken validator');
       })
@@ -159,7 +159,7 @@ test('validation-only pipelines pass through the same DTO', async () => {
   const operation = defineApiOperation<TestPaths>()({
     method: 'post',
     url: '/users/{id}',
-    response: response.validate(validate),
+    response: responsePipeline.validate(validate),
   });
   const result = await runResponsePipeline(
     { type: 'ok', data: dto },
@@ -195,7 +195,7 @@ test.each([
   const operation = defineApiOperation<TestPaths>()({
     method: 'post',
     url: '/users/{id}',
-    response: response
+    response: responsePipeline
       .validate(validate as unknown as ApiResponseValidator)
       .map(map),
   });

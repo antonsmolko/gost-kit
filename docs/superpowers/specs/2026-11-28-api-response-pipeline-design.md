@@ -10,7 +10,7 @@ An operation can declare a validator and a mapper separately:
 const checkSession = defineApiOperation<Paths>()({
   method: 'get',
   url: '/auth/me',
-  response: response
+  response: responsePipeline
     .validate(checkSessionResponseValidator)
     .map(checkSessionResponseMapper),
 });
@@ -20,7 +20,7 @@ The validator receives `unknown` and returns `AppError[]` synchronously. A
 mapper receives the original DTO. The method and URL determine its input
 type through OpenAPI. The awaited mapper return type determines the
 `onSuccess` argument. The builder describes the pipeline. The effector
-executes it. An operation can use `response.validate(validator)` by itself.
+executes it. An operation can use `responsePipeline.validate(validator)` by itself.
 Successful validation then passes the unchanged DTO to `onSuccess`.
 
 The existing `mapResponse` option remains available. Each operation

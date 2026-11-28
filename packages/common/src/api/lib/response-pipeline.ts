@@ -1,7 +1,7 @@
 import type { ApiResponsePipeline } from '../types/api-response-pipeline';
 import type { ApiResponseValidator } from '../types/api-response-validator';
 
-export const response = {
+export const responsePipeline = {
   validate: (validate: ApiResponseValidator) => {
     return {
       validate,

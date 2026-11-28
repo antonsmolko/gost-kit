@@ -2,7 +2,7 @@ import { expect, expectTypeOf, test, vi } from 'vitest';
 import {
   createApiClient,
   defineApiOperation,
-  response,
+  responsePipeline,
   type ApiFailure,
 } from '../../api';
 import type { AppError } from '../../app-error';
@@ -123,7 +123,7 @@ test('dispatches all validation errors and skips mapping and success', async () 
   const operation = defineApiOperation<TestPaths>()({
     method: 'post',
     url: '/users/{id}',
-    response: response.validate(validate).map(map),
+    response: responsePipeline.validate(validate).map(map),
   });
   const onFailure = vi.fn();
   const api = createApiClient<TestPaths>({
@@ -255,7 +255,7 @@ test.each(['http', 'network', 'aborted', 'contract'] as const)(
     const operation = defineApiOperation<TestPaths>()({
       method: 'post',
       url: '/users/{id}',
-      response: response.validate(validate).map(mapper),
+      response: responsePipeline.validate(validate).map(mapper),
     });
     const api = createApiClient<TestPaths>({
       baseUrl: 'https://example.test',

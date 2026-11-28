@@ -1,5 +1,9 @@
 import { expect, expectTypeOf, test, vi } from 'vitest';
-import { defineApiOperation, response, type ApiResponseValidator } from '..';
+import {
+  defineApiOperation,
+  responsePipeline,
+  type ApiResponseValidator,
+} from '..';
 import type { ApiOperationDefinition } from '../types/api-operation-definition';
 import type { TestPaths, TestUser } from '../types/api-client.test';
 import type { Nlx } from '../../types';
@@ -60,7 +64,7 @@ const checkTypes = () => {
   const pipeline = defineOperation({
     method: 'post',
     url: '/users/{id}',
-    response: response
+    response: responsePipeline
       .validate((dto) => {
         expectTypeOf(dto).toEqualTypeOf<unknown>();
 
@@ -83,7 +87,7 @@ const checkTypes = () => {
   const validatorOnly = defineOperation({
     method: 'post',
     url: '/users/{id}',
-    response: response.validate(() => {
+    response: responsePipeline.validate(() => {
       return [];
     }),
   });
@@ -100,7 +104,7 @@ const checkTypes = () => {
       method: 'post' as const,
       url: '/users/{id}' as const,
       ...(enabled && {
-        response: response
+        response: responsePipeline
           .validate(() => {
             return [];
           })
@@ -116,7 +120,7 @@ const checkTypes = () => {
     TestUser | number
   >();
 
-  const wrongMapper = response
+  const wrongMapper = responsePipeline
     .validate(() => {
       return [];
     })
@@ -132,7 +136,7 @@ const checkTypes = () => {
   });
 
   // @ts-expect-error the validator must accept unknown
-  response.validate((_dto: TestUser) => {
+  responsePipeline.validate((_dto: TestUser) => {
     return [];
   });
 
@@ -140,7 +144,7 @@ const checkTypes = () => {
   defineOperation({
     method: 'post',
     url: '/users/{id}',
-    response: response
+    response: responsePipeline
       .validate(() => {
         return [];
       })
@@ -210,7 +214,7 @@ test('response pipeline construction preserves callbacks without running them', 
   const operation = defineApiOperation<TestPaths>()({
     method: 'post',
     url: '/users/{id}',
-    response: response.validate(validate).map(map),
+    response: responsePipeline.validate(validate).map(map),
   });
 
   expect(operation.validateResponse).toBe(validate);
