@@ -401,11 +401,11 @@ Using Paths and api from the previous example:
 
 ```ts
 import {
-  createApiEffect,
+  createApiEffectFor,
   createApiEffector,
   defineApiOperation,
   effecting,
-  type ApiEffect,
+  type AppEffect,
   type AppError,
   type Effector,
 } from '@gost-kit/common';
@@ -427,8 +427,8 @@ type ErrorAction = {
   payload: { errors: AppError[] };
 };
 type Action = SuccessAction | ErrorAction;
-type Operation = typeof loadUser;
-type Effect = ApiEffect<Operation, SuccessAction, ErrorAction>;
+const createApiEffect = createApiEffectFor<Paths, Action>();
+type Effect = AppEffect;
 
 const effect: Effect = createApiEffect(loadUser, {
   params: { path: { id: 1 } },
@@ -445,7 +445,7 @@ const effect: Effect = createApiEffect(loadUser, {
   },
 });
 const effector: Effector<Action, Effect> = effecting(
-  createApiEffector<Paths, Action, Operation>(api),
+  createApiEffector<Paths, Action>(api),
 );
 // In a reducer, return { state: loadingState, effects: [effect] }.
 ```
@@ -462,14 +462,14 @@ determines onSuccess data. Without a mapper the operation uses identity. JSON
 null and 204/HEAD undefined reach the mapper unchanged. Direct api.request still
 returns DTOs. Mappers are application code, not automatic runtime validators.
 
-SuccessAction and ErrorAction are checked separately and can each be unions.
-Callbacks are optional; use never for an unused role. The factory infers their
-results separately. For multiple operations use a union of their typeof types
-in ApiEffect and createApiEffector. Narrow a runtime-selected operation before
-calling createApiEffect, or construct each effect in its selection branch.
-SingleApiOperation preserves one operation and rejects unresolved unions; it
-does not narrow values at runtime. The handler table uses define.effector and
-is composed with effecting, like other effectors.
+The application factory checks each operation's schema and the action returned
+by each callback. Configure it once and use it in reducers. Keep `AppEffect`
+in the root effect union. New operations need only a definition and a call to
+the factory where the reducer needs them.
+
+To migrate from a root operation union, remove that union, use `AppEffect` in
+the root type, and pass only the schema and action union to the API effector.
+Narrow a runtime-selected operation before calling the factory.
 
 Request failures skip mapping. Mapper throws/rejections become contract failures;
 onError receives `[defaultError]` when the failure has no mapped errors and can

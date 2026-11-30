@@ -1,6 +1,6 @@
 import type { AnyFn } from '../../types';
 import type { ApiOperationDefinition } from './api-operation-definition';
-import type { apiOperationSchema } from './api-operation-schema';
+import type { ApiOperationSchema } from './api-operation-schema';
 import type { ApiResponse } from './api-response';
 import type { ApiResponseValidator } from './api-response-validator';
 
@@ -28,12 +28,12 @@ export type DefinedApiOperation<
                   | TDefinition['mapResponse']
                   | NonNullable<TDefinition['response']>['mapResponse']
                 >;
-        readonly [apiOperationSchema]?: TPaths;
-      } & (TDefinition extends { response: { validate: ApiResponseValidator } }
-        ? { readonly validateResponse: ApiResponseValidator }
-        : {
-            readonly validateResponse?: 'response' extends keyof TDefinition
-              ? NonNullable<TDefinition['response']>['validate']
-              : never;
-          })
+      } & ApiOperationSchema<TPaths> &
+        (TDefinition extends { response: { validate: ApiResponseValidator } }
+          ? { readonly validateResponse: ApiResponseValidator }
+          : {
+              readonly validateResponse?: 'response' extends keyof TDefinition
+                ? NonNullable<TDefinition['response']>['validate']
+                : never;
+            })
     : never;

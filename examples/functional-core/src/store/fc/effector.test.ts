@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest';
-import { createApiEffect } from '@gost-kit/common';
+import { createApiEffect } from './api-effect';
 import { loadUser } from '../../features/user/data/api/load-user';
 import { createEffector } from './effector';
 import { createSyntheticApi } from '../../api/create-synthetic-api';
-import type { ApiEffect } from '../types/effect';
 import type { UserDto } from '../../features/user/data/dto/user-dto';
 
 const user: UserDto = {
@@ -11,7 +10,7 @@ const user: UserDto = {
   full_name: 'Ada',
   email: 'ada@example.test',
 };
-const effect: ApiEffect = createApiEffect(loadUser, {
+const effect = createApiEffect(loadUser, {
   body: { email: user.email },
   defaultError: {
     code: 'USER_LOAD_FAILED',

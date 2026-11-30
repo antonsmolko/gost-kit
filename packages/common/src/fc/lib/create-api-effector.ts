@@ -1,27 +1,20 @@
 import type { ApiClient, ApiMethod, ApiResult, ApiOperation } from '../../api';
 import type { ApiEffect } from '../types/api-effect';
-import type { ApiEffectFields } from '../types/api-effect-fields';
+import type { DispatchAction } from '../types/dispatch-action';
 import type { EffectorHandlers } from '../types/effector-handlers';
 import type { Trigger } from '../types/trigger';
-import type { apiOperationSchema } from '../../api/types/api-operation-schema';
+import type { ApiOperationSchema } from '../../api/types/api-operation-schema';
 import { runResponsePipeline } from './run-response-pipeline';
 import { define } from './define';
 
 export const createApiEffector = <
   TPaths extends object,
   TAction extends Trigger,
-  TOperation extends ApiOperation & {
-    readonly [apiOperationSchema]?: TPaths;
-  },
+  TOperation extends ApiOperation & ApiOperationSchema<TPaths> = never,
 >(
   api: ApiClient<TPaths>,
 ): EffectorHandlers<TAction, ApiEffect<TOperation, TAction, TAction>> => {
-  // Keep endpoint-specific request constraints in the public return type;
-  // the shared definition helper checks the executor's canonical fields.
-  return define.effector<
-    TAction,
-    ApiEffectFields<TOperation, never, TAction, TAction>
-  >({
+  return define.effector<TAction, ApiEffect>({
     ApiEffect: async ({ effect, dispatch }) => {
       const {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Omit the effect discriminator from native request options.
@@ -50,7 +43,9 @@ export const createApiEffector = <
         if (onSuccess) {
           // The public effect correlates this callback with the operation's
           // mapped data. Only the dynamic payload loses that correlation here.
-          await dispatch(onSuccess(result.data as never));
+          await dispatch(
+            onSuccess(result.data as never) as DispatchAction<TAction>,
+          );
         }
 
         return;
@@ -64,7 +59,7 @@ export const createApiEffector = <
         ? result.error.errors
         : [defaultError];
 
-      await dispatch(onError(errors, result.error));
+      await dispatch(onError(errors, result.error) as DispatchAction<TAction>);
     },
   });
 };

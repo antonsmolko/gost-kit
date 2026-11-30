@@ -101,7 +101,7 @@ provides the entire current root state, including other features, auth and globa
 configuration when present. Both state inputs are deeply readonly at compile time.
 The handler returns complete `UserState`, not `RootState`. Its inferred result is
 checked for extra state keys without a return annotation.
-`createApiEffector<Paths, RootAction, ApiOperation>(api)` supplies the common API effect table.
+`createApiEffector<Paths, RootAction>(api)` supplies the common API effect table.
 `define.effector<RootAction, DispatchActionEffect>` defines the remaining table;
 handlers receive `{ effect, dispatch }`. Each table covers its declared effect union.
 
@@ -114,7 +114,7 @@ const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
 });
 
 const effector: Effector<RootAction, RootEffect> = effecting(
-  createApiEffector<Paths, RootAction, ApiOperation>(api),
+  createApiEffector<Paths, RootAction>(api),
   shellEffector,
 );
 ```
@@ -174,8 +174,9 @@ has no transport or Svelte dependencies.
 `defineApiOperation<Paths>()`. In the reducer, `createApiEffect(loadUser, options)`
 returns a plain effect object. Its onSuccess receives User and returns a scoped
 action; the reducer then applies it to state. No mapper or HTTP executes while
-the reducer describes the effect. The root declares `ApiOperation = typeof loadUser`
-and includes it in ApiEffect and the single shared createApiEffector.
+the reducer describes the effect. The root combines `AppEffect` with its local
+effects. The shared `createApiEffectFor<Paths, RootAction>()` factory checks
+operations and callback actions when reducers construct effects.
 
 The direction is FC → data/api → mapper → domain/entities. Data/API does not
 import feature actions/reducers, and the shared client knows only Paths.
@@ -215,13 +216,12 @@ dispatch reports its own failures and resolves, so the parent does not report th
 same failure again. The Svelte adapter includes the callback in
 `createDispatch(config)`.
 
-`ApiEffect<ApiOperation, SuccessAction, ErrorAction>` comes from `@gost-kit/common`. It describes a
+`ApiEffect` comes from `@gost-kit/common` as part of `AppEffect`. It describes a
 lowercase `method`, a schema path in `url`, typed `params`/`body`, `defaultError`
 and optional `onSuccess`/`onError` action factories. This example always supplies
-both callbacks so the feature leaves loading. Its effect type selects the
-scoped SuccessReceiveAction and ErrorReceiveAction separately from RootAction,
-so callbacks cannot return each other's action. The handler awaits the returned
-action's dispatch; it never interprets HTTP itself.
+both callbacks so the feature leaves loading. The application factory checks returned action
+names and payloads against `RootAction`. The handler awaits dispatching the
+returned action.
 
 `createApiClient<Paths>` uses openapi-fetch with an injected synthetic fetch. It
 returns `{ type: 'ok', data }` or `{ type: 'error', error }`, where failure.kind is

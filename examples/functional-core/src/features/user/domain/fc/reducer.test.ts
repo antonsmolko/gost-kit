@@ -8,6 +8,8 @@ import {
 } from '@gost-kit/common';
 import { userReducer } from './reducer';
 import { loadUser } from '../../data/api/load-user';
+import { createSyntheticApi } from '../../../../api/create-synthetic-api';
+import { createEffector } from '../../../../store/fc/effector';
 import { initialState } from '../../../../store/fc/state';
 import type { RootState } from '../../../../store/types/state';
 import type { RootEffect } from '../../../../store/types/effect';
@@ -73,7 +75,7 @@ test('setting email returns full state without mutating the previous state', () 
   expect(state.user.email).toBe('');
 });
 
-test('loading only describes a request and its success/error receivers', () => {
+test('loading describes a request with success and error receivers', async () => {
   const state = initialState();
   const commit = reducer(state, {
     scope: 'users',
@@ -93,16 +95,32 @@ test('loading only describes a request and its success/error receivers', () => {
   }
   expect(effect.operation).toBe(loadUser);
   expect(effect.method).toBe('post');
-  expect(effect.body).toEqual({ email: '' });
+  expect(effect).toMatchObject({ body: { email: '' } });
 
   if (guard.ulx(effect.onSuccess) || guard.ulx(effect.onError)) {
     throw new Error('Expected request result callbacks');
   }
 
-  expect(effect.onSuccess(user)).toEqual({
-    action: 'users/SuccessReceiveAction',
-    payload: { response: user },
+  const actions: unknown[] = [];
+  const effector = createEffector(
+    createSyntheticApi(async () => {
+      return {
+        user_id: Number(user.id),
+        full_name: user.name,
+        email: user.email,
+      };
+    }),
+  );
+
+  await effector(effect, async (...[action]) => {
+    actions.push(action);
   });
+  expect(actions).toEqual([
+    {
+      action: 'users/SuccessReceiveAction',
+      payload: { response: user },
+    },
+  ]);
   expect(
     effect.onError(
       [

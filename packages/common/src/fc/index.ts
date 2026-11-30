@@ -39,4 +39,5 @@ export type { Trigger } from './types/trigger';
 export type { Unique } from './types/unique';
 export { createApiEffector } from './lib/create-api-effector';
 export type { ApiEffect } from './types/api-effect';
-export { createApiEffect } from './lib/create-api-effect';
+export { createApiEffect, createApiEffectFor } from './lib/create-api-effect';
+export type { AppEffect } from './types/app-effect';
