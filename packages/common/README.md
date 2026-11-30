@@ -394,6 +394,65 @@ Only JSON parsing is supported. parseAs text/blob and automatic response-shape
 validation are not included. OpenAPI types alone do not validate runtime DTOs.
 Authentication, retries and cancellation policy remain application concerns.
 
+### Headers provided by the client and browser
+
+The direct factory call, `createApiClient<Paths>(options)`, keeps all required
+OpenAPI parameters. Use the two-stage call to infer which headers your client
+provides. In this example the generated logout operation requires `Origin`,
+`X-ASC-CSRF`, and an empty JSON object.
+
+```ts
+import {
+  createApiClient,
+  createApiEffectFor,
+  defineApiOperation,
+  type ApiClientPaths,
+} from '@gost-kit/common';
+
+const api = createApiClient<Paths>()({
+  baseUrl: `${location.origin}/api`,
+  browser: true,
+  headers: { 'X-ASC-CSRF': '1' },
+});
+type ClientPaths = ApiClientPaths<typeof api>;
+const createApiEffect = createApiEffectFor<ClientPaths, RootAction>();
+
+const logout = defineApiOperation<ClientPaths>()({
+  method: 'post',
+  url: '/auth/logout',
+});
+
+// Call directly:
+await api.request('post', '/auth/logout', { body: {} });
+
+// Or describe the same request in a reducer:
+const logoutEffect = createApiEffect(logout, {
+  body: {},
+  defaultError: {
+    code: 'LOGOUT_FAILED',
+    message: 'Could not log out',
+    path: [],
+  },
+  onSuccess: () => {
+    return { action: 'root/LogoutSucceeded' };
+  },
+});
+```
+
+Use `browser: true` for a browser transport that supplies `Origin` on non-GET,
+non-HEAD requests. The library delegates that header to the browser. This policy
+assumes a request mode that supports the headers required by your API. Fixed
+headers apply to requests from this client. The inferred call matches known
+headers case-insensitively and checks that their scalar values fit the schema.
+Required path, query and body fields and any remaining required headers still
+come from OpenAPI. An operation that requires `Idempotency-Key` still needs it
+in `params.header`. Request-level header overrides must preserve the headers
+required by that operation.
+
+Use the same inferred `ClientPaths` for operations, the bound effect factory and
+`createApiEffector<ClientPaths, RootAction>(api)`. The generated `Paths` remain
+the input to the client factory. Each client owns its fixed headers.
+
 ## API operations and effects
 
 Define an operation in the data/API layer, then bind its result to actions.
