@@ -4,14 +4,13 @@ import {
   defineApiOperation,
   responsePipeline,
   type ApiFailure,
-} from '../../api';
-import type { AppError } from '../../app-error';
-import type { TestPaths, TestUser } from '../../api/types/api-client.test';
-import { createApiEffect } from './create-api-effect';
-import { createApiEffector } from './create-api-effector';
-import { effecting } from './effecting';
-import type { ApiEffect } from '../types/api-effect';
-import type { DispatchAction } from '../types/dispatch-action';
+} from '../..';
+import type { AppError } from '../../../app-error';
+import type { TestPaths, TestUser } from '../../types/api-client.test';
+import { createApiEffect, type ApiEffect } from './effect';
+import { createApiEffector } from './effector';
+import { effecting } from '../../../fc/lib/effecting';
+import type { DispatchAction } from '../../../fc/types/dispatch-action';
 
 const fallback: AppError = {
   code: 'LOAD',

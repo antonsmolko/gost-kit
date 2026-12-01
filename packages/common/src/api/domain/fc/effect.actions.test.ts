@@ -1,15 +1,10 @@
 import { expect, expectTypeOf, test } from 'vitest';
-import {
-  createApiClient,
-  defineApiOperation,
-  type ApiFailure,
-} from '../../api';
-import type { AppError } from '../../app-error';
-import { createApiEffect } from '../lib/create-api-effect';
-import { createApiEffector } from '../lib/create-api-effector';
-import type { ApiEffect } from './api-effect';
-import type { DispatchAction } from './dispatch-action';
-import type { TestPaths } from '../../api/types/api-client.test';
+import { createApiClient, defineApiOperation, type ApiFailure } from '../..';
+import type { AppError } from '../../../app-error';
+import { createApiEffect, type ApiEffect } from './effect';
+import { createApiEffector } from './effector';
+import type { DispatchAction } from '../../../fc/types/dispatch-action';
+import type { TestPaths } from '../../types/api-client.test';
 
 type SuccessAction =
   | { type: 'LoadedAction'; payload: { label: string } }

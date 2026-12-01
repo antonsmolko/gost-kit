@@ -3,13 +3,13 @@ import {
   createApiClient,
   defineApiOperation,
   type ApiClientPaths,
-} from '../../api';
-import { createApiEffectFor } from './create-api-effect';
-import { createApiEffector } from './create-api-effector';
-import { define } from './define';
-import { effecting } from './effecting';
-import type { Effector } from '../types/effector';
-import type { AppEffect } from '../types/app-effect';
+} from '../..';
+import { createApiEffectFor } from './effect';
+import { createApiEffector } from './effector';
+import { define } from '../../../fc/lib/define';
+import { effecting } from '../../../fc/lib/effecting';
+import type { Effector } from '../../../fc/types/effector';
+import type { AppEffect } from '../../../fc/types/app-effect';
 
 type Paths = {
   '/auth/session': {

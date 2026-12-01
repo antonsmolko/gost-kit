@@ -1,11 +1,14 @@
-import type { ApiClient, ApiMethod, ApiResult, ApiOperation } from '../../api';
-import type { ApiEffect } from '../types/api-effect';
-import type { DispatchAction } from '../types/dispatch-action';
-import type { EffectorHandlers } from '../types/effector-handlers';
-import type { Trigger } from '../types/trigger';
-import type { ApiOperationSchema } from '../../api/types/api-operation-schema';
-import { runResponsePipeline } from './run-response-pipeline';
-import { define } from './define';
+import type { ApiClient } from '../../types/api-client';
+import type { ApiMethod } from '../../types/api-method';
+import type { ApiResult } from '../../types/api-result';
+import type { ApiOperation } from '../../types/api-operation';
+import type { ApiEffect } from './effect';
+import type { DispatchAction } from '../../../fc/types/dispatch-action';
+import type { EffectorHandlers } from '../../../fc/types/effector-handlers';
+import type { Trigger } from '../../../fc/types/trigger';
+import type { ApiOperationSchema } from '../../types/api-operation-schema';
+import { runResponsePipeline } from '../../lib/run-response-pipeline';
+import { define } from '../../../fc/lib/define';
 
 export const createApiEffector = <
   TPaths extends object,

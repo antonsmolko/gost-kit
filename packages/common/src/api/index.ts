@@ -17,3 +17,10 @@ export type { DefinedApiOperation } from './types/defined-api-operation';
 export type { ApiOperationData } from './types/api-operation-data';
 export type { ApiOperationOptions } from './types/api-operation-options';
 export type { SingleApiOperation } from './types/single-api-operation';
+
+export { createApiEffector } from './domain/fc/effector';
+export {
+  createApiEffect,
+  createApiEffectFor,
+  type ApiEffect,
+} from './domain/fc/effect';

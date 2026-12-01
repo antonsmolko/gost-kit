@@ -1,7 +1,7 @@
 import { expect, expectTypeOf, test } from 'vitest';
 import { createApiClient, defineApiOperation } from '../../api';
-import { createApiEffectFor } from '../lib/create-api-effect';
-import { createApiEffector } from '../lib/create-api-effector';
+import { createApiEffectFor } from '../../api/domain/fc/effect';
+import { createApiEffector } from '../../api/domain/fc/effector';
 import { effecting } from '../lib/effecting';
 import type { AppEffect } from './app-effect';
 import type { Effector } from './effector';

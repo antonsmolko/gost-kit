@@ -1,4 +1,5 @@
-import type { ApiOperation, ApiResult } from '../../api';
+import type { ApiOperation } from '../types/api-operation';
+import type { ApiResult } from '../types/api-result';
 import { guard } from '../../sharred';
 import type { AnyFn } from '../../types';
 

@@ -4,9 +4,9 @@ import {
   responsePipeline,
   type ApiFailure,
   type ApiResponseValidator,
-} from '../../api';
+} from '..';
 import { runResponsePipeline } from './run-response-pipeline';
-import type { TestPaths, TestUser } from '../../api/types/api-client.test';
+import type { TestPaths, TestUser } from '../types/api-client.test';
 
 test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
   '%s failure passes through unchanged without running mapper',

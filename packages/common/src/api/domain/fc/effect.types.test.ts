@@ -1,9 +1,8 @@
 import { expect, expectTypeOf, test } from 'vitest';
-import { createApiClient, defineApiOperation } from '../../api';
-import { createApiEffector } from '../lib/create-api-effector';
-import { createApiEffect } from '../lib/create-api-effect';
-import type { ApiEffect } from './api-effect';
-import type { TestPaths, TestUser } from '../../api/types/api-client.test';
+import { createApiClient, defineApiOperation } from '../..';
+import { createApiEffector } from './effector';
+import { createApiEffect, type ApiEffect } from './effect';
+import type { TestPaths, TestUser } from '../../types/api-client.test';
 
 type Action = { type: 'DoneAction' };
 

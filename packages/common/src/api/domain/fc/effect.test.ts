@@ -1,9 +1,8 @@
 import { expect, expectTypeOf, test, vi } from 'vitest';
-import { defineApiOperation } from '../../api';
-import { createApiEffect } from './create-api-effect';
-import type { TestPaths, TestUser } from '../../api/types/api-client.test';
-import type { ApiEffect } from '../types/api-effect';
-import type { AppError } from '../../app-error';
+import { defineApiOperation } from '../..';
+import { createApiEffect, type ApiEffect } from './effect';
+import type { TestPaths, TestUser } from '../../types/api-client.test';
+import type { AppError } from '../../../app-error';
 
 const fallback: AppError = {
   code: 'LOAD',

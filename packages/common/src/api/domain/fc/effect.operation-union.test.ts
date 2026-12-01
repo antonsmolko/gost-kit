@@ -3,10 +3,9 @@ import {
   createApiClient,
   defineApiOperation,
   type ApiOperationDefinition,
-} from '../../api';
-import { createApiEffect } from '../lib/create-api-effect';
-import { createApiEffector } from '../lib/create-api-effector';
-import type { ApiEffect } from './api-effect';
+} from '../..';
+import { createApiEffect, type ApiEffect } from './effect';
+import { createApiEffector } from './effector';
 
 type Paths = {
   '/search': {

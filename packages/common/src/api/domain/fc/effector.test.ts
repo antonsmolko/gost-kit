@@ -1,12 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import { createApiClient, defineApiOperation } from '../../api';
-import { createApiEffect } from './create-api-effect';
-import { createApiEffector } from './create-api-effector';
-import { effecting } from './effecting';
-import type { AppError } from '../../app-error';
-import type { TestPaths } from '../../api/types/api-client.test';
-import type { ApiEffect } from '../types/api-effect';
-import type { DispatchAction } from '../types/dispatch-action';
+import { createApiClient, defineApiOperation } from '../..';
+import { createApiEffect, type ApiEffect } from './effect';
+import { createApiEffector } from './effector';
+import { effecting } from '../../../fc/lib/effecting';
+import type { AppError } from '../../../app-error';
+import type { TestPaths } from '../../types/api-client.test';
+import type { DispatchAction } from '../../../fc/types/dispatch-action';
 
 type SuccessAction = { type: 'LoadedAction'; payload: { name: string } };
 type ErrorAction = { type: 'FailedAction'; payload: { errors: AppError[] } };
