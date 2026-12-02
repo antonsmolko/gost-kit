@@ -1,5 +1,4 @@
-import { define } from '@gost-kit/common';
-import { createApiEffect } from '../../../../store/fc/api-effect';
+import { createApiEffect, define } from '@gost-kit/common';
 import type { RootState } from '../../../../store/types/state';
 import type { RootEffect } from '../../../../store/types/effect';
 import type { UserAction } from './action';

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { createApiEffect } from './api-effect';
+import { createApiEffect } from '@gost-kit/common';
 import { loadUser } from '../../features/user/data/api/load-user';
 import { createEffector } from './effector';
 import { createSyntheticApi } from '../../api/create-synthetic-api';

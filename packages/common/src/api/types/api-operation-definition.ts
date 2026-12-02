@@ -8,20 +8,10 @@ export type ApiOperationDefinition<TPaths extends object> = {
     [TUrl in PathsWithMethod<TPaths, TMethod> & string]: {
       readonly method: TMethod;
       readonly url: TUrl;
-    } & (
-      | {
-          readonly mapResponse?: (
-            dto: ApiResponse<TPaths, { method: TMethod; url: TUrl }>,
-          ) => unknown;
-          readonly response?: never;
-        }
-      | {
-          readonly response: ApiResponsePipeline<
-            ApiResponse<TPaths, { method: TMethod; url: TUrl }>,
-            unknown
-          >;
-          readonly mapResponse?: never;
-        }
-    );
+      readonly response?: ApiResponsePipeline<
+        ApiResponse<TPaths, { method: TMethod; url: TUrl }>,
+        unknown
+      >;
+    };
   }[PathsWithMethod<TPaths, TMethod> & string];
 }[ApiMethod];

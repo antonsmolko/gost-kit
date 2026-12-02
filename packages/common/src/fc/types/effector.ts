@@ -1,4 +1,4 @@
-import type { AsyncFn } from '../../types/async-fn';
+import type { AsyncFn } from '../../types';
 import type { Dispatch } from './dispatch';
 import type { Trigger } from './trigger';
 

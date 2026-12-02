@@ -92,7 +92,7 @@ test('loading describes a request with success and error receivers', () => {
     throw new Error('Expected API description');
   }
   expect(effect.operation).toBe(loadUser);
-  expect(effect.method).toBe('post');
+  expect(effect.operation.method).toBe('post');
   expect(effect).toMatchObject({ body: { email: '' } });
 
   expect(effect.onSuccess).toBeTypeOf('function');

@@ -9,20 +9,20 @@ import type { TransportResponse } from '../types/transport-response';
 import type { Ulx } from '../../types';
 
 // HEAD has no response body, regardless of a schema's content declaration.
-export function prepareResult<
+type PrepareResult = <
   TResponse extends TransportResponse<unknown>,
   TMethod extends ApiMethod,
 >(
   result: ApiResult<TResponse>,
   method: TMethod,
   mapErrors?: ApiClientOptions['mapErrors'],
-): ApiResult<TMethod extends 'head' ? undefined : TransportData<TResponse>>;
+) => ApiResult<TMethod extends 'head' ? undefined : TransportData<TResponse>>;
 
-export function prepareResult<TData>(
+export const prepareResult = (<TData>(
   result: ApiResult<TransportResponse<TData>>,
   method: ApiMethod,
   mapErrors?: ApiClientOptions['mapErrors'],
-): ApiResult<Ulx<TData>> {
+): ApiResult<Ulx<TData>> => {
   if (result.type === 'error') {
     return result;
   }
@@ -73,4 +73,4 @@ export function prepareResult<TData>(
       errors: [],
     },
   };
-}
+}) as PrepareResult;

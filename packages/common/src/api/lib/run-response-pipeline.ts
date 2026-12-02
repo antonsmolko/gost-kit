@@ -1,6 +1,5 @@
 import type { ApiOperation } from '../types/api-operation';
 import type { ApiResult } from '../types/api-result';
-import { guard } from '../../sharred';
 import type { AnyFn } from '../../types';
 
 /** Run response validation and mapping before effect callbacks. */
@@ -8,23 +7,15 @@ export const runResponsePipeline = async (
   result: ApiResult<unknown>,
   operation: ApiOperation,
 ): Promise<ApiResult<unknown>> => {
-  if (result.type === 'error') {
+  if (result.type === 'error' || !operation.response) {
     return result;
   }
 
-  // Operation types correlate DTO and mapper at construction. The dynamic handler
-  // erases that endpoint once, after the schema-typed request has completed.
-  const mapResponse = operation.mapResponse as AnyFn<[unknown]>;
+  const { validate, mapResponse } = operation.response;
 
   try {
-    if (operation.validateResponse) {
-      const errors = await Promise.resolve(
-        operation.validateResponse(result.data),
-      );
-
-      if (!guard.array(errors)) {
-        throw new TypeError('Response validator must return AppError[]');
-      }
+    if (validate) {
+      const errors = validate(result.data);
 
       if (errors.length > 0) {
         return {
@@ -37,9 +28,17 @@ export const runResponsePipeline = async (
       }
     }
 
+    if (!mapResponse) {
+      return result;
+    }
+
+    // The operation definition ties the mapper to the endpoint DTO. The
+    // dynamic executor receives that DTO with the endpoint type erased.
+    const map = mapResponse as AnyFn<[unknown]>;
+
     return {
       type: 'ok',
-      data: await mapResponse(result.data),
+      data: await map(result.data),
     };
   } catch {
     return {

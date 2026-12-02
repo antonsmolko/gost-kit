@@ -394,87 +394,29 @@ Only JSON parsing is supported. parseAs text/blob and automatic response-shape
 validation are not included. OpenAPI types alone do not validate runtime DTOs.
 Authentication, retries and cancellation policy remain application concerns.
 
-### Headers provided by the client and browser
-
-The direct factory call, `createApiClient<Paths>(options)`, keeps all required
-OpenAPI parameters. Use the two-stage call to infer which headers your client
-provides. In this example the generated logout operation requires `Origin`,
-`X-ASC-CSRF`, and an empty JSON object.
-
-```ts
-import {
-  createApiClient,
-  createApiEffectFor,
-  defineApiOperation,
-  type ApiClientPaths,
-} from '@gost-kit/common';
-
-const api = createApiClient<Paths>()({
-  baseUrl: `${location.origin}/api`,
-  browser: true,
-  headers: { 'X-ASC-CSRF': '1' },
-});
-type ClientPaths = ApiClientPaths<typeof api>;
-const createApiEffect = createApiEffectFor<ClientPaths, RootAction>();
-
-const logout = defineApiOperation<ClientPaths>()({
-  method: 'post',
-  url: '/auth/logout',
-});
-
-// Call directly:
-await api.request('post', '/auth/logout', { body: {} });
-
-// Or describe the same request in a reducer:
-const logoutEffect = createApiEffect(logout, {
-  body: {},
-  defaultError: {
-    code: 'LOGOUT_FAILED',
-    message: 'Could not log out',
-    path: [],
-  },
-  onSuccess: () => {
-    return { action: 'root/LogoutSucceeded' };
-  },
-});
-```
-
-Use `browser: true` for a browser transport that supplies `Origin` on non-GET,
-non-HEAD requests. The library delegates that header to the browser. This policy
-assumes a request mode that supports the headers required by your API. Fixed
-headers apply to requests from this client. The inferred call matches known
-headers case-insensitively and checks that their scalar values fit the schema.
-Required path, query and body fields and any remaining required headers still
-come from OpenAPI. An operation that requires `Idempotency-Key` still needs it
-in `params.header`. Request-level header overrides must preserve the headers
-required by that operation.
-
-Use the same inferred `ClientPaths` for operations, the bound effect factory and
-`createApiEffector<ClientPaths, RootAction>(api)`. The generated `Paths` remain
-the input to the client factory. Each client owns its fixed headers.
-
 ## API operations and effects
 
 Define an operation in the data/API layer, then bind its result to actions.
-Using Paths and api from the previous example:
+Using a generated `Paths` and an `api` typed as `ApiClient<Paths>`:
 
 ```ts
 import {
-  createApiEffectFor,
+  createApiEffect,
+  define,
   createApiEffector,
-  defineApiOperation,
   effecting,
-  type AppEffect,
+  responsePipeline,
+  type ApiEffect,
   type AppError,
   type Effector,
 } from '@gost-kit/common';
 
-const loadUser = defineApiOperation<Paths>()({
+const loadUser = define.operation<Paths>()({
   method: 'get',
   url: '/users/{id}',
-  mapResponse: (dto) => {
+  response: responsePipeline.map((dto) => {
     return { id: String(dto.id), name: dto.full_name };
-  },
+  }),
 });
 
 type SuccessAction = {
@@ -486,8 +428,7 @@ type ErrorAction = {
   payload: { errors: AppError[] };
 };
 type Action = SuccessAction | ErrorAction;
-const createApiEffect = createApiEffectFor<Paths, Action>();
-type Effect = AppEffect;
+type Effect = ApiEffect<Paths, Action>;
 
 const effect: Effect = createApiEffect(loadUser, {
   params: { path: { id: 1 } },
@@ -510,24 +451,24 @@ const effector: Effector<Action, Effect> = effecting(
 ```
 
 Construction returns a plain object and performs no request, mapping or dispatch.
-The effect holds type ApiEffect, the operation identity, method/url, options and
-callbacks. Effect metadata is removed before the handler calls api.request;
+The effect holds type ApiEffect, the operation, request options and callbacks. Effect metadata is removed before the handler calls api.request;
 the transport receives only the method, URL and request options. Reducer tests
 can assert type, operation and payload. Method/url belong to the operation;
 data/API modules do not import feature actions.
 
-mapResponse receives the schema DTO; its return type (Awaited for async mapping)
+The mapper receives the schema DTO. Its return type (Awaited for async mapping)
 determines onSuccess data. Without a mapper the operation uses identity. JSON
 null and 204/HEAD undefined reach the mapper unchanged. Direct api.request still
 returns DTOs. Mappers are application code, not automatic runtime validators.
 
-The application factory checks each operation's schema and the action returned
-by each callback. Configure it once and use it in reducers. Keep `AppEffect`
-in the root effect union. New operations need only a definition and a call to
-the factory where the reducer needs them.
+Define operations with `define.operation<Paths>()` to check the HTTP contract.
+`createApiEffect` checks request options when a reducer creates the effect. The root
+effect type checks the action returned by each callback. For example, an application with a navigation effect can use
+`type AppEffect = ApiEffect<Paths, AppAction> | NavigateEffect`. New operations
+need a definition and a call to `createApiEffect` where a reducer needs them.
 
-To migrate from a root operation union, remove that union, use `AppEffect` in
-the root type, and pass only the schema and action union to the API effector.
+To migrate from a root operation union, use the client schema and action union
+in both `ApiEffect<Paths, RootAction>` and `createApiEffector<Paths, RootAction>(api)`.
 Narrow a runtime-selected operation before calling the factory.
 
 Request failures skip mapping. Mapper throws/rejections become contract failures;
@@ -548,14 +489,9 @@ Use a response pipeline when an operation must report detailed validation
 errors. For example, using `Paths` from above:
 
 ```ts
-import {
-  appError,
-  defineApiOperation,
-  guard,
-  responsePipeline,
-} from '@gost-kit/common';
+import { appError, define, guard, responsePipeline } from '@gost-kit/common';
 
-const loadValidatedUser = defineApiOperation<Paths>()({
+const loadValidatedUser = define.operation<Paths>()({
   method: 'get',
   url: '/users/{id}',
   response: responsePipeline
@@ -583,9 +519,14 @@ Omit `.map(...)` to validate and pass the original DTO to `onSuccess`.
 An exception in either stage uses the existing contract failure and default
 error path. The mapper's awaited output determines the `onSuccess` argument.
 
-Set either `response` or `mapResponse` on an operation. The pipeline runs in
-the effect after a successful request. HTTP and transport failures pass
-straight to the effect's error path. Direct `api.request()` returns the DTO.
+Set `response` to `responsePipeline.validate(validator).map(mapper)`,
+`responsePipeline.validate(validator)`, or `responsePipeline.map(mapper)`.
+Omit `response` to pass the DTO through. To migrate a standalone
+`mapResponse: mapper`, use `response: responsePipeline.map(mapper)`.
+
+The pipeline runs in the effect after a successful request. HTTP and transport
+failures pass straight to the effect's error path. Direct `api.request()`
+returns the DTO.
 
 ## Migrating dispatch calls
 
