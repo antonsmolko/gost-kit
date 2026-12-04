@@ -1,5 +1,24 @@
 # @gost-kit/common
 
+## 0.6.0
+
+### Minor Changes
+
+- 440cdfd: Replace `ApiEffect<Operation, SuccessAction, ErrorAction>` with `ApiEffect<Paths, AppAction>` and use `createApiEffector<Paths, AppAction>(api)`. The store can add new operations without a root operation union.
+
+  Replace `defineApiOperation<Paths>()` with `define.operation<Paths>()`, then describe requests with `createApiEffect(operation, options)`.
+
+  The effect stores the route in `operation` only. Remove `SingleApiOperation` and the operation-specific effect and effector type variants.
+
+- efcb0d9: Add `define.config<Paths>()`, `ApiPaths<typeof config>` and `createApiClient(config, options)` to share provided headers between direct requests and API effects. Environment headers are declared per HTTP method and are not written by the client. Required request fields and headers not supplied by the configuration remain checked.
+- 440cdfd: Configure an API operation's validator or mapper through `responsePipeline`. Replace a standalone `mapResponse: mapper` with `response: responsePipeline.map(mapper)`.
+
+  Defined operations retain the original `response` pipeline. Operations without a mapper pass their DTO through.
+
+  Simplify JSON media-type detection: combined Content-Type values are no longer checked separately.
+
+- 894645f: Add a synchronous `onRequest({ request })` option to both API client construction forms. It can mutate the prepared request before the selected transport runs. Exceptions prevent sending and follow existing failure normalization and reporting. Async hooks and replacement requests are not supported.
+
 ## 0.5.0
 
 ### Minor Changes
