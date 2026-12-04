@@ -93,9 +93,17 @@ test('loading describes a request with success and error receivers', () => {
   }
   expect(effect.operation).toBe(loadUser);
   expect(effect.operation.method).toBe('post');
-  expect(effect).toMatchObject({ body: { email: '' } });
+  expect(effect.body).toEqual({ email: '' });
 
-  expect(effect.onSuccess).toBeTypeOf('function');
+  if (guard.ulx(effect.onSuccess)) {
+    throw new Error('Expected a request success callback');
+  }
+
+  // The root effect erases the callback input; the operation identity is checked above.
+  expect(effect.onSuccess(user as never)).toEqual({
+    action: 'users/SuccessReceiveAction',
+    payload: { response: user },
+  });
 
   if (guard.ulx(effect.onError)) {
     throw new Error('Expected a request error callback');
