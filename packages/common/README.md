@@ -536,3 +536,33 @@ Replace `dispatch({ scope: 'users', type: 'SetPageAction', page: 2 })` with
 `action.payload.page` in its reducer. Root calls use `root/ActionType`.
 Actions without data use a path only. API callbacks also put data in payload.
 The previous object call with separate scope/type fields is removed.
+
+### Shared request header configuration
+
+Declare headers supplied by the client and the environment once:
+
+```ts
+const config = define.config<Paths>()({
+  headers: { 'X-ASC-CSRF': '1' },
+  environmentHeaders: { post: ['Origin'] },
+});
+type AppPaths = ApiPaths<typeof config>;
+
+const api = createApiClient(config, { baseUrl: '/api' });
+const logout = define.operation<AppPaths>()({
+  method: 'post',
+  url: '/auth/logout',
+});
+```
+
+Import `define`, `createApiClient` and `type ApiPaths` from `@gost-kit/common`.
+Use `AppPaths` in `ApiEffect<AppPaths, AppAction>` and
+`createApiEffector<AppPaths, AppAction>(api)`. Direct requests and effects may omit
+configured headers while other required headers, body and path parameters remain
+required. Header names are matched case-insensitively; configured values must
+satisfy the schema's header type.
+
+`environmentHeaders` declares a guarantee made by the application environment.
+The client does not set these headers. Declare `Origin` only for methods and
+transports where the browser provides it. Clients created with the original
+`createApiClient<Paths>(options)` retain the schema's original requirements.

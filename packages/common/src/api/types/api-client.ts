@@ -1,6 +1,5 @@
-import type { createApiClient } from '../lib/create-api-client';
+import type { createApiRequest } from '../lib/create-api-request';
 
-/** Keep the public contract identical to the factory's direct request signature. */
-export type ApiClient<TPaths extends object> = ReturnType<
-  typeof createApiClient<TPaths>
->;
+export type ApiClient<TPaths extends object> = {
+  request: ReturnType<typeof createApiRequest<TPaths>>;
+};
