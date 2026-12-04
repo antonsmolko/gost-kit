@@ -567,3 +567,28 @@ satisfy the schema's header type.
 The client does not set these headers. Declare `Origin` only for methods and
 transports where the browser provides it. Clients created with the original
 `createApiClient<Paths>(options)` retain the schema's original requirements.
+
+### Update a prepared request
+
+Use `onRequest` for values computed immediately before sending:
+
+```ts
+const api = createApiClient(config, {
+  baseUrl: '/api',
+  onRequest: ({ request }) => {
+    request.headers.set('X-Request-Id', crypto.randomUUID());
+  },
+});
+```
+
+The synchronous hook receives the serialized `Request`, including its URL, body,
+signal and merged headers, before the selected fetch transport runs. It applies
+only to its client, including requests using a per-request fetch override. It can
+mutate headers but does not return a replacement request. Async hooks are not
+supported. The same option is available in `createApiClient<Paths>(options)`.
+
+If the hook throws, transport is skipped. The exception follows the existing
+request error normalization and is observed by `onFailure`. For example, an
+ordinary `Error` becomes a `network` failure; an aborted signal still takes
+precedence. No separate hook failure kind is introduced. Existing HTTP failure
+handling remains unchanged. Fixed headers belong in the client configuration.
