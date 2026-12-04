@@ -1,5 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { createApiClient } from './create-api-client';
+import { define } from './define';
+import type { ApiClientOptions } from '../types/api-client-options';
 import type { TestPaths } from '../types/api-client.test';
 
 const user = {
@@ -391,4 +393,159 @@ test('clients keep independent configuration and no browser origin is needed', a
     type: 'ok',
     data: null,
   });
+});
+
+test('onRequest sees serialized inputs and updates only its client before transport', async () => {
+  const events: string[] = [];
+  const requests: Request[] = [];
+  let trace = 0;
+  const transport = async (request: Request) => {
+    events.push('fetch');
+    requests.push(request);
+
+    return Response.json(user);
+  };
+  const controller = new AbortController();
+  const api = createApiClient<TestPaths>({
+    baseUrl: 'https://example.test/api',
+    headers: { 'X-Application': 'admin' },
+    onRequest: (request) => {
+      events.push('hook');
+      expect(request.url).toBe('https://example.test/api/users/1');
+      expect(request.headers.get('X-Application')).toBe('admin');
+      expect(request.headers.get('X-Local')).toBe('yes');
+
+      if (request.method === 'POST') {
+        trace += 1;
+        request.headers.set('X-Trace-Id', String(trace));
+      }
+    },
+    fetch: transport,
+  });
+  const options = {
+    params: { path: { id: 1 } },
+    headers: { 'X-Local': 'yes' },
+  };
+
+  await api.request('post', '/users/{id}', {
+    ...options,
+    body: { name: 'June' },
+    signal: controller.signal,
+  });
+  await api.request('post', '/users/{id}', {
+    ...options,
+    body: { name: 'July' },
+    fetch: transport,
+  });
+  await api.request('get', '/users/{id}', options);
+
+  const plain = createApiClient<TestPaths>({
+    baseUrl: 'https://example.test/api',
+    fetch: transport,
+  });
+
+  await plain.request('get', '/users/{id}', { params: { path: { id: 1 } } });
+
+  expect(events).toEqual([
+    'hook',
+    'fetch',
+    'hook',
+    'fetch',
+    'hook',
+    'fetch',
+    'fetch',
+  ]);
+  expect(
+    requests.map((request) => {
+      return request.headers.get('X-Trace-Id');
+    }),
+  ).toEqual(['1', '2', null, null]);
+  expect(await requests[0].json()).toEqual({ name: 'June' });
+  controller.abort();
+  expect(requests[0].signal.aborted).toBe(true);
+});
+
+test('onRequest exceptions prevent sending and reach onFailure through normalization', async () => {
+  const fetch = vi.fn(async () => {
+    return Response.json(user);
+  });
+  const onFailure = vi.fn();
+  const api = createApiClient<TestPaths>({
+    baseUrl: 'https://example.test',
+    fetch,
+    onFailure,
+    onRequest: () => {
+      throw new Error('Hook failed');
+    },
+  });
+  const result = await api.request(...get);
+
+  expect(fetch).not.toHaveBeenCalled();
+  expect(result).toEqual({
+    type: 'error',
+    error: {
+      kind: 'network',
+      errors: [],
+    },
+  });
+  expect(onFailure).toHaveBeenCalledExactlyOnceWith({
+    kind: 'network',
+    errors: [],
+  });
+});
+
+test('configured clients run the hook and still report HTTP failures', async () => {
+  const config = define.config<TestPaths>()({
+    headers: { 'X-Application': 'admin' },
+  });
+  const onRequest = vi.fn((_request: Request): undefined => {});
+  const onFailure = vi.fn();
+  const api = createApiClient(config, {
+    baseUrl: 'https://example.test',
+    onRequest,
+    onFailure,
+    fetch: async (request) => {
+      expect(request).toBe(onRequest.mock.calls[0][0]);
+      expect(request.headers.get('X-Application')).toBe('admin');
+
+      return new Response(null, { status: 503 });
+    },
+  });
+  const result = await api.request(...get);
+
+  expect(onRequest).toHaveBeenCalledOnce();
+  expect(result).toEqual({
+    type: 'error',
+    error: {
+      kind: 'http',
+      status: 503,
+      errors: [],
+    },
+  });
+  expect(onFailure).toHaveBeenCalledExactlyOnceWith({
+    kind: 'http',
+    status: 503,
+    errors: [],
+  });
+});
+
+const checkRequestHookTypes = () => {
+  const asyncHook: ApiClientOptions = {
+    baseUrl: '/api',
+    // @ts-expect-error hooks are synchronous
+    onRequest: async () => {},
+  };
+  const replacement: ApiClientOptions = {
+    baseUrl: '/api',
+    // @ts-expect-error hooks mutate the prepared request rather than returning a replacement
+    onRequest: (request) => {
+      return request;
+    },
+  };
+
+  return [asyncHook, replacement];
+};
+
+test('hook return constraints are checked by tsc', () => {
+  expect(checkRequestHookTypes).toBeTypeOf('function');
 });

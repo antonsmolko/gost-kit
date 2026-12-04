@@ -8,13 +8,21 @@ export const createApiClient = ((
   configOrOptions: ApiConfig | ApiClientOptions,
   clientOptions?: Omit<ApiClientOptions, 'headers'>,
 ) => {
-  const { mapErrors, onFailure, ...options } = clientOptions
+  const { mapErrors, onFailure, onRequest, ...options } = clientOptions
     ? {
         ...clientOptions,
         headers: configOrOptions.headers,
       }
     : (configOrOptions as ApiClientOptions);
   const client = createClient(options);
+
+  if (onRequest) {
+    client.use({
+      onRequest: ({ request }) => {
+        onRequest(request);
+      },
+    });
+  }
 
   return {
     request: createApiRequest(client, {
