@@ -73,7 +73,7 @@ test('setting email returns full state without mutating the previous state', () 
   expect(state.user.email).toBe('');
 });
 
-test('loading only describes a request and its success/error receivers', () => {
+test('loading describes a request with success and error receivers', () => {
   const state = initialState();
   const commit = reducer(state, {
     scope: 'users',
@@ -92,17 +92,23 @@ test('loading only describes a request and its success/error receivers', () => {
     throw new Error('Expected API description');
   }
   expect(effect.operation).toBe(loadUser);
-  expect(effect.method).toBe('post');
+  expect(effect.operation.method).toBe('post');
   expect(effect.body).toEqual({ email: '' });
 
-  if (guard.ulx(effect.onSuccess) || guard.ulx(effect.onError)) {
-    throw new Error('Expected request result callbacks');
+  if (guard.ulx(effect.onSuccess)) {
+    throw new Error('Expected a request success callback');
   }
 
-  expect(effect.onSuccess(user)).toEqual({
+  // The root effect erases the callback input; the operation identity is checked above.
+  expect(effect.onSuccess(user as never)).toEqual({
     action: 'users/SuccessReceiveAction',
     payload: { response: user },
   });
+
+  if (guard.ulx(effect.onError)) {
+    throw new Error('Expected a request error callback');
+  }
+
   expect(
     effect.onError(
       [

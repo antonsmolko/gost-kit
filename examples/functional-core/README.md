@@ -52,7 +52,7 @@ component: await dispatch('users/LoadAction')
 → reducer returns loading state + ApiEffect
 → shell commits state and starts the effect
 → shared API client executes the injected synthetic fetch and normalizes the DTO result
-→ operation.mapResponse converts DTO to the domain User
+→ the response pipeline converts the DTO to the domain User
 → onSuccess/onError creates SuccessReceiveAction / ErrorReceiveAction with scope: 'users'
 → await dispatch(callback action)
 → on failure: DispatchActionEffect sends global ShowAlertAction
@@ -101,7 +101,7 @@ provides the entire current root state, including other features, auth and globa
 configuration when present. Both state inputs are deeply readonly at compile time.
 The handler returns complete `UserState`, not `RootState`. Its inferred result is
 checked for extra state keys without a return annotation.
-`createApiEffector<Paths, RootAction, ApiOperation>(api)` supplies the common API effect table.
+`createApiEffector<Paths, RootAction>(api)` supplies the common API effect table.
 `define.effector<RootAction, DispatchActionEffect>` defines the remaining table;
 handlers receive `{ effect, dispatch }`. Each table covers its declared effect union.
 
@@ -114,7 +114,7 @@ const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
 });
 
 const effector: Effector<RootAction, RootEffect> = effecting(
-  createApiEffector<Paths, RootAction, ApiOperation>(api),
+  createApiEffector<Paths, RootAction>(api),
   shellEffector,
 );
 ```
@@ -170,12 +170,10 @@ it does not duplicate the schema. The API returns user_id/full_name/email.
 `mapUser` converts it to the domain User with id/name/email. The domain entity
 has no transport or Svelte dependencies.
 
-`data/api/load-user.ts` defines method/url/mapResponse with
-`defineApiOperation<Paths>()`. In the reducer, `createApiEffect(loadUser, options)`
-returns a plain effect object. Its onSuccess receives User and returns a scoped
-action; the reducer then applies it to state. No mapper or HTTP executes while
-the reducer describes the effect. The root declares `ApiOperation = typeof loadUser`
-and includes it in ApiEffect and the single shared createApiEffector.
+`data/api/load-user.ts` defines the method, URL, and response pipeline with
+`define.operation<Paths>()`. The reducer calls `createApiEffect(loadUser, options)`.
+Its `onSuccess` receives a mapped `User` and returns a scoped action. The root
+effect union checks the operation schema and the callback actions.
 
 The direction is FC → data/api → mapper → domain/entities. Data/API does not
 import feature actions/reducers, and the shared client knows only Paths.
@@ -215,13 +213,12 @@ dispatch reports its own failures and resolves, so the parent does not report th
 same failure again. The Svelte adapter includes the callback in
 `createDispatch(config)`.
 
-`ApiEffect<ApiOperation, SuccessAction, ErrorAction>` comes from `@gost-kit/common`. It describes a
+`ApiEffect<Paths, RootAction>` comes from `@gost-kit/common`. It describes a
 lowercase `method`, a schema path in `url`, typed `params`/`body`, `defaultError`
 and optional `onSuccess`/`onError` action factories. This example always supplies
-both callbacks so the feature leaves loading. Its effect type selects the
-scoped SuccessReceiveAction and ErrorReceiveAction separately from RootAction,
-so callbacks cannot return each other's action. The handler awaits the returned
-action's dispatch; it never interprets HTTP itself.
+both callbacks so the feature leaves loading. The root effect type checks returned action
+names and payloads against `RootAction`. The handler awaits dispatching the
+returned action.
 
 `createApiClient<Paths>` uses openapi-fetch with an injected synthetic fetch. It
 returns `{ type: 'ok', data }` or `{ type: 'error', error }`, where failure.kind is

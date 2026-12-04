@@ -1,3 +1,4 @@
+import { define as apiDefine } from '../../api/lib/define';
 import { guard } from '../../sharred';
 import type { Fn, Rec } from '../../types';
 import type { Trigger } from '../types/trigger';
@@ -6,6 +7,7 @@ import type { EffectorHandlers } from '../types/effector-handlers';
 import type { CheckedReducerHandlers } from '../types/checked-reducer-handlers';
 
 export const define = {
+  ...apiDefine,
   state: <
     TState extends Rec,
     TStateOptions extends Partial<TState> = Partial<TState>,

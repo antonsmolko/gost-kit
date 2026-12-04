@@ -9,10 +9,10 @@ export type { ApiResponsePipeline } from './types/api-response-pipeline';
 export type { ApiResponseValidator } from './types/api-response-validator';
 export { responsePipeline } from './lib/response-pipeline';
 export type { ApiResult } from './types/api-result';
-export { defineApiOperation } from './lib/define-api-operation';
 export type { ApiOperation } from './types/api-operation';
 export type { ApiOperationDefinition } from './types/api-operation-definition';
-export type { DefinedApiOperation } from './types/defined-api-operation';
 export type { ApiOperationData } from './types/api-operation-data';
 export type { ApiOperationOptions } from './types/api-operation-options';
-export type { SingleApiOperation } from './types/single-api-operation';
+
+export { createApiEffector } from './domain/fc/effector';
+export { createApiEffect, type ApiEffect } from './domain/fc/effect';

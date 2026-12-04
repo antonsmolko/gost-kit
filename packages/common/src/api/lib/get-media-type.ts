@@ -8,11 +8,5 @@ export const getMediaType = (headers: Headers): Ulx<string> => {
     return undefined;
   }
 
-  // Content-Type is a singleton. Reject combined fields, preserving commas
-  // inside quoted parameters (including escaped quotes).
-  if (value.replace(/"(?:[^"\\]|\\.)*"/gu, '').includes(',')) {
-    return undefined;
-  }
-
   return value.split(';')[0].trim().toLowerCase();
 };

@@ -5,7 +5,9 @@ import type { apiOperationSchema } from './api-operation-schema';
 
 export type ApiOperationOptions<TOperation extends ApiOperation> =
   TOperation extends ApiOperation
-    ? NonNullable<TOperation[typeof apiOperationSchema]> extends infer TPaths
+    ? NonNullable<TOperation[typeof apiOperationSchema]> extends (
+        paths: infer TPaths extends object,
+      ) => object
       ? TOperation['url'] extends keyof TPaths
         ? Omit<
             FetchOptions<

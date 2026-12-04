@@ -1,9 +1,9 @@
-import { defineApiOperation } from '@gost-kit/common';
+import { define, responsePipeline } from '@gost-kit/common';
 import type { Paths } from '../../../../api/paths';
 import { mapUser } from '../mappers/map-user';
 
-export const loadUser = defineApiOperation<Paths>()({
+export const loadUser = define.operation<Paths>()({
   method: 'post',
   url: '/user',
-  mapResponse: mapUser,
+  response: responsePipeline.map(mapUser),
 });

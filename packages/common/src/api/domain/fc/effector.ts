@@ -1,26 +1,20 @@
-import type { ApiClient, ApiMethod, ApiResult, ApiOperation } from '../../api';
-import type { ApiEffect } from '../types/api-effect';
-import type { ApiEffectFields } from '../types/api-effect-fields';
-import type { EffectorHandlers } from '../types/effector-handlers';
-import type { Trigger } from '../types/trigger';
-import type { apiOperationSchema } from '../../api/types/api-operation-schema';
-import { runResponsePipeline } from './run-response-pipeline';
-import { define } from './define';
+import type { ApiClient } from '../../types/api-client';
+import type { ApiMethod } from '../../types/api-method';
+import type { ApiResult } from '../../types/api-result';
+import type { ApiOperation } from '../../types/api-operation';
+import type { ApiEffect, ApiEffectFields } from './effect';
+import { define, type Trigger, type EffectorHandlers } from '../../../fc';
+import { runResponsePipeline } from '../../lib/run-response-pipeline';
 
 export const createApiEffector = <
   TPaths extends object,
   TAction extends Trigger,
-  TOperation extends ApiOperation & {
-    readonly [apiOperationSchema]?: TPaths;
-  },
 >(
   api: ApiClient<TPaths>,
-): EffectorHandlers<TAction, ApiEffect<TOperation, TAction, TAction>> => {
-  // Keep endpoint-specific request constraints in the public return type;
-  // the shared definition helper checks the executor's canonical fields.
+): EffectorHandlers<TAction, ApiEffect<TPaths, TAction>> => {
   return define.effector<
     TAction,
-    ApiEffectFields<TOperation, never, TAction, TAction>
+    ApiEffectFields<ApiOperation, never, TAction>
   >({
     ApiEffect: async ({ effect, dispatch }) => {
       const {
@@ -30,10 +24,9 @@ export const createApiEffector = <
         defaultError,
         onSuccess,
         onError,
-        method,
-        url,
         ...init
       } = effect;
+      const { method, url } = operation;
 
       // The effect union validates method/url/init together. Its dynamic dispatch
       // cannot retain one concrete endpoint's generics; erase only this adapter.

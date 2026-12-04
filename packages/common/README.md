@@ -397,25 +397,26 @@ Authentication, retries and cancellation policy remain application concerns.
 ## API operations and effects
 
 Define an operation in the data/API layer, then bind its result to actions.
-Using Paths and api from the previous example:
+Using a generated `Paths` and an `api` typed as `ApiClient<Paths>`:
 
 ```ts
 import {
   createApiEffect,
+  define,
   createApiEffector,
-  defineApiOperation,
   effecting,
+  responsePipeline,
   type ApiEffect,
   type AppError,
   type Effector,
 } from '@gost-kit/common';
 
-const loadUser = defineApiOperation<Paths>()({
+const loadUser = define.operation<Paths>()({
   method: 'get',
   url: '/users/{id}',
-  mapResponse: (dto) => {
+  response: responsePipeline.map((dto) => {
     return { id: String(dto.id), name: dto.full_name };
-  },
+  }),
 });
 
 type SuccessAction = {
@@ -427,8 +428,7 @@ type ErrorAction = {
   payload: { errors: AppError[] };
 };
 type Action = SuccessAction | ErrorAction;
-type Operation = typeof loadUser;
-type Effect = ApiEffect<Operation, SuccessAction, ErrorAction>;
+type Effect = ApiEffect<Paths, Action>;
 
 const effect: Effect = createApiEffect(loadUser, {
   params: { path: { id: 1 } },
@@ -445,31 +445,31 @@ const effect: Effect = createApiEffect(loadUser, {
   },
 });
 const effector: Effector<Action, Effect> = effecting(
-  createApiEffector<Paths, Action, Operation>(api),
+  createApiEffector<Paths, Action>(api),
 );
 // In a reducer, return { state: loadingState, effects: [effect] }.
 ```
 
 Construction returns a plain object and performs no request, mapping or dispatch.
-The effect holds type ApiEffect, the operation identity, method/url, options and
-callbacks. Effect metadata is removed before the handler calls api.request;
+The effect holds type ApiEffect, the operation, request options and callbacks. Effect metadata is removed before the handler calls api.request;
 the transport receives only the method, URL and request options. Reducer tests
 can assert type, operation and payload. Method/url belong to the operation;
 data/API modules do not import feature actions.
 
-mapResponse receives the schema DTO; its return type (Awaited for async mapping)
+The mapper receives the schema DTO. Its return type (Awaited for async mapping)
 determines onSuccess data. Without a mapper the operation uses identity. JSON
 null and 204/HEAD undefined reach the mapper unchanged. Direct api.request still
 returns DTOs. Mappers are application code, not automatic runtime validators.
 
-SuccessAction and ErrorAction are checked separately and can each be unions.
-Callbacks are optional; use never for an unused role. The factory infers their
-results separately. For multiple operations use a union of their typeof types
-in ApiEffect and createApiEffector. Narrow a runtime-selected operation before
-calling createApiEffect, or construct each effect in its selection branch.
-SingleApiOperation preserves one operation and rejects unresolved unions; it
-does not narrow values at runtime. The handler table uses define.effector and
-is composed with effecting, like other effectors.
+Define operations with `define.operation<Paths>()` to check the HTTP contract.
+`createApiEffect` checks request options when a reducer creates the effect. The root
+effect type checks the action returned by each callback. For example, an application with a navigation effect can use
+`type AppEffect = ApiEffect<Paths, AppAction> | NavigateEffect`. New operations
+need a definition and a call to `createApiEffect` where a reducer needs them.
+
+To migrate from a root operation union, use the client schema and action union
+in both `ApiEffect<Paths, RootAction>` and `createApiEffector<Paths, RootAction>(api)`.
+Narrow a runtime-selected operation before calling the factory.
 
 Request failures skip mapping. Mapper throws/rejections become contract failures;
 onError receives `[defaultError]` when the failure has no mapped errors and can
@@ -489,14 +489,9 @@ Use a response pipeline when an operation must report detailed validation
 errors. For example, using `Paths` from above:
 
 ```ts
-import {
-  appError,
-  defineApiOperation,
-  guard,
-  responsePipeline,
-} from '@gost-kit/common';
+import { appError, define, guard, responsePipeline } from '@gost-kit/common';
 
-const loadValidatedUser = defineApiOperation<Paths>()({
+const loadValidatedUser = define.operation<Paths>()({
   method: 'get',
   url: '/users/{id}',
   response: responsePipeline
@@ -524,9 +519,14 @@ Omit `.map(...)` to validate and pass the original DTO to `onSuccess`.
 An exception in either stage uses the existing contract failure and default
 error path. The mapper's awaited output determines the `onSuccess` argument.
 
-Set either `response` or `mapResponse` on an operation. The pipeline runs in
-the effect after a successful request. HTTP and transport failures pass
-straight to the effect's error path. Direct `api.request()` returns the DTO.
+Set `response` to `responsePipeline.validate(validator).map(mapper)`,
+`responsePipeline.validate(validator)`, or `responsePipeline.map(mapper)`.
+Omit `response` to pass the DTO through. To migrate a standalone
+`mapResponse: mapper`, use `response: responsePipeline.map(mapper)`.
+
+The pipeline runs in the effect after a successful request. HTTP and transport
+failures pass straight to the effect's error path. Direct `api.request()`
+returns the DTO.
 
 ## Migrating dispatch calls
 

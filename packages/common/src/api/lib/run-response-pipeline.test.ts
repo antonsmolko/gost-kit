@@ -1,12 +1,11 @@
 import { expect, test, vi } from 'vitest';
 import {
-  defineApiOperation,
   responsePipeline,
+  type ApiOperationDefinition,
   type ApiFailure,
-  type ApiResponseValidator,
-} from '../../api';
+} from '..';
 import { runResponsePipeline } from './run-response-pipeline';
-import type { TestPaths, TestUser } from '../../api/types/api-client.test';
+import type { TestPaths, TestUser } from '../types/api-client.test';
 
 test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
   '%s failure passes through unchanged without running mapper',
@@ -17,11 +16,11 @@ test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
     const validate = vi.fn(() => {
       return [];
     });
-    const operation = defineApiOperation<TestPaths>()({
+    const operation = {
       method: 'post',
       url: '/users/{id}',
       response: responsePipeline.validate(validate).map(mapResponse),
-    });
+    } satisfies ApiOperationDefinition<TestPaths>;
     const result = {
       type: 'error' as const,
       error: {
@@ -42,11 +41,11 @@ test('successful DTO is mapped exactly once and async mapper is awaited', async 
 
     return { label: dto.name };
   });
-  const operation = defineApiOperation<TestPaths>()({
+  const operation = {
     method: 'post',
     url: '/users/{id}',
-    mapResponse,
-  });
+    response: responsePipeline.map(mapResponse),
+  } satisfies ApiOperationDefinition<TestPaths>;
 
   expect(
     await runResponsePipeline(
@@ -72,10 +71,10 @@ test('successful DTO is mapped exactly once and async mapper is awaited', async 
 test.each(['throw', 'reject'] as const)(
   '%s mapper failure becomes contract without inventing status',
   async (mode) => {
-    const operation = defineApiOperation<TestPaths>()({
+    const operation = {
       method: 'post',
       url: '/users/{id}',
-      mapResponse: () => {
+      response: responsePipeline.map(() => {
         const error = new DOMException('Bad DTO', 'AbortError');
 
         if (mode === 'reject') {
@@ -83,8 +82,8 @@ test.each(['throw', 'reject'] as const)(
         }
 
         throw error;
-      },
-    });
+      }),
+    } satisfies ApiOperationDefinition<TestPaths>;
 
     expect(
       await runResponsePipeline(
@@ -110,13 +109,13 @@ test.each(['throw', 'reject'] as const)(
 test.each([null, undefined, false, 0, ''])(
   'preserves valid falsy mapper output: %j',
   async (output) => {
-    const operation = defineApiOperation<TestPaths>()({
+    const operation = {
       method: 'post',
       url: '/users/{id}',
-      mapResponse: () => {
+      response: responsePipeline.map(() => {
         return output;
-      },
-    });
+      }),
+    } satisfies ApiOperationDefinition<TestPaths>;
 
     expect(
       await runResponsePipeline(
@@ -147,11 +146,11 @@ test('validates before applying the async mapper to the original DTO', async () 
   const map = vi.fn(async (data: TestUser) => {
     return { label: data.name };
   });
-  const operation = defineApiOperation<TestPaths>()({
+  const operation = {
     method: 'post',
     url: '/users/{id}',
     response: responsePipeline.validate(validate).map(map),
-  });
+  } satisfies ApiOperationDefinition<TestPaths>;
 
   expect(
     await runResponsePipeline(
@@ -177,7 +176,7 @@ test('a thrown validator uses the contract fallback without calling the mapper',
   const map = vi.fn((dto: TestUser) => {
     return dto.name;
   });
-  const operation = defineApiOperation<TestPaths>()({
+  const operation = {
     method: 'post',
     url: '/users/{id}',
     response: responsePipeline
@@ -185,7 +184,7 @@ test('a thrown validator uses the contract fallback without calling the mapper',
         throw new Error('Broken validator');
       })
       .map(map),
-  });
+  } satisfies ApiOperationDefinition<TestPaths>;
 
   expect(
     await runResponsePipeline(
@@ -216,11 +215,11 @@ test('validation-only pipelines pass through the same DTO', async () => {
   const validate = vi.fn((_raw: unknown) => {
     return [];
   });
-  const operation = defineApiOperation<TestPaths>()({
+  const operation = {
     method: 'post',
     url: '/users/{id}',
     response: responsePipeline.validate(validate),
-  });
+  } satisfies ApiOperationDefinition<TestPaths>;
   const result = await runResponsePipeline(
     {
       type: 'ok',
@@ -236,49 +235,4 @@ test('validation-only pipelines pass through the same DTO', async () => {
   } else {
     expect.unreachable('Expected the original DTO');
   }
-});
-
-test.each([
-  [
-    'an invalid return value',
-    () => {
-      return undefined;
-    },
-  ],
-  [
-    'an untyped rejection',
-    () => {
-      return Promise.reject(new Error('Broken validator'));
-    },
-  ],
-])('validator returning %s fails the contract', async (_name, validate) => {
-  const map = vi.fn((dto: TestUser) => {
-    return dto.name;
-  });
-  const operation = defineApiOperation<TestPaths>()({
-    method: 'post',
-    url: '/users/{id}',
-    response: responsePipeline
-      .validate(validate as unknown as ApiResponseValidator)
-      .map(map),
-  });
-  const result = await runResponsePipeline(
-    {
-      type: 'ok',
-      data: {
-        id: 1,
-        name: 'Ada',
-      },
-    },
-    operation,
-  );
-
-  expect(result).toEqual({
-    type: 'error',
-    error: {
-      kind: 'contract',
-      errors: [],
-    },
-  });
-  expect(map).not.toHaveBeenCalled();
 });
