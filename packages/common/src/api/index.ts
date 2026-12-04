@@ -16,3 +16,7 @@ export type { ApiOperationOptions } from './types/api-operation-options';
 
 export { createApiEffector } from './domain/fc/effector';
 export { createApiEffect, type ApiEffect } from './domain/fc/effect';
+
+export type { ApiConfig } from './types/api-config';
+export type { ApiPaths } from './types/api-paths';
+export type { ApiClientFactory } from './types/api-client-factory';
