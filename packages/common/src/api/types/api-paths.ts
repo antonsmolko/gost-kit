@@ -19,21 +19,23 @@ type ProvidedHeader<
   TKey,
   TValue,
   TMethod extends PropertyKey,
-> = TKey extends string
-  ? Lowercase<TKey> extends EnvironmentHeaders<TConfig, TMethod>
-    ? TKey
-    : TConfig extends { headers: infer THeaders }
-      ? {
-          [TName in keyof THeaders]: TName extends string
-            ? Lowercase<TName> extends Lowercase<TKey>
-              ? THeaders[TName] extends TValue
-                ? TKey
+> = string extends TKey
+  ? never
+  : TKey extends string
+    ? Lowercase<TKey> extends EnvironmentHeaders<TConfig, TMethod>
+      ? TKey
+      : TConfig extends { headers: infer THeaders }
+        ? {
+            [TName in keyof THeaders]: TName extends string
+              ? Lowercase<TName> extends Lowercase<TKey>
+                ? THeaders[TName] extends TValue
+                  ? TKey
+                  : never
                 : never
-              : never
-            : never;
-        }[keyof THeaders]
-      : never
-  : never;
+              : never;
+          }[keyof THeaders]
+        : never
+    : never;
 
 type RequestHeaders<THeaders, TConfig, TMethod extends PropertyKey> = {
   [
@@ -49,9 +51,11 @@ type RequestHeaders<THeaders, TConfig, TMethod extends PropertyKey> = {
   : never;
 
 type OptionalHeader<TParams> = TParams extends { header: infer THeaders }
-  ? Record<never, never> extends THeaders
-    ? Omit<TParams, 'header'> & { header?: THeaders }
-    : TParams
+  ? string extends keyof THeaders
+    ? TParams
+    : Record<never, never> extends THeaders
+      ? Omit<TParams, 'header'> & { header?: THeaders }
+      : TParams
   : TParams;
 
 type RequestOperation<

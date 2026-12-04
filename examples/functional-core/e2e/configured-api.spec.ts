@@ -22,7 +22,7 @@ test('browser supplies Origin and the configured client supplies CSRF', async ({
 
   const sent = await request;
 
-  expect(sent.headers().origin).toBe('http://127.0.0.1:4173');
+  expect(sent.headers().origin).toBe(new URL(page.url()).origin);
   expect(sent.headers()['x-csrf']).toBe('1');
   expect(sent.postDataJSON()).toEqual({});
 });

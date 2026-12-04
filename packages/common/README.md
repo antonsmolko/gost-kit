@@ -559,7 +559,8 @@ Import `define`, `createApiClient` and `type ApiPaths` from `@gost-kit/common`.
 Use `AppPaths` in `ApiEffect<AppPaths, AppAction>` and
 `createApiEffector<AppPaths, AppAction>(api)`. Direct requests and effects may omit
 configured headers while other required headers, body and path parameters remain
-required. Header names are matched case-insensitively; configured values must
+required. Configuration header names are matched to schema keys case-insensitively. Explicit
+request header keys retain the schema spelling. Configured values must
 satisfy the schema's header type.
 
 `environmentHeaders` declares a guarantee made by the application environment.

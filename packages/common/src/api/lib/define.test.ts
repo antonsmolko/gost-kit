@@ -1,8 +1,9 @@
-import { expect, expectTypeOf, test } from 'vitest';
+import { expect, expectTypeOf, test, vi } from 'vitest';
 import { define } from './define';
 import { createApiClient } from './create-api-client';
 import { createApiEffect, type ApiEffect } from '../domain/fc/effect';
 import { createApiEffector } from '../domain/fc/effector';
+import type { ApiConfig } from '../types/api-config';
 import type { ApiPaths } from '../types/api-paths';
 import { responsePipeline } from './response-pipeline';
 import type { ApiOperationData } from '../types/api-operation-data';
@@ -210,4 +211,74 @@ test('configured operation composes with the application effector', async () => 
     },
   });
   expect(actions).toEqual([{ action: 'root/SignedOut' }]);
+});
+
+test('index-signature headers keep their required header container', () => {
+  type Paths = {
+    '/loose': {
+      post: {
+        parameters: { header: Record<string, string> };
+        responses: { 204: { content?: never } };
+      };
+    };
+  };
+
+  const config = define.config<Paths>()({ headers: { 'x-a': '1' } });
+
+  type Params = ApiPaths<typeof config>['/loose']['post']['parameters'];
+
+  expect(config.headers).toEqual({ 'x-a': '1' });
+  expectTypeOf<Params>().toExtend<{ header: Record<string, string> }>();
+});
+
+const checkUnconfiguredClient = () => {
+  const config: ApiConfig = { headers: { 'x-a': '1' } };
+
+  // @ts-expect-error a generic ApiConfig has no operation schema
+  createApiClient(config, { baseUrl: '/api' });
+  // @ts-expect-error a configuration must carry a schema from define.config
+  createApiClient({ headers: { 'x-a': '1' } }, { baseUrl: '/api' });
+};
+
+test('unconfigured client types are checked by tsc', () => {
+  expect(checkUnconfiguredClient).toBeTypeOf('function');
+});
+
+test('configured clients preserve error mapping and failure reporting', async () => {
+  const errors = [
+    {
+      code: 'DENIED',
+      message: 'Denied',
+      path: [],
+    },
+  ];
+  const mapErrors = vi.fn((_body: unknown, _response: Response) => {
+    return errors;
+  });
+  const onFailure = vi.fn();
+  const api = createApiClient(config, {
+    baseUrl: 'https://example.test',
+    mapErrors,
+    onFailure,
+    fetch: async () => {
+      return Response.json({ reason: 'denied' }, { status: 403 });
+    },
+  });
+  const result = await api.request('post', '/logout', { body: {} });
+
+  expect(result).toEqual({
+    type: 'error',
+    error: {
+      kind: 'http',
+      status: 403,
+      errors,
+    },
+  });
+  expect(mapErrors).toHaveBeenCalledOnce();
+  expect(mapErrors.mock.calls[0]?.[0]).toEqual({ reason: 'denied' });
+  expect(onFailure).toHaveBeenCalledExactlyOnceWith({
+    kind: 'http',
+    status: 403,
+    errors,
+  });
 });
