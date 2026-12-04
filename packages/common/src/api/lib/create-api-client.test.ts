@@ -409,7 +409,7 @@ test('onRequest sees serialized inputs and updates only its client before transp
   const api = createApiClient<TestPaths>({
     baseUrl: 'https://example.test/api',
     headers: { 'X-Application': 'admin' },
-    onRequest: (request) => {
+    onRequest: ({ request }) => {
       events.push('hook');
       expect(request.url).toBe('https://example.test/api/users/1');
       expect(request.headers.get('X-Application')).toBe('admin');
@@ -465,47 +465,60 @@ test('onRequest sees serialized inputs and updates only its client before transp
   expect(requests[0].signal.aborted).toBe(true);
 });
 
-test('onRequest exceptions prevent sending and reach onFailure through normalization', async () => {
-  const fetch = vi.fn(async () => {
-    return Response.json(user);
-  });
-  const onFailure = vi.fn();
-  const api = createApiClient<TestPaths>({
-    baseUrl: 'https://example.test',
-    fetch,
-    onFailure,
-    onRequest: () => {
-      throw new Error('Hook failed');
-    },
-  });
-  const result = await api.request(...get);
+test.each([false, true])(
+  'onRequest throw with aborted=%s skips transport and reports the normalized failure',
+  async (aborted) => {
+    const controller = new AbortController();
 
-  expect(fetch).not.toHaveBeenCalled();
-  expect(result).toEqual({
-    type: 'error',
-    error: {
-      kind: 'network',
+    if (aborted) {
+      controller.abort();
+    }
+
+    const fetch = vi.fn(async () => {
+      return Response.json(user);
+    });
+    const onFailure = vi.fn();
+    const onRequest = vi.fn((): never => {
+      throw new Error('Hook failed');
+    });
+    const api = createApiClient<TestPaths>({
+      baseUrl: 'https://example.test',
+      fetch,
+      onFailure,
+      onRequest,
+    });
+    const [method, url, options] = get;
+    const result = await api.request(method, url, {
+      ...options,
+      signal: controller.signal,
+    });
+    const failure = {
+      kind: aborted ? 'aborted' : 'network',
       errors: [],
-    },
-  });
-  expect(onFailure).toHaveBeenCalledExactlyOnceWith({
-    kind: 'network',
-    errors: [],
-  });
-});
+    };
+
+    expect(onRequest).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      type: 'error',
+      error: failure,
+    });
+    expect(onFailure).toHaveBeenCalledExactlyOnceWith(failure);
+  },
+);
 
 test('configured clients run the hook and still report HTTP failures', async () => {
   const config = define.config<TestPaths>()({
     headers: { 'X-Application': 'admin' },
   });
-  const onRequest = vi.fn((_request: Request): undefined => {});
+  const onRequest = vi.fn((_params: { request: Request }): undefined => {});
   const onFailure = vi.fn();
   const api = createApiClient(config, {
     baseUrl: 'https://example.test',
     onRequest,
     onFailure,
     fetch: async (request) => {
-      expect(request).toBe(onRequest.mock.calls[0][0]);
+      expect(request).toBe(onRequest.mock.calls[0][0].request);
       expect(request.headers.get('X-Application')).toBe('admin');
 
       return new Response(null, { status: 503 });
@@ -538,7 +551,7 @@ const checkRequestHookTypes = () => {
   const replacement: ApiClientOptions = {
     baseUrl: '/api',
     // @ts-expect-error hooks mutate the prepared request rather than returning a replacement
-    onRequest: (request) => {
+    onRequest: ({ request }) => {
       return request;
     },
   };

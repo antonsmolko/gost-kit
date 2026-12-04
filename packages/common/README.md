@@ -575,7 +575,7 @@ Use `onRequest` for values computed immediately before sending:
 ```ts
 const api = createApiClient(config, {
   baseUrl: '/api',
-  onRequest: (request) => {
+  onRequest: ({ request }) => {
     request.headers.set('X-Request-Id', crypto.randomUUID());
   },
 });

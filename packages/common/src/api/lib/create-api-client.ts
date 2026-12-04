@@ -17,11 +17,7 @@ export const createApiClient = ((
   const client = createClient(options);
 
   if (onRequest) {
-    client.use({
-      onRequest: ({ request }) => {
-        onRequest(request);
-      },
-    });
+    client.use({ onRequest });
   }
 
   return {
