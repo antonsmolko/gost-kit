@@ -147,7 +147,7 @@ test('store onError logs a formatted module and stage with failure context', asy
     await root.dispatch('invalid');
 
     expect(output).toHaveBeenCalledExactlyOnceWith(
-      '📟 %c%s',
+      '❗ %c%s',
       'color:red;font-weight:bold',
       '[functional-core/store] [dispatch] Store operation failed',
       {
