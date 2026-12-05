@@ -1,5 +1,16 @@
 # @gost-kit/svelte
 
+## 0.3.2
+
+### Patch Changes
+
+- 3aedfc1: Document when `createStore` reads its configuration and how replacing config fields affects existing and future stores.
+- Updated dependencies [440cdfd]
+- Updated dependencies [efcb0d9]
+- Updated dependencies [440cdfd]
+- Updated dependencies [894645f]
+  - @gost-kit/common@0.6.0
+
 ## 0.3.1
 
 ### Patch Changes
