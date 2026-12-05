@@ -48,7 +48,7 @@ test('logs error messages through console.error with a default error style', () 
 
   logger.error('Navigation failed');
   expect(output).toHaveBeenCalledExactlyOnceWith(
-    '📟 %c%s',
+    '❗ %c%s',
     'color:red;font-weight:bold',
     'Navigation failed',
   );
@@ -85,7 +85,7 @@ test('preserves literal placeholders in error messages', () => {
 
   const [pattern, style, title, data] = output.mock.calls[0];
 
-  expect(format(pattern, style, title)).toBe(`📟 ${message}`);
+  expect(format(pattern, style, title)).toBe(`❗ ${message}`);
   expect(style).toBe('color:red;font-weight:bold');
   expect(data).toBe(context);
 });

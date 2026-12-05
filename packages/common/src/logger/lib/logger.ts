@@ -14,7 +14,7 @@ const info = (message: string, payload?: Rec) => {
 
 const error = (failure: string | Error, payload?: Rec) => {
   const args: unknown[] = guard.string(failure)
-    ? ['📟 %c%s', 'color:red;font-weight:bold', failure]
+    ? ['❗ %c%s', 'color:red;font-weight:bold', failure]
     : [failure];
 
   if (!guard.ulx(payload)) {
