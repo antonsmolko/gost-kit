@@ -132,3 +132,19 @@ Svelte compiler/type checks remain necessary for compilation and accessibility.
 Formatting is separate. Use
 [@gost-kit/prettier-config](https://www.npmjs.com/package/@gost-kit/prettier-config)
 with prettier-plugin-svelte, then run ESLint fix, Prettier write and both checks.
+
+## Store import boundaries
+
+This package also exports `createStoreBoundaryPolicies` and its
+`StoreBoundaryOptions` type from `@gost-kit/eslint-config`. The helper is opt-in;
+`createSvelteConfig` does not enable it automatically.
+
+Use it to distinguish business components using the public `useStore`,
+middleware importing the public `RootStore` through `import type`, reducer tests
+using a root state factory, and application composition roots wiring the shell.
+Assembly modules may be `.ts` or `.svelte`; configure their directory role rather
+than exceptions for individual application files.
+
+See the [store boundary configuration and role matrix](https://github.com/antonsmolko/gost-kit/tree/main/packages/eslint-config#store-import-boundaries-opt-in).
+Append the returned policies to the existing `boundaries/dependencies` policies
+array; setting that rule again would replace the application's matrix.

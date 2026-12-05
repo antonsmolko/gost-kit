@@ -956,3 +956,11 @@ literals, including nested ones, and works with Prettier's `objectWrap: 'preserv
 Pass `common: true` to `createConfig` in projects that depend on
 `@gost-kit/common`. This enables `gost/prefer-nullish-types` and
 `gost/prefer-guard` as errors for TypeScript files. Both support `eslint --fix`.
+
+## Optional store dependency policies
+
+`createStoreBoundaryPolicies` returns role-based fragments for
+`boundaries/dependencies` (eslint-plugin-boundaries 7). It is not enabled by
+`createConfig`. See the README for selectors, policy ordering, allowed type-only
+middleware imports and root state factories in reducer tests. It does not change
+non-store layer dependencies or permit production-to-test imports.

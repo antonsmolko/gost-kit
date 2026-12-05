@@ -35,15 +35,17 @@
     "access": "public"
   },
   "devDependencies": {
-    "@types/node": "26.6.5",
-    "typescript": "5.9.3",
-    "tsc-alias": "1.9.9",
-    "vitest": "5.0.5",
-    "eslint": "10.14.0",
-    "prettier": "3.9.10",
     "@gost-kit/prettier-config": "0.1.1",
+    "@types/node": "26.6.5",
+    "eslint": "10.14.0",
+    "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-plugin-boundaries": "7.0.0",
+    "prettier": "3.9.10",
+    "prettier-plugin-svelte": "4.1.1",
     "svelte": "5.57.2",
-    "prettier-plugin-svelte": "4.1.1"
+    "tsc-alias": "1.9.9",
+    "typescript": "5.9.3",
+    "vitest": "5.0.5"
   },
   "dependencies": {
     "@gost-kit/eslint-config": "0.4.0",
@@ -53,7 +55,7 @@
   },
   "peerDependencies": {
     "eslint": "^10.14.0",
-    "typescript": "^5.9.3",
-    "svelte": "^5.57.2"
+    "svelte": "^5.57.2",
+    "typescript": "^5.9.3"
   }
 }

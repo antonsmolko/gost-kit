@@ -66,3 +66,11 @@ are allowed. Computations, nonboolean/nullable/any/unknown/never conditions are
 reported. Reads require type services and strictNullChecks; missing configuration
 fails explicitly. JS/stateless template reads are checked when typed services are
 available. There is no autofix or proof of presenter origin; see plugin inventory.
+
+## Optional store dependency policies
+
+The package re-exports `createStoreBoundaryPolicies` and `StoreBoundaryOptions`
+from `@gost-kit/eslint-config`. It is not enabled by `createSvelteConfig`.
+Business Svelte consumers use the public context API; assembly modules receive
+explicit bootstrap/provider/factory access by role. See the README for the
+shared policy's middleware and reducer-test permissions and integration.
