@@ -1,27 +1,16 @@
-import {
-  createApiEffector,
-  define,
-  effecting,
-  type Effector,
-} from '@gost-kit/common';
+import { createAppEffector, effecting, type Effector } from '@gost-kit/common';
+import { navigation } from '../navigation';
 import type { Paths } from '../../api/paths';
 import type { RootAction } from '../types/action';
-import type {
-  ApiClient,
-  DispatchActionEffect,
-  RootEffect,
-} from '../types/effect';
-
-const shellEffector = define.effector<RootAction, DispatchActionEffect>({
-  DispatchActionEffect: async ({ effect, dispatch }) => {
-    await dispatch(effect.action);
-  },
-});
+import type { ApiClient, RootEffect } from '../types/effect';
 
 export const createEffector = (
   api: ApiClient,
 ): Effector<RootAction, RootEffect> => {
-  const apiEffector = createApiEffector<Paths, RootAction>(api);
-
-  return effecting(apiEffector, shellEffector);
+  return effecting(
+    createAppEffector<Paths, RootAction, 'home'>({
+      api,
+      navigation,
+    }),
+  );
 };

@@ -101,9 +101,9 @@ provides the entire current root state, including other features, auth and globa
 configuration when present. Both state inputs are deeply readonly at compile time.
 The handler returns complete `UserState`, not `RootState`. Its inferred result is
 checked for extra state keys without a return annotation.
-`createApiEffector<Paths, RootAction>(api)` supplies the common API effect table.
-`define.effector<RootAction, DispatchActionEffect>` defines the remaining table;
-handlers receive `{ effect, dispatch }`. Each table covers its declared effect union.
+`RootEffect` uses the library's `AppEffect<Paths, RootAction, 'home'>`.
+`createAppEffector<Paths, RootAction, 'home'>({ api, navigation })` supplies the API and
+`DispatchActionEffect` handlers; the example does not define a local forwarding handler.
 
 The root assembles feature and application tables:
 
@@ -114,8 +114,7 @@ const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
 });
 
 const effector: Effector<RootAction, RootEffect> = effecting(
-  createApiEffector<Paths, RootAction>(api),
-  shellEffector,
+  createAppEffector<Paths, RootAction, 'home'>({ api, navigation }),
 );
 ```
 

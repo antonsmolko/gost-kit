@@ -37,3 +37,4 @@ export type { StoreError } from './types/store-error';
 export type { Tables } from './types/tables';
 export type { Trigger } from './types/trigger';
 export type { Unique } from './types/unique';
+export type { DispatchActionEffect } from './types/dispatch-action-effect';

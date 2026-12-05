@@ -1,0 +1,39 @@
+import { createApiEffector, type ApiEffect } from '../../../api';
+import {
+  define,
+  type DispatchActionEffect,
+  type EffectorHandlers,
+  type Trigger,
+} from '../../../fc';
+import type { NavigateEffect } from '../../../navigation';
+import type { AppEffectorOptions } from '../../types/app-effector-options';
+import type { AppEffect } from './effect';
+
+export const createAppEffector = <
+  TPaths extends object,
+  TAction extends Trigger,
+  TTarget = never,
+>({
+  api,
+  navigation,
+}: AppEffectorOptions<TPaths, TTarget>) => {
+  const handlers: EffectorHandlers<TAction, ApiEffect<TPaths, TAction>> &
+    EffectorHandlers<
+      TAction,
+      DispatchActionEffect<TAction> | NavigateEffect<TTarget>
+    > = {
+    ...createApiEffector<TPaths, TAction>(api),
+    DispatchActionEffect: async ({ effect, dispatch }) => {
+      await dispatch(effect.action);
+    },
+    NavigateEffect: async ({ effect }) => {
+      await navigation(effect);
+    },
+  };
+
+  // Each table is checked above. TypeScript cannot equate the intersection of
+  // generic handler tables with the table mapped over their combined effect union.
+  return define.effector<TAction, AppEffect<TPaths, TAction, TTarget>>(
+    handlers as EffectorHandlers<TAction, AppEffect<TPaths, TAction, TTarget>>,
+  );
+};

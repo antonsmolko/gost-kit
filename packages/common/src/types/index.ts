@@ -38,3 +38,4 @@ export type { Ulx } from './ulx';
 export type { URLTarget } from './url-target';
 export type { ValueOf } from './value-of';
 export type { Vdx } from './vdx';
+export type { ThrowErrorParams } from './throw-error-params';

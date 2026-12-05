@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createApiClient } from '@gost-kit/common';
 import type { Paths } from '../api/paths';
 import type { UserDto } from '../features/user/data/dto/user-dto';
@@ -131,4 +131,32 @@ test('mapper failure exits loading and reaches the global UI alert', async () =>
       path: [],
     },
   ]);
+});
+
+test('store onError logs a formatted module and stage with failure context', async () => {
+  const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  try {
+    const root = createRootStore(
+      createSyntheticApi(async () => {
+        return userDto;
+      }),
+    );
+
+    // @ts-expect-error exercise runtime reporting for an untyped dispatch caller
+    await root.dispatch('invalid');
+
+    expect(output).toHaveBeenCalledExactlyOnceWith(
+      '📟 %c%s',
+      'color:red;font-weight:bold',
+      '[functional-core/store] [dispatch] Store operation failed',
+      {
+        kind: 'dispatch',
+        path: 'invalid',
+        error: expect.any(TypeError),
+      },
+    );
+  } finally {
+    output.mockRestore();
+  }
 });
