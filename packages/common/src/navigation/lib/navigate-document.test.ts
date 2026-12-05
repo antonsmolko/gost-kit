@@ -17,9 +17,11 @@ test.each([false, true])(
       urls: new Set(['https://signin.asc.ru/login']),
       location,
     });
+
     expect(
       location[replace ? 'replace' : 'assign'],
     ).toHaveBeenCalledExactlyOnceWith('https://signin.asc.ru/login');
+
     expect(location[replace ? 'assign' : 'replace']).not.toHaveBeenCalled();
   },
 );
@@ -39,6 +41,8 @@ test('does not navigate to an address absent from the allowlist', () => {
       location,
     });
   }).toThrow('[navigation] [document] Document navigation URL is not allowed');
+
   expect(location.assign).not.toHaveBeenCalled();
+
   expect(location.replace).not.toHaveBeenCalled();
 });

@@ -10,6 +10,7 @@ test('logs a message without an extra payload argument', () => {
   const output = vi.spyOn(console, 'log').mockImplementation(() => {});
 
   logger.info('Loaded');
+
   expect(output).toHaveBeenCalledExactlyOnceWith(
     '📟 %c%s',
     'color:teal;font-weight:bold',
@@ -22,6 +23,7 @@ test('passes the payload to the console without copying it', () => {
   const payload = { count: 1 };
 
   logger.info('Loaded', payload);
+
   expect(output.mock.calls[0][3]).toBe(payload);
 });
 
@@ -39,7 +41,9 @@ test.each([
   const [pattern, style, title, data] = output.mock.calls[0];
 
   expect(format(pattern, style, title)).toBe(`📟 ${message}`);
+
   expect(title).toBe(message);
+
   expect(data).toBe(payload);
 });
 
@@ -47,6 +51,7 @@ test('logs error messages through console.error with a default error style', () 
   const output = vi.spyOn(console, 'error').mockImplementation(() => {});
 
   logger.error('Navigation failed');
+
   expect(output).toHaveBeenCalledExactlyOnceWith(
     '❗ %c%s',
     'color:red;font-weight:bold',
@@ -63,8 +68,11 @@ test('preserves the original Error and context objects', () => {
   };
 
   logger.error(failure, context);
+
   expect(output).toHaveBeenCalledExactlyOnceWith(failure, context);
+
   expect(output.mock.calls[0][0]).toBe(failure);
+
   expect(output.mock.calls[0][1]).toBe(context);
 });
 
@@ -73,6 +81,7 @@ test('logs an Error without an extra undefined argument', () => {
   const failure = new Error('Failed');
 
   logger.error(failure);
+
   expect(output).toHaveBeenCalledExactlyOnceWith(failure);
 });
 
@@ -86,6 +95,8 @@ test('preserves literal placeholders in error messages', () => {
   const [pattern, style, title, data] = output.mock.calls[0];
 
   expect(format(pattern, style, title)).toBe(`❗ ${message}`);
+
   expect(style).toBe('color:red;font-weight:bold');
+
   expect(data).toBe(context);
 });

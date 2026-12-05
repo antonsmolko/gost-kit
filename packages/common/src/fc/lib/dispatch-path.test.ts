@@ -37,6 +37,7 @@ test.each([2, 'Ada', false, null, ['1', '2'], { email: 'ada@example.test' }])(
         payload,
       },
     ]);
+
     expect((received[0] as { payload: unknown }).payload).toBe(payload);
   },
 );
@@ -80,7 +81,9 @@ test.each([2, 'Ada', false, null, ['1', '2'], { email: 'ada@example.test' }])(
       type: 'SetAction',
       payload,
     });
+
     expect(reducer.mock.calls[0]?.[1]?.payload).toBe(payload);
+
     expect(writeState).toHaveBeenCalledWith(1);
   },
 );
@@ -108,6 +111,7 @@ test('distinguishes absent payload from explicitly passed undefined', async () =
   });
 
   await dispatch('root/LoadAction');
+
   await dispatch('root/SetAction', undefined);
 
   expect(received).toEqual([
@@ -121,7 +125,9 @@ test('distinguishes absent payload from explicitly passed undefined', async () =
       payload: undefined,
     },
   ]);
+
   expect(Object.hasOwn(received[0], 'payload')).toBe(false);
+
   expect(Object.hasOwn(received[1], 'payload')).toBe(true);
 });
 
@@ -148,6 +154,7 @@ test('object calls preserve absent payload and explicit undefined', async () => 
   });
 
   await dispatch({ action: 'root/load' });
+
   await dispatch({
     action: 'root/set',
     payload: undefined,
@@ -164,7 +171,9 @@ test('object calls preserve absent payload and explicit undefined', async () => 
       payload: undefined,
     },
   ]);
+
   expect(Object.hasOwn(received[0], 'payload')).toBe(false);
+
   expect(Object.hasOwn(received[1], 'payload')).toBe(true);
 });
 
@@ -208,9 +217,13 @@ test.each([
       path,
       error: expect.any(TypeError),
     });
+
     expect(readState).not.toHaveBeenCalled();
+
     expect(reducer).not.toHaveBeenCalled();
+
     expect(writeState).not.toHaveBeenCalled();
+
     expect(effector).not.toHaveBeenCalled();
   },
 );
@@ -244,7 +257,9 @@ test.each([undefined, 42, 'users//load'])(
       path,
       error: expect.any(TypeError),
     });
+
     expect(readState).not.toHaveBeenCalled();
+
     expect(reducer).not.toHaveBeenCalled();
   },
 );

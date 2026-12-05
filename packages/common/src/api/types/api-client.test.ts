@@ -91,19 +91,25 @@ const checkRequestTypes = async () => {
 
   // @ts-expect-error unknown route
   void api.request('get', '/missing');
+
   // @ts-expect-error method not declared on route
   void api.request('get', '/empty');
+
   // @ts-expect-error required path params
   void api.request('get', '/users/{id}');
+
   // @ts-expect-error invalid path type
   void api.request('get', '/users/{id}', { params: { path: { id: 'one' } } });
+
   // @ts-expect-error required body
   void api.request('post', '/users/{id}', { params: { path: { id: 1 } } });
+
   void api.request('post', '/users/{id}', {
     params: { path: { id: 1 } },
     // @ts-expect-error invalid body type
     body: { name: 1 },
   });
+
   // @ts-expect-error no response type override
   void api.request<TestUser>('delete', '/empty');
 
@@ -114,6 +120,7 @@ const checkRequestTypes = async () => {
 
   // @ts-expect-error JSON-only response contract
   void api.request('get', '/users/{id}', invalidParse);
+
   // @ts-expect-error obsolete object-style client call
   void api.request({
     method: 'delete',

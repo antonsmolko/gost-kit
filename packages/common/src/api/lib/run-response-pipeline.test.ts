@@ -30,7 +30,9 @@ test.each<ApiFailure['kind']>(['http', 'network', 'contract', 'aborted'])(
     };
 
     expect(await runResponsePipeline(result, operation)).toBe(result);
+
     expect(validate).not.toHaveBeenCalled();
+
     expect(mapResponse).not.toHaveBeenCalled();
   },
 );
@@ -62,6 +64,7 @@ test('successful DTO is mapped exactly once and async mapper is awaited', async 
     type: 'ok',
     data: { label: 'Ada' },
   });
+
   expect(mapResponse).toHaveBeenCalledExactlyOnceWith({
     id: 1,
     name: 'Ada',
@@ -164,9 +167,13 @@ test('validates before applying the async mapper to the original DTO', async () 
     type: 'ok',
     data: { label: 'Ada' },
   });
+
   expect(validate).toHaveBeenCalledExactlyOnceWith(dto);
+
   expect(map).toHaveBeenCalledExactlyOnceWith(dto);
+
   expect(map.mock.calls[0][0]).toBe(dto);
+
   expect(validate.mock.invocationCallOrder[0]).toBeLessThan(
     map.mock.invocationCallOrder[0],
   );
@@ -204,6 +211,7 @@ test('a thrown validator uses the contract fallback without calling the mapper',
       errors: [],
     },
   });
+
   expect(map).not.toHaveBeenCalled();
 });
 

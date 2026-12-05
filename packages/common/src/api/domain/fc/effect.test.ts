@@ -55,17 +55,20 @@ describe('effect creation', () => {
       params: { path: { id: 1 } },
       defaultError: fallback,
     });
+
     createApiEffect(operation, {
       // @ts-expect-error wrong path param
       params: { path: { id: 'one' } },
       body: { name: 'Ada' },
       defaultError: fallback,
     });
+
     // @ts-expect-error missing params
     createApiEffect(operation, {
       body: { name: 'Ada' },
       defaultError: fallback,
     });
+
     createApiEffect(operation, {
       // @ts-expect-error no route override
       method: 'get',
@@ -73,6 +76,7 @@ describe('effect creation', () => {
       body: { name: 'Ada' },
       defaultError: fallback,
     });
+
     createApiEffect(operation, {
       // @ts-expect-error no operation override
       operation,
@@ -80,6 +84,7 @@ describe('effect creation', () => {
       body: { name: 'Ada' },
       defaultError: fallback,
     });
+
     createApiEffect(operation, {
       // @ts-expect-error JSON-only
       parseAs: 'text',
@@ -87,6 +92,7 @@ describe('effect creation', () => {
       body: { name: 'Ada' },
       defaultError: fallback,
     });
+
     createApiEffect(operation, {
       params: { path: { id: 1 } },
       body: { name: 'Ada' },
@@ -152,6 +158,7 @@ describe('effect creation', () => {
       params: { query: { term: 'Ada' } },
       defaultError: fallback,
     });
+
     // @ts-expect-error required query
     createApiEffect(queryOperation, { defaultError: fallback });
 
@@ -228,9 +235,13 @@ describe('effect creation', () => {
       onSuccess,
       onError,
     });
+
     expect(effect.operation).toBe(load);
+
     expect(mapResponse).not.toHaveBeenCalled();
+
     expect(onSuccess).not.toHaveBeenCalled();
+
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -286,6 +297,7 @@ describe('request and response types', () => {
       effect: empty,
       dispatch: async () => {},
     });
+
     void handler.ApiEffect({
       // @ts-expect-error effect type is not supported by this handler
       effect: { type: 'OtherEffect' },

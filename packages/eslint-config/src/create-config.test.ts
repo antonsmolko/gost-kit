@@ -7,13 +7,15 @@ import { format } from 'prettier';
 import prettierConfig from '@gost-kit/prettier-config';
 import globals from 'globals';
 import { guard } from '@gost-kit/common';
-import { createConfig, createTypeScriptPolicy } from './index';
+import { createConfig, createTypeScriptPolicy } from './';
 
 let root: string;
+
 let eslint: ESLint;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'gost-tooling-'));
+
   await writeFile(
     join(root, 'tsconfig.json'),
     JSON.stringify({
@@ -27,10 +29,12 @@ beforeAll(async () => {
       include: ['**/*.ts', '**/*.tsx', '**/*.mts', '**/*.cts'],
     }),
   );
+
   await writeFile(
     join(root, 'types.ts'),
     "export type User = { name: string };\nexport const token = 'hello';\n",
   );
+
   eslint = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -57,6 +61,7 @@ const lint = async (
   const [result] = await instance.lintText(source, { filePath });
 
   expect(result).toBeDefined();
+
   expect(result.fatalErrorCount).toBe(0);
 
   return result;
@@ -67,6 +72,7 @@ test('opts into common helper diagnostics in plain TypeScript', async () => {
     'export const isText = (value: string | null): boolean => {\n' +
     "  return typeof value === 'string';\n" +
     '};';
+
   const enabled = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -75,6 +81,7 @@ test('opts into common helper diagnostics in plain TypeScript', async () => {
       common: true,
     }),
   });
+
   const commonRules = (result: ESLint.LintResult) => {
     return result.messages
       .map(({ ruleId }) => {
@@ -86,6 +93,7 @@ test('opts into common helper diagnostics in plain TypeScript', async () => {
   };
 
   expect(commonRules(await lint(code, 'common.ts'))).toEqual([]);
+
   expect(commonRules(await lint(code, 'common.ts', enabled))).toEqual([
     'gost/prefer-nullish-types',
     'gost/prefer-guard',
@@ -96,6 +104,7 @@ test('keeps nullish comparisons without strictNullChecks', async () => {
   const nonStrict = join(root, 'non-strict');
 
   await mkdir(nonStrict);
+
   await writeFile(
     join(nonStrict, 'tsconfig.json'),
     JSON.stringify({
@@ -112,6 +121,7 @@ test('keeps nullish comparisons without strictNullChecks', async () => {
       common: true,
     }),
   });
+
   const result = await lint(
     'export const read = (value: string | null): boolean => { return value === null; };',
     'non-strict/case.ts',
@@ -296,6 +306,7 @@ test('ordinary JS does not require a tsconfig or TypeScript parser service', asy
     overrideConfigFile: true,
     overrideConfig: createConfig({ tsconfigRootDir: project }),
   });
+
   const [result] = await instance.lintText(
     'export const read = (value) => { return value; };',
     { filePath: join(project, 'code.js') },
@@ -334,7 +345,9 @@ test('test files retain all selected errors, including non-null assertions', asy
 
 test('environments and rule overrides belong to the consumer', async () => {
   const source = 'export const platform = process.platform;';
+
   const missing = await lint(source, 'script.js');
+
   const custom = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -347,7 +360,9 @@ test('environments and rule overrides belong to the consumer', async () => {
       },
     ],
   });
+
   const configured = await lint(source, 'script.js', custom);
+
   const overridden = await lint(
     'export const equal = (value) => { return value == 1; };',
     'compare.js',
@@ -357,7 +372,9 @@ test('environments and rule overrides belong to the consumer', async () => {
   expect(missing.messages).toContainEqual(
     expect.objectContaining({ ruleId: 'no-undef' }),
   );
+
   expect(configured.messages).toEqual([]);
+
   expect(overridden.messages).toEqual([]);
 });
 
@@ -365,6 +382,7 @@ test('type-aware TS without a consumer tsconfig fails explicitly', async () => {
   const project = join(root, 'missing-config');
 
   await mkdir(project);
+
   await writeFile(join(project, 'code.ts'), 'export const value = 1;');
 
   const instance = new ESLint({
@@ -372,11 +390,13 @@ test('type-aware TS without a consumer tsconfig fails explicitly', async () => {
     overrideConfigFile: true,
     overrideConfig: createConfig({ tsconfigRootDir: project }),
   });
+
   const [result] = await instance.lintText('export const value = 1;', {
     filePath: join(project, 'code.ts'),
   });
 
   expect(result.fatalErrorCount).toBe(1);
+
   expect(result.messages[0].message).toMatch(/project service|tsconfig/i);
 });
 
@@ -389,27 +409,34 @@ test('factory requires an explicit absolute consumer root', () => {
 test('autofixes and Prettier converge, including merged value/type imports', async () => {
   const source =
     "import { token } from './types';\nimport type { User } from './types';\nexport const name = (user: User) => token + user.name;";
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
     fix: true,
     overrideConfig: createConfig({ tsconfigRootDir: root }),
   });
+
   const first = await lint(source, 'fix.ts', instance);
+
   const formatted = await format(first.output ?? source, {
     ...prettierConfig,
     parser: 'typescript',
   });
+
   const second = await lint(formatted, 'fix.ts', instance);
 
   expect(second.messages).toEqual([]);
+
   expect(second.output ?? formatted).toBe(formatted);
+
   expect(
     await format(formatted, {
       ...prettierConfig,
       parser: 'typescript',
     }),
   ).toBe(formatted);
+
   expect(formatted).toMatch(/import \{ token, type User \}/);
 });
 
@@ -420,28 +447,39 @@ test('fixes nested object literals and converges with Prettier', async () => {
     'export const result = { state: { first, second } };',
     'export const compact = { value: 1 };',
   ].join('\n');
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
     fix: true,
     overrideConfig: createConfig({ tsconfigRootDir: root }),
   });
+
   const first = await lint(source, 'object-layout.ts', instance);
+
   const formatting = {
     ...prettierConfig,
     parser: 'typescript',
   };
+
   const output = await format(first.output ?? source, formatting);
+
   const repeated = await lint(output, 'object-layout.ts', instance);
 
   expect(repeated.messages).toEqual([]);
+
   expect(repeated.output).toBeUndefined();
+
   expect(await format(output, formatting)).toBe(output);
+
   expect(output).toContain(
     'export type Pair = { first: number; second: number };',
   );
+
   expect(output).toContain('const { first, second } =');
+
   expect(output).toContain('export const compact = { value: 1 };');
+
   expect(output).toContain('state: {\n    first,\n    second,\n  }');
 });
 
@@ -451,15 +489,18 @@ test('preserves the target of an inline next-line directive when fixing an objec
     '  value: injectedValue,',
     '};',
   ].join('\n');
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
     fix: true,
     overrideConfig: createConfig({ tsconfigRootDir: root }),
   });
+
   const fixed = await lint(source, 'object-directive.js', instance);
 
   expect(fixed.messages).toEqual([]);
+
   expect(fixed.output).toContain(
     '{\n/* eslint-disable-next-line no-undef */ enabled: true,',
   );
@@ -467,6 +508,7 @@ test('preserves the target of an inline next-line directive when fixing an objec
 
 test('all active rules are errors in JS, TS and test configurations', async () => {
   const paths = ['severity.js', 'severity.ts', 'severity.test.ts'];
+
   const configs = await Promise.all(
     paths.map(async (file) => {
       return eslint.calculateConfigForFile(join(root, file));
@@ -477,6 +519,7 @@ test('all active rules are errors in JS, TS and test configurations', async () =
     const entries = Object.values(config.rules ?? {});
 
     expect(entries.length).toBeGreaterThan(0);
+
     expect(
       entries.every((entry) => {
         return guard.array(entry) && (entry[0] === 0 || entry[0] === 2);
@@ -515,7 +558,9 @@ test('build outputs are ignored and arbitrary config directories get no export e
   });
 
   expect(ignored).toEqual([]);
+
   expect(ordinary.fatalErrorCount).toBe(0);
+
   expect(ordinary.messages).toContainEqual(
     expect.objectContaining({
       ruleId: 'import-x/no-default-export',
@@ -547,7 +592,9 @@ test.each(['jsx', 'tsx'])(
   '%s receives syntax and general policy checks',
   async (extension) => {
     const argument = extension === 'tsx' ? 'value: number' : 'value';
+
     const source = `export const render = (${argument}) => { if (value == 1) return <div />; return <span />; };`;
+
     const result = await lint(source, `View.${extension}`);
 
     expect(result.messages).toContainEqual(
@@ -556,6 +603,7 @@ test.each(['jsx', 'tsx'])(
         severity: 2,
       }),
     );
+
     expect(result.messages).toContainEqual(
       expect.objectContaining({
         ruleId: 'curly',
@@ -576,6 +624,7 @@ test('public adapter policy includes recommended, shared and type-aware rules', 
       },
     ],
   });
+
   const result = await lint(
     'export type Empty = {};\nPromise.resolve();',
     'Adapter.ts',
@@ -588,6 +637,7 @@ test('public adapter policy includes recommended, shared and type-aware rules', 
       severity: 2,
     }),
   );
+
   expect(result.messages).toContainEqual(
     expect.objectContaining({
       ruleId: '@typescript-eslint/no-floating-promises',
@@ -607,3 +657,120 @@ test.each(['jsx', 'tsx'])(
     expect(result.messages).toEqual([]);
   },
 );
+
+describe.each(['js', 'ts'])(
+  'statement padding through the public %s config',
+  (extension) => {
+    const cases = [
+      [
+        'const',
+        'void 0;\nconst value = 1;\nvoid value;',
+        'void 0;\n\nconst value = 1;\n\nvoid value;',
+      ],
+      [
+        'let',
+        'void 0;\nlet value = 1;\nvalue = 2;\nvoid value;',
+        'void 0;\n\nlet value = 1;\n\nvalue = 2;\n\nvoid value;',
+      ],
+      [
+        'var',
+        'void 0;\nvar value = 1;\nvalue = 2;\nvoid value;',
+        'void 0;\n\nvar value = 1;\n\nvalue = 2;\n\nvoid value;',
+      ],
+      [
+        'function',
+        'void 0;\nfunction read() { return 1; }\nvoid read;',
+        'void 0;\n\nfunction read() { return 1; }\n\nvoid read;',
+      ],
+      [
+        'adjacent declarations',
+        'const one = 1;\nconst two = 2;\nvoid [one, two];',
+        'const one = 1;\nconst two = 2;\n\nvoid [one, two];',
+      ],
+      [
+        'object const',
+        'void 0;\nconst value = {\n  count: 1,\n  ready: true,\n};\nvoid value;',
+        'void 0;\n\nconst value = {\n  count: 1,\n  ready: true,\n};\n\nvoid value;',
+      ],
+      [
+        'arrow const',
+        'void 0;\nconst read = () => { return 1; };\nvoid read;',
+        'void 0;\n\nconst read = () => { return 1; };\n\nvoid read;',
+      ],
+      [
+        'await and call statements',
+        'await Promise.resolve();\nawait Promise.resolve();\nObject.keys({});',
+        'await Promise.resolve();\n\nawait Promise.resolve();\n\nObject.keys({});',
+      ],
+    ];
+
+    test.each(cases)(
+      'diagnoses and fixes %s without consumer rules/plugins',
+      async (_name, source, expected) => {
+        const rule = '@stylistic/padding-line-between-statements';
+
+        const filename = `padding-${extension}.${extension}`;
+
+        const code = `export const run = async () => {\n${source}\n};\n`;
+
+        const fixedCode = `export const run = async () => {\n${expected}\n};\n`;
+
+        const result = await lint(code, filename);
+
+        expect(result.messages).toContainEqual(
+          expect.objectContaining({
+            ruleId: rule,
+            severity: 2,
+          }),
+        );
+
+        const fixer = new ESLint({
+          cwd: root,
+          overrideConfigFile: true,
+          overrideConfig: createConfig({ tsconfigRootDir: root }),
+          // Isolate padding edits from unrelated no-var and prefer-const autofixes.
+          fix: ({ ruleId }) => {
+            return ruleId === rule;
+          },
+        });
+
+        const first = await lint(code, filename, fixer);
+
+        expect(first.output).toBe(fixedCode);
+
+        const stable = await lint(fixedCode, filename, fixer);
+
+        expect(stable.output).toBeUndefined();
+
+        expect(
+          stable.messages.filter(({ ruleId }) => {
+            return ruleId === rule;
+          }),
+        ).toEqual([]);
+
+        const formatted = await format(fixedCode, {
+          ...prettierConfig,
+          parser: extension === 'ts' ? 'typescript' : 'babel',
+        });
+
+        const afterPrettier = await lint(formatted, filename, fixer);
+
+        expect(afterPrettier.output).toBeUndefined();
+
+        expect(
+          afterPrettier.messages.filter(({ ruleId }) => {
+            return ruleId === rule;
+          }),
+        ).toEqual([]);
+      },
+    );
+  },
+);
+
+test('exported function declarations retain export grouping', async () => {
+  const source =
+    'export function first() { return 1; }\nexport function second() { return 2; }\n';
+  const result = await lint(source, 'exported-functions.ts');
+
+  expect(result.messages).toEqual([]);
+});

@@ -30,6 +30,7 @@ test.each([
 test('includes module and stage when URL parsing fails and preserves the cause', () => {
   try {
     resolveDocumentUrl('https://[invalid', 'https://admin.example.test');
+
     expect.unreachable('Expected URL parsing to fail');
   } catch (error) {
     expect(error).toMatchObject({

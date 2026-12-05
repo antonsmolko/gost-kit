@@ -159,3 +159,47 @@ Only `store` is required in the options; omit unused roles and entrypoints.
 No allowance is issued without both source and target. Role allowances override
 earlier deliberate store denies too; place stricter application disallows
 after the helper when they must prevail.
+
+## Statement spacing
+
+`createSvelteConfig` inherits the shared statement-padding rule, plugin
+registration and autofix. The application does not need a local
+`@stylistic/padding-line-between-statements` block.
+
+Adjacent variable declarations may remain grouped. Calls/await statements and
+function declarations receive the shared spacing policy. Stylistic 5.10.0
+checks function bodies inside typed Svelte scripts; it currently skips
+statements directly at the top level of `<script>` and `<script module>`.
+Top-level support is tracked in [#82](https://github.com/antonsmolko/gost-kit/issues/82).
+The rule does not format template markup. The shared Prettier config preserves
+the added blank lines.
+
+Generated/vendor paths belong to the application. Preserve their existing
+exclusions when adopting the library config; for example, exclude generated
+sources from each file-scoped config entry:
+
+```ts
+import { createSvelteConfig } from '@gost-kit/eslint-config-svelte';
+
+const generated = ['src/generated/**'];
+const config = await createSvelteConfig({
+  tsconfigRootDir: import.meta.dirname,
+});
+
+export default config.map((entry) => {
+  if (!Array.isArray(entry.files)) {
+    return entry;
+  }
+
+  return {
+    ...entry,
+    ignores: [...(entry.ignores ?? []), ...generated],
+  };
+});
+```
+
+This excludes those sources from all file-scoped GOST rules, not just spacing;
+keep any desired generated-file checks in the application's own config.
+After the published version is installed, remove the local spacing block.
+Remove a direct Stylistic import/dependency only if the application has no
+other direct uses. Run lint, autofix and format checks before committing.

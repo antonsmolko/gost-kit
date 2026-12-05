@@ -24,35 +24,58 @@ type Action = ScopedActions<{
 
 const checkDispatch = (dispatch: Dispatch<Action>) => {
   void dispatch('users/LoadAction');
+
   void dispatch('root/RunAction');
+
   void dispatch('roles/PageAction', 'admin');
+
   // @ts-expect-error Same action name has a different payload in this namespace.
   void dispatch('roles/PageAction', 2);
+
   void dispatch('users/PageAction', 2);
+
   void dispatch('users/SearchAction', 'Ada');
+
   void dispatch('users/VisibleAction', false);
+
   void dispatch('users/SelectAction', ['1', '2']);
+
   void dispatch('users/ClearAction', null);
+
   void dispatch('users/EmailAction', { email: 'ada@example.test' });
+
   void dispatch('users/OptionalAction');
+
   void dispatch('users/OptionalAction', 2);
+
   void dispatch('users/FiltersAction');
+
   void dispatch('users/FiltersAction', { active: true });
+
   void dispatch('users/UndefinedAction', undefined);
+
   void dispatch('users/MixedAction', 2);
+
   void dispatch('users/MixedAction', 'two');
+
   // @ts-expect-error Unknown namespace.
   void dispatch('roles/LoadAction');
+
   // @ts-expect-error Unknown action in this namespace.
   void dispatch('users/RunAction');
+
   // @ts-expect-error A required payload cannot be omitted.
   void dispatch('users/PageAction');
+
   // @ts-expect-error The selected action requires a number.
   void dispatch('users/PageAction', '2');
+
   // @ts-expect-error No payload is declared.
   void dispatch('users/LoadAction', 2);
+
   // @ts-expect-error Required undefined still requires an argument.
   void dispatch('users/UndefinedAction');
+
   void dispatch({
     // @ts-expect-error Old object dispatch is removed.
     scope: 'users',
@@ -71,34 +94,44 @@ const checkDispatch = (dispatch: Dispatch<Action>) => {
   void dispatch(...args);
 
   void dispatch({ action: 'users/LoadAction' });
+
   void dispatch({
     action: 'users/PageAction',
     payload: 2,
   });
+
   void dispatch({
     action: 'users/SelectAction',
     payload: ['1', '2'],
   });
+
   void dispatch({ action: 'users/OptionalAction' });
+
   void dispatch({ action: 'users/FiltersAction' });
+
   void dispatch({
     action: 'users/UndefinedAction',
     payload: undefined,
   });
+
   // @ts-expect-error Object calls preserve the selected payload type.
   void dispatch({
     action: 'users/PageAction',
     payload: 'two',
   });
+
   // @ts-expect-error Required data is still required in the object form.
   void dispatch({ action: 'users/PageAction' });
+
   // @ts-expect-error An action without data does not accept payload.
   void dispatch({
     action: 'users/LoadAction',
     payload: 2,
   });
+
   // @ts-expect-error Object calls preserve namespace/action pairing.
   void dispatch({ action: 'users/RunAction' });
+
   // @ts-expect-error Required undefined still needs a payload property.
   void dispatch({ action: 'users/UndefinedAction' });
 
@@ -132,6 +165,7 @@ const checkDispatch = (dispatch: Dispatch<Action>) => {
 
   // @ts-expect-error The saved path does not guarantee this payload is valid.
   void dispatch(uncorrelated);
+
   void invalidSaved;
 };
 
@@ -157,10 +191,12 @@ const checkShortNames = (
   >,
 ) => {
   void dispatch('users/setPage', 2);
+
   void dispatch({
     action: 'users/setPage',
     payload: 2,
   });
+
   void dispatch('users/load');
 };
 
@@ -174,22 +210,29 @@ const checkInvalidDeclarations = (
 ) => {
   // @ts-expect-error Data must be declared in payload before it can be dispatched.
   void flat('root/SetAction');
+
   // @ts-expect-error The adapter must not silently discard action data.
   void flat({
     action: 'root/SetAction',
     payload: 41,
   });
+
   // @ts-expect-error Empty namespace cannot produce a valid dispatch path.
   void paths('/LoadAction');
+
   // @ts-expect-error A namespace cannot include the path separator.
   void paths('admin/users/LoadAction');
+
   // @ts-expect-error An action name cannot include the path separator.
   void paths('users/Load/UserAction');
 };
 
 test('dispatch checks namespaced paths and their payloads', () => {
   expect(checkDispatch).toBeTypeOf('function');
+
   expect(checkOptionalObject).toBeTypeOf('function');
+
   expect(checkInvalidDeclarations).toBeTypeOf('function');
+
   expect(checkShortNames).toBeTypeOf('function');
 });

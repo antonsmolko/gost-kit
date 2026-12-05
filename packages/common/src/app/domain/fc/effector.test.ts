@@ -52,11 +52,17 @@ test('composes with other effect handlers and awaits navigation without dispatch
   });
 
   await Promise.resolve();
+
   expect(adapter).toHaveBeenCalledExactlyOnceWith(effect);
+
   expect(settled).toBe(false);
+
   finish();
+
   await running;
+
   expect(settled).toBe(true);
+
   expect(dispatch).not.toHaveBeenCalled();
 });
 
@@ -100,6 +106,7 @@ test.each(['throw', 'reject'] as const)(
     });
 
     await dispatch('root/Go');
+
     expect(onError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         kind: 'effect',
@@ -133,10 +140,15 @@ test('dispatch action handler waits for forwarding to finish', async () => {
     });
 
   await Promise.resolve();
+
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({ action: 'root/Go' });
+
   expect(settled).toBe(false);
+
   completion.resolve();
+
   await pending;
+
   expect(settled).toBe(true);
 });
 
@@ -167,5 +179,6 @@ test('app effector executes the API handler with typed callback data', async () 
     }),
     dispatch,
   });
+
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({ action: 'root/Go' });
 });

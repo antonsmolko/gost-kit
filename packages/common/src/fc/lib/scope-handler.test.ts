@@ -18,6 +18,7 @@ test('updates only the selected feature without mutating the original state', ()
   };
 
   Object.freeze(state.user);
+
   Object.freeze(state);
 
   const nextUser = { name: 'Ada' };
@@ -40,9 +41,13 @@ test('updates only the selected feature without mutating the original state', ()
     user: nextUser,
     auth: state.auth,
   });
+
   expect(draft?.state).not.toBe(state);
+
   expect(draft?.state?.user).toBe(nextUser);
+
   expect(draft?.state?.auth).toBe(state.auth);
+
   expect(state.user.name).toBe('');
 });
 
@@ -59,7 +64,9 @@ test('passes feature state, action and the supplied current root state to the ha
     'user',
     (params, rootState) => {
       expect(params.state).toBe(state.user);
+
       expect(params.action).toBe(action);
+
       expect(rootState).toBe(currentRoot);
 
       return {
@@ -109,6 +116,7 @@ test('omits the root update when the feature reference is unchanged, preserving 
   );
 
   expect(draft?.state).toBeUndefined();
+
   expect(draft?.effects).toBe(effect);
 });
 
@@ -139,6 +147,7 @@ test('preserves an effects-only result and forwards its array without normalizat
   );
 
   expect(draft?.state).toBeUndefined();
+
   expect(draft?.effects).toBe(effects);
 });
 
@@ -163,6 +172,7 @@ test.each([undefined, {}])('supports an empty handler result: %j', (result) => {
   );
 
   expect(draft?.state).toBeUndefined();
+
   expect(draft?.effects).toBeUndefined();
 });
 
@@ -194,7 +204,9 @@ test.each([0, false, null])(
     );
 
     expect(draft?.state?.value).toBe(nextState);
+
     expect(draft?.state?.other).toBe(state.other);
+
     expect(state.value).toBe(1);
   },
 );

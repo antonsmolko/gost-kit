@@ -21,6 +21,7 @@ test('synthetic transport parses the email once and returns the operation result
     type: 'ok',
     data: user,
   });
+
   expect(received).toEqual([{ email: user.email }]);
 });
 
@@ -47,6 +48,7 @@ test.each([null, [], {}, { email: 42 }])(
         errors: [],
       },
     });
+
     expect(called).toBe(false);
   },
 );

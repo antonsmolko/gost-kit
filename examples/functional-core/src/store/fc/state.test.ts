@@ -8,6 +8,7 @@ test('root initialization creates separate instances', () => {
   const second = initialState();
 
   expect(first.user).not.toBe(second.user);
+
   expect(first.user.errors).not.toBe(second.user.errors);
 });
 
@@ -22,7 +23,10 @@ test('composes a user scope override without cloning supplied errors', () => {
   const state = initialState({ user });
 
   expect(state.user).toBe(user);
+
   expect(state.user.errors).toBe(errors);
+
   expect(state.alert).toBeNull();
+
   expect(initialState().user.errors).toEqual([]);
 });

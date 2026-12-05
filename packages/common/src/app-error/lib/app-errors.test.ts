@@ -23,30 +23,35 @@ test('returns every exact match in input order', () => {
       path,
     }),
   ).toEqual([first, second]);
+
   expect(
     appErrors.getMessages({
       errors,
       path,
     }),
   ).toEqual(['Enter a name', 'Name is too short']);
+
   expect(
     appErrors.getOne({
       errors,
       path,
     }),
   ).toBe(first);
+
   expect(
     appErrors.getMessage({
       errors,
       path,
     }),
   ).toBe('Enter a name');
+
   expect(
     appErrors.getOne({
       errors,
       path: ['items', '01', 'name'],
     }),
   ).toBeUndefined();
+
   expect(
     appErrors.get({
       errors,
@@ -82,6 +87,7 @@ test('selects the path and its descendants by whole segments', () => {
       match: 'prefix',
     }),
   ).toEqual([row, name]);
+
   expect(
     appErrors.getOne({
       errors,
@@ -89,6 +95,7 @@ test('selects the path and its descendants by whole segments', () => {
       match: 'prefix',
     }),
   ).toBe(row);
+
   expect(
     appErrors.getMessage({
       errors,
@@ -96,6 +103,7 @@ test('selects the path and its descendants by whole segments', () => {
       match: 'prefix',
     }),
   ).toBe('Check this row');
+
   expect(
     appErrors.getMessages({
       errors,
@@ -119,6 +127,7 @@ test('uses an empty path for form errors or all errors in prefix mode', () => {
       path: [],
     }),
   ).toEqual([form]);
+
   expect(
     appErrors.get({
       errors,
@@ -126,6 +135,7 @@ test('uses an empty path for form errors or all errors in prefix mode', () => {
       match: 'prefix',
     }),
   ).toEqual(errors);
+
   expect(
     appErrors.getMessages({
       errors: [],
@@ -144,12 +154,14 @@ test('distinguishes a missing match from an empty error message', () => {
       path: error.path,
     }),
   ).toBeUndefined();
+
   expect(
     appErrors.getMessage({
       errors,
       path: ['email'],
     }),
   ).toBeUndefined();
+
   expect(
     appErrors.getMessage({
       errors,

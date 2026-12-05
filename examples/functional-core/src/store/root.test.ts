@@ -28,6 +28,7 @@ test('dispatch applies an input action synchronously and returns a promise', asy
   });
 
   expect(root.state.user.email).toBe(user.email);
+
   await completed;
 });
 
@@ -44,11 +45,17 @@ test('await dispatch waits for API and the success receiver action', async () =>
   });
 
   expect(root.state.user.status).toBe('loading');
+
   await Promise.resolve();
+
   expect(completed).toBe(false);
+
   request.resolve(userDto);
+
   await pending;
+
   expect(root.state.user.data).toEqual(user);
+
   expect(root.state.user.status).toBe('ready');
 });
 
@@ -60,11 +67,14 @@ test('request rejection reaches a global alert through nested dispatch', async (
   );
 
   await root.dispatch('users/LoadAction');
+
   expect(root.state.user.status).toBe('error');
+
   expect(root.state.alert).toEqual({
     status: 'error',
     message: 'Could not load user',
   });
+
   expect(root.state.user.errors).toEqual([
     {
       code: 'USER_LOAD_FAILED',
@@ -87,9 +97,13 @@ test('retry clears the feature error and can succeed', async () => {
   );
 
   await root.dispatch('users/LoadAction');
+
   failed = false;
+
   await root.dispatch('users/LoadAction');
+
   expect(root.state.user.errors).toEqual([]);
+
   expect(root.state.user.data).toEqual(user);
 });
 
@@ -106,6 +120,7 @@ test('root instances do not share state', async () => {
   );
 
   await first.dispatch('users/SetEmailAction', { email: user.email });
+
   expect(second.state.user.email).toBe('');
 });
 
@@ -119,11 +134,14 @@ test('mapper failure exits loading and reaches the global UI alert', async () =>
   const root = createRootStore(api);
 
   await root.dispatch('users/LoadAction');
+
   expect(root.state.user.status).toBe('error');
+
   expect(root.state.alert).toEqual({
     status: 'error',
     message: 'Could not load user',
   });
+
   expect(root.state.user.errors).toEqual([
     {
       code: 'USER_LOAD_FAILED',

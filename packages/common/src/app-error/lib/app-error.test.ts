@@ -10,7 +10,9 @@ test('creates defaults with a separate path for each error', () => {
     message: '',
     path: [],
   });
+
   expect(first).not.toBe(second);
+
   expect(first.path).not.toBe(second.path);
 });
 
@@ -24,6 +26,7 @@ test('uses supplied fields without modifying the input', () => {
     ...data,
     message: '',
   });
+
   expect(appError({ message: 'Invalid email' })).toEqual({
     code: '',
     message: 'Invalid email',

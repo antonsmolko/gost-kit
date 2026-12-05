@@ -37,9 +37,13 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain('Ulx<ApiError>');
+
     expect(result.output).toContain('Nlx<ApiError>');
+
     expect(result.output).toContain('Nil<ApiError | false>');
+
     expect(result.output).toMatch(/import type \{ ApiError, Ulx, Nlx, Nil \}/u);
   });
 
@@ -51,8 +55,11 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain('type One = Nullable<string>');
+
     expect(result.output).toContain('Nlx as GostNlx');
+
     expect(result.output).toContain('GostNlx<Nullable | Nlx>');
   });
 
@@ -60,6 +67,7 @@ describe('common conventions', () => {
     const result = lint('type Handler = null | (() => void) | false;');
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain('Nlx<(() => void) | false>');
   });
 
@@ -71,7 +79,9 @@ describe('common conventions', () => {
     );
 
     expect(result.output).toContain('infer U | null');
+
     expect(result.output).toContain('/* explanation */');
+
     expect(
       result.messages.map(({ ruleId }) => {
         return ruleId;
@@ -88,8 +98,11 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain('is.string(name)');
+
     expect(result.output).toContain('!is.boolean(value)');
+
     expect(result.output).toContain('is.nil(value)');
   });
 
@@ -100,9 +113,11 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain(
       "import { guard as gostGuard } from '@gost-kit/common';",
     );
+
     expect(result.output).toContain('gostGuard.string(guard)');
   });
 
@@ -115,7 +130,9 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain("from '../types/nlx'");
+
     expect(result.output).toContain("from '../sharred/lib/guard'");
   });
 
@@ -127,6 +144,7 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain("import type { Nlx } from './nlx';");
   });
 
@@ -137,7 +155,9 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain('common.Nil<string>');
+
     expect(result.output).toContain('common.guard.nlx(value)');
   });
 
@@ -147,6 +167,7 @@ describe('common conventions', () => {
     const result = lint(code, 'global.ts');
 
     expect(result.output).toBe(code);
+
     expect(
       result.messages.map(({ ruleId }) => {
         return ruleId;
@@ -161,7 +182,9 @@ describe('common conventions', () => {
     );
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toContain('=> guard.error(value)');
+
     expect(result.output).toContain(
       'Error: ErrorConstructor) => value instanceof Error',
     );
@@ -176,6 +199,7 @@ describe('common conventions', () => {
     const result = lint(code);
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toBe(code);
   });
 
@@ -191,6 +215,7 @@ describe('common conventions', () => {
     const result = lint(code);
 
     expect(result.messages).toEqual([]);
+
     expect(result.output).toBe(
       "import { guard } from '@gost-kit/common';\n" +
         code.replaceAll("typeof value === 'string'", 'guard.string(value)'),
@@ -202,6 +227,7 @@ describe('common conventions', () => {
     const result = lint(code, 'check.cts');
 
     expect(result.output).toBe(code);
+
     expect(
       result.messages.map(({ ruleId }) => {
         return ruleId;

@@ -14,6 +14,7 @@ export const presenterFixtures = () => {
     join(root, 'node_modules'),
     'dir',
   );
+
   writeFileSync(
     join(root, 'tsconfig.json'),
     JSON.stringify({
@@ -51,6 +52,7 @@ export default personPresenter;`,
   Object.entries(modules).forEach(([file, code]) => {
     writeFileSync(join(root, file), code);
   });
+
   afterAll(() => {
     rmSync(root, {
       recursive: true,

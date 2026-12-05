@@ -18,6 +18,7 @@ symlinkSync(
   join(root, 'node_modules'),
   'dir',
 );
+
 writeFileSync(
   join(root, 'tsconfig.json'),
   JSON.stringify({
@@ -32,6 +33,7 @@ writeFileSync(
     include: ['**/*.ts', '**/*.svelte', '**/*.js'],
   }),
 );
+
 writeFileSync(
   join(root, 'aliases.ts'),
   "export type { Dispatch as Send } from '@gost-kit/common';",
@@ -59,6 +61,7 @@ const fixture = (
   const code = `${module}<script lang="ts">${prelude}${script}</script>${template}`;
 
   compile(code, { filename });
+
   writeFileSync(filename, code);
 
   return {
@@ -73,9 +76,13 @@ afterAll(() => {
     force: true,
   });
 });
+
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
 
 const valid = [
@@ -480,6 +487,7 @@ new RuleTester({
   ],
   invalid: [],
 });
+
 new RuleTester({ languageOptions: { parser: ts.parser } }).run(
   'single-intent-dispatch skips noncomponents',
   singleIntentDispatch,

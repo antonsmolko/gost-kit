@@ -341,7 +341,9 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
 
         if (check) {
           combined.add(node.left);
+
           combined.add(node.right);
+
           report(node, check);
         }
       },

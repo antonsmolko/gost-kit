@@ -31,13 +31,21 @@ test('logs before execution and still waits for the original effector', async ()
   });
 
   expect(effector).toHaveBeenCalledExactlyOnceWith(effect, dispatch);
+
   expect(events).toEqual(['log', 'effect']);
+
   await Promise.resolve();
+
   expect(finished).toBe(false);
+
   expect(output).toHaveBeenCalledOnce();
+
   completion.resolve();
+
   await pending;
+
   expect(finished).toBe(true);
+
   expect(output).toHaveBeenCalledExactlyOnceWith(
     '📟 %c%s',
     expect.any(String),
@@ -53,7 +61,9 @@ test.each([undefined, { isEnabled: false }])(
     const effector = vi.fn<Effector<Action, Effect>>(async () => {});
 
     await logEffector(effector, config)({ type: 'SaveEffect' }, async () => {});
+
     expect(effector).toHaveBeenCalledOnce();
+
     expect(output).not.toHaveBeenCalled();
   },
 );
@@ -71,6 +81,7 @@ test('logs the trigger even when the effector rejects and preserves its error', 
       async () => {},
     ),
   ).rejects.toBe(error);
+
   expect(output).toHaveBeenCalledExactlyOnceWith(
     '📟 %c%s',
     expect.any(String),
@@ -96,5 +107,6 @@ test('logs the effect before its nested dispatch', async () => {
       events.push(action);
     },
   );
+
   expect(events).toEqual(['effect log', 'root/SavedAction']);
 });

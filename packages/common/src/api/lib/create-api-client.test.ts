@@ -43,6 +43,7 @@ test('GET serializes typed path/query and returns centrally parsed data', async 
   const request = fetch.mock.calls[0][0];
 
   expect(request.url).toBe('https://example.test/api/users/1?active=true');
+
   expect(request.method).toBe('GET');
 });
 
@@ -58,7 +59,9 @@ test('POST sends body and explicitly configured headers', async () => {
   const request = fetch.mock.calls[0][0];
 
   expect(request.method).toBe('POST');
+
   expect(await request.json()).toEqual({ name: 'Ada' });
+
   expect(request.headers.get('X-Test')).toBe('yes');
 });
 
@@ -72,12 +75,14 @@ test('204 and HEAD succeed with undefined and JSON null remains null', async () 
     type: 'ok',
     data: undefined,
   });
+
   expect(
     await setup(new Response(null)).api.request('head', '/health'),
   ).toEqual({
     type: 'ok',
     data: undefined,
   });
+
   expect(await setup(Response.json(null)).api.request(...get)).toEqual({
     type: 'ok',
     data: null,
@@ -130,6 +135,7 @@ test('custom error mapping runs once centrally with parsed error and response', 
       errors,
     },
   });
+
   expect(mapErrors).toHaveBeenCalledExactlyOnceWith(
     { fields: ['name'] },
     response,
@@ -166,6 +172,7 @@ test('onFailure sees mapped HTTP errors and the request returns the same failure
       errors,
     },
   });
+
   expect(onFailure).toHaveBeenCalledExactlyOnceWith({
     kind: 'http',
     status: 401,
@@ -198,14 +205,17 @@ test('onFailure is isolated per client and runs only for failed requests', async
       errors: [],
     },
   });
+
   expect(await second.request(...get)).toEqual({
     type: 'ok',
     data: user,
   });
+
   expect(observeFirst).toHaveBeenCalledExactlyOnceWith({
     kind: 'network',
     errors: [],
   });
+
   expect(observeSecond).not.toHaveBeenCalled();
 });
 
@@ -236,11 +246,14 @@ test('onFailure observes each failed request once, including contract failures a
     type: 'error',
     error: contract,
   });
+
   expect(onFailure).toHaveBeenCalledExactlyOnceWith(contract);
+
   expect(await api.request(...get)).toEqual({
     type: 'error',
     error: aborted,
   });
+
   expect(onFailure.mock.calls).toEqual([[contract], [aborted]]);
 });
 
@@ -268,6 +281,7 @@ test('an exception in onFailure is reported and preserves the request failure', 
       type: 'error',
       error: failure,
     });
+
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
       'Error handler failed',
       {
@@ -295,6 +309,7 @@ test('error mapper exceptions propagate without becoming network failures', asyn
   });
 
   await expect(api.request(...get)).rejects.toBe(error);
+
   expect(onFailure).not.toHaveBeenCalled();
 });
 
@@ -347,6 +362,7 @@ test('JSON media suffix is supported and the response is read only once', async 
     type: 'ok',
     data: user,
   });
+
   expect(response.bodyUsed).toBe(true);
 });
 
@@ -373,6 +389,7 @@ test('signal explains rejection but cannot override a resolved success', async (
       errors: [],
     },
   });
+
   expect(
     await setup(Response.json(user)).api.request(get[0], get[1], options),
   ).toEqual({
@@ -389,6 +406,7 @@ test('clients keep independent configuration and no browser origin is needed', a
     type: 'ok',
     data: user,
   });
+
   expect(await b.api.request(...get)).toEqual({
     type: 'ok',
     data: null,
@@ -401,6 +419,7 @@ test('onRequest sees serialized inputs and updates only its client before transp
   let trace = 0;
   const transport = async (request: Request) => {
     events.push('fetch');
+
     requests.push(request);
 
     return Response.json(user);
@@ -411,12 +430,16 @@ test('onRequest sees serialized inputs and updates only its client before transp
     headers: { 'X-Application': 'admin' },
     onRequest: ({ request }) => {
       events.push('hook');
+
       expect(request.url).toBe('https://example.test/api/users/1');
+
       expect(request.headers.get('X-Application')).toBe('admin');
+
       expect(request.headers.get('X-Local')).toBe('yes');
 
       if (request.method === 'POST') {
         trace += 1;
+
         request.headers.set('X-Trace-Id', String(trace));
       }
     },
@@ -432,11 +455,13 @@ test('onRequest sees serialized inputs and updates only its client before transp
     body: { name: 'June' },
     signal: controller.signal,
   });
+
   await api.request('post', '/users/{id}', {
     ...options,
     body: { name: 'July' },
     fetch: transport,
   });
+
   await api.request('get', '/users/{id}', options);
 
   const plain = createApiClient<TestPaths>({
@@ -455,13 +480,17 @@ test('onRequest sees serialized inputs and updates only its client before transp
     'fetch',
     'fetch',
   ]);
+
   expect(
     requests.map((request) => {
       return request.headers.get('X-Trace-Id');
     }),
   ).toEqual(['1', '2', null, null]);
+
   expect(await requests[0].json()).toEqual({ name: 'June' });
+
   controller.abort();
+
   expect(requests[0].signal.aborted).toBe(true);
 });
 
@@ -498,11 +527,14 @@ test.each([false, true])(
     };
 
     expect(onRequest).toHaveBeenCalledOnce();
+
     expect(fetch).not.toHaveBeenCalled();
+
     expect(result).toEqual({
       type: 'error',
       error: failure,
     });
+
     expect(onFailure).toHaveBeenCalledExactlyOnceWith(failure);
   },
 );
@@ -519,6 +551,7 @@ test('configured clients run the hook and still report HTTP failures', async () 
     onFailure,
     fetch: async (request) => {
       expect(request).toBe(onRequest.mock.calls[0][0].request);
+
       expect(request.headers.get('X-Application')).toBe('admin');
 
       return new Response(null, { status: 503 });
@@ -527,6 +560,7 @@ test('configured clients run the hook and still report HTTP failures', async () 
   const result = await api.request(...get);
 
   expect(onRequest).toHaveBeenCalledOnce();
+
   expect(result).toEqual({
     type: 'error',
     error: {
@@ -535,6 +569,7 @@ test('configured clients run the hook and still report HTTP failures', async () 
       errors: [],
     },
   });
+
   expect(onFailure).toHaveBeenCalledExactlyOnceWith({
     kind: 'http',
     status: 503,

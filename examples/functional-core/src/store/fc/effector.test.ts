@@ -44,7 +44,9 @@ test('request failure dispatches the configured default error', async () => {
   await effector(effect, async (...args) => {
     actions.push(args);
   });
+
   expect(requests).toEqual([{ email: user.email }]);
+
   expect(actions).toEqual([
     [
       {
@@ -77,6 +79,7 @@ test('unknown request failures are normalized for the error receiver', async () 
       actions.push(args);
     },
   );
+
   expect(actions).toEqual([
     [
       {
@@ -114,6 +117,7 @@ test('success receiver exceptions reject without calling the error receiver', as
       async () => {},
     ),
   ).rejects.toBe(failure);
+
   expect(errorCalls).toBe(0);
 });
 
@@ -143,6 +147,7 @@ test('dispatch failures reject without being reclassified as API failures', asyn
       },
     ),
   ).rejects.toBe(failure);
+
   expect(errorCalls).toBe(0);
 });
 
@@ -181,6 +186,7 @@ test('DispatchActionEffect waits for the forwarded action', async () => {
     },
     async (...args) => {
       actions.push(args);
+
       await completion.promise;
     },
   ).then(() => {
@@ -188,8 +194,12 @@ test('DispatchActionEffect waits for the forwarded action', async () => {
   });
 
   await Promise.resolve();
+
   expect(actions).toEqual([[{ action: 'users/LoadAction' }]]);
+
   expect(completed).toBe(false);
+
   completion.resolve();
+
   await pending;
 });

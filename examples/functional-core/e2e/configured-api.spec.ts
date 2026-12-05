@@ -7,6 +7,7 @@ test('browser supplies Origin and the configured client supplies CSRF', async ({
   await page.route('**/api/logout', async (route) => {
     await route.fulfill({ status: 204 });
   });
+
   await page.goto('/');
 
   const request = page.waitForRequest('**/api/logout');
@@ -23,6 +24,8 @@ test('browser supplies Origin and the configured client supplies CSRF', async ({
   const sent = await request;
 
   expect(sent.headers().origin).toBe(new URL(page.url()).origin);
+
   expect(sent.headers()['x-csrf']).toBe('1');
+
   expect(sent.postDataJSON()).toEqual({});
 });

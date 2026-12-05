@@ -38,9 +38,11 @@ describe('guard', () => {
     expect(guard.stringFilled('\u2003')).toBe(false);
 
     expect(guard.stringFilled(' 0 ')).toBe(true);
+
     ['0', '000', '42', String(Number.MAX_SAFE_INTEGER)].forEach((value) => {
       expect(guard.stringInt(value)).toBe(true);
     });
+
     [
       '',
       ' 1',
@@ -160,16 +162,22 @@ describe('guard for objects and collections', () => {
     class Svg {}
 
     vi.stubGlobal('HTMLElement', Element);
+
     vi.stubGlobal('HTMLAnchorElement', Anchor);
+
     vi.stubGlobal('SVGSVGElement', Svg);
     try {
       const anchor = new Anchor();
       const svg = new Svg();
 
       expect(guard.HTMLElement(anchor)).toBe(true);
+
       expect(guard.HTMLAnchorElement(anchor)).toBe(true);
+
       expect(guard.HTMLAnchorElement(new Element())).toBe(false);
+
       expect(guard.SVGSVGElement(svg)).toBe(true);
+
       expect(guard.SVGSVGElement(anchor)).toBe(false);
     } finally {
       vi.unstubAllGlobals();

@@ -58,6 +58,7 @@ export const objectLiteralNewlines = ESLintUtils.RuleCreator.withoutDocs({
             previous.loc.end.line === boundary.loc.start.line
           ) {
             boundary = previous;
+
             previous = source.getTokenBefore(boundary, {
               includeComments: true,
             });
@@ -84,6 +85,7 @@ export const objectLiteralNewlines = ESLintUtils.RuleCreator.withoutDocs({
         node.properties.forEach((property) => {
           reportBefore(source.getFirstToken(property), 'property');
         });
+
         reportBefore(source.getLastToken(node), 'closingBrace');
       },
     };

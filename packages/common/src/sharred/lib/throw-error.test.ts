@@ -20,12 +20,14 @@ test('preserves the original cause', () => {
       message: 'Failed',
       cause,
     });
+
     expect.unreachable('Expected an error');
   } catch (error) {
     expect(error).toMatchObject({
       message: '[navigation] Failed',
       cause,
     });
+
     expect((error as Error).cause).toBe(cause);
   }
 });

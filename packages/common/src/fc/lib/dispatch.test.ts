@@ -70,9 +70,13 @@ test('does not call callbacks when creating dispatch', () => {
   createDispatch(config);
 
   expect(config.readState).not.toHaveBeenCalled();
+
   expect(config.reducer).not.toHaveBeenCalled();
+
   expect(config.writeState).not.toHaveBeenCalled();
+
   expect(config.effector).not.toHaveBeenCalled();
+
   expect(config.onError).not.toHaveBeenCalled();
 });
 
@@ -113,20 +117,31 @@ test('each dispatch reads the current state and builds the action from its path 
   });
 
   await dispatch('root/AddAction', firstAction.payload);
+
   expect(state).toEqual({ count: 3 });
 
   state = external;
+
   await dispatch('root/AddAction', secondAction.payload);
 
   expect(state).toEqual({ count: 42 });
+
   expect(readState).toHaveBeenCalledTimes(2);
+
   expect(reducer).toHaveBeenCalledTimes(2);
+
   expect(reducer.mock.calls[0][0]).toBe(initial);
+
   expect(reducer.mock.calls[0][1]).toEqual(firstAction);
+
   expect(reducer.mock.calls[1][0]).toBe(external);
+
   expect(reducer.mock.calls[1][1]).toEqual(secondAction);
+
   expect(writeState).toHaveBeenCalledTimes(2);
+
   expect(writeState).toHaveBeenNthCalledWith(1, { count: 3 });
+
   expect(writeState).toHaveBeenNthCalledWith(2, { count: 42 });
 });
 
@@ -155,10 +170,12 @@ test('reads state, runs the reducer and writes the commit synchronously before e
     },
     writeState: (next) => {
       steps.push('write');
+
       state = next;
     },
     effector: async () => {
       steps.push('effect');
+
       effectStates.push(state);
     },
   });
@@ -166,8 +183,11 @@ test('reads state, runs the reducer and writes the commit synchronously before e
   const pending = dispatch('root/RunAction');
 
   expect(state).toBe(7);
+
   expect(steps).toEqual(['read', 'reducer', 'write', 'effect']);
+
   expect(effectStates).toEqual([7]);
+
   await expect(pending).resolves.toBeUndefined();
 });
 
@@ -202,6 +222,7 @@ test('accepts a synchronous onError in dispatch config', async () => {
       error: failure,
     },
   ]);
+
   await expect(pending).resolves.toBeUndefined();
 });
 
@@ -225,6 +246,7 @@ test('dispatch routes root paths independently of optional scope in source types
   await root.dispatch('root/RunAction');
 
   expect(root.state).toBe(1);
+
   expect(received).toEqual([
     {
       scope: 'root',
@@ -296,12 +318,17 @@ test('dispatch commits before effects and awaits nested actions across namespace
     effector: async (effect, dispatch) => {
       if (effect.target === 'roles') {
         expect(root.state.users).toBe(7);
+
         await firstRequest.promise;
+
         await dispatch('roles/LoadAction', { roleId: 'admin' });
       } else {
         expect(root.state.roles).toBe('admin');
+
         rootEffectStarted.resolve();
+
         await lastRequest.promise;
+
         await dispatch('root/LoadAction', { reason: 'ready' });
       }
     },
@@ -316,21 +343,29 @@ test('dispatch commits before effects and awaits nested actions across namespace
     roles: '',
     message: '',
   });
+
   firstRequest.resolve();
+
   await rootEffectStarted.promise;
+
   expect(root.state).toEqual({
     users: 7,
     roles: 'admin',
     message: '',
   });
+
   expect(completed).toBe(false);
+
   lastRequest.resolve();
+
   await pending;
+
   expect(root.state).toEqual({
     users: 7,
     roles: 'admin',
     message: 'ready',
   });
+
   expect(completed).toBe(true);
 });
 
@@ -387,11 +422,15 @@ test('scoped reducer and effect failures retain the original action and effect c
   await expect(
     root.dispatch('users/LoadAction', users.payload),
   ).resolves.toBeUndefined();
+
   expect(root.state).toBe(0);
+
   await expect(
     root.dispatch('roles/LoadAction', roles.payload),
   ).resolves.toBeUndefined();
+
   expect(root.state).toBe(5);
+
   expect(reported).toEqual([
     {
       kind: 'reducer',
@@ -412,6 +451,7 @@ test('scoped reducer and effect failures retain the original action and effect c
 
   if (reported[1].kind === 'effect') {
     expect(reported[1].action).toEqual(roles);
+
     expect(reported[1].effect).toBe(effect);
   }
 });
@@ -453,8 +493,11 @@ test('a readState failure is reported before reducer, writeState or effects run'
     action,
     error: failure,
   });
+
   expect(reducer).not.toHaveBeenCalled();
+
   expect(writeState).not.toHaveBeenCalled();
+
   expect(effector).not.toHaveBeenCalled();
 });
 
@@ -497,8 +540,11 @@ test('a writeState failure is reported after reducer and prevents effects', asyn
     action,
     error: failure,
   });
+
   expect(reducer).toHaveBeenCalledExactlyOnceWith(0, action);
+
   expect(writeState).toHaveBeenCalledExactlyOnceWith(1);
+
   expect(effector).not.toHaveBeenCalled();
 });
 
@@ -529,7 +575,9 @@ test('effects start in parallel after state commit and dispatch waits for all', 
     },
     effector: async (effect) => {
       expect(root.state.count).toBe(1);
+
       started.push(effect.id);
+
       await requests[effect.id].promise;
     },
   });
@@ -539,11 +587,17 @@ test('effects start in parallel after state commit and dispatch waits for all', 
   });
 
   expect(started).toEqual([0, 1]);
+
   requests[1].resolve();
+
   await Promise.resolve();
+
   expect(completed).toBe(false);
+
   requests[0].resolve();
+
   await pending;
+
   expect(completed).toBe(true);
 });
 
@@ -579,10 +633,15 @@ test('writes the complete state without merging and skips effects when the list 
   await expect(dispatch('root/RunAction')).resolves.toBeUndefined();
 
   expect(writeState).toHaveBeenCalledExactlyOnceWith(next);
+
   expect(writeState.mock.calls[0][0]).toBe(next);
+
   expect(state).toBe(next);
+
   expect(state).not.toHaveProperty('previous');
+
   expect(effector).not.toHaveBeenCalled();
+
   expect(onError).not.toHaveBeenCalled();
 });
 
@@ -603,7 +662,9 @@ test('a reducer exception is reported with the action and dispatch resolves', as
   });
 
   await expect(root.dispatch('root/RunAction')).resolves.toBeUndefined();
+
   expect(root.state).toBeNull();
+
   expect(reported).toEqual([
     {
       kind: 'reducer',
@@ -668,22 +729,32 @@ test('dispatch waits for another effect and its nested state update after a reje
     },
     (error: unknown) => {
       settled = true;
+
       failure = error;
     },
   );
 
   requests[0].reject(firstError);
+
   // Drain the current promise jobs before checking that dispatch is still pending.
   await new Promise<void>((resolve) => {
     return setImmediate(resolve);
   });
+
   expect(settled).toBe(false);
+
   expect(root.state.count).toBe(1);
+
   expect(reported).toEqual([]);
+
   requests[1].resolve();
+
   await pending;
+
   expect(root.state.count).toBe(2);
+
   expect(failure).toBeUndefined();
+
   expect(reported).toEqual([
     {
       kind: 'effect',
@@ -743,7 +814,9 @@ test('synchronous effect throws do not skip siblings and all failures are collec
     });
 
   expect(started).toEqual([0, 1]);
+
   expect(failure).toBeUndefined();
+
   expect(reported).toEqual(
     failures.map((error, id) => {
       return {
@@ -795,7 +868,9 @@ test('a nested reducer failure is reported once by the nested dispatch', async (
   });
 
   await expect(root.dispatch('root/RunAction')).resolves.toBeUndefined();
+
   expect(root.state.count).toBe(1);
+
   expect(reported).toEqual([
     {
       kind: 'reducer',
@@ -834,6 +909,7 @@ test('the default error handler logs context without rejecting dispatch', async 
     });
 
     await expect(root.dispatch('root/RunAction')).resolves.toBeUndefined();
+
     expect(log).toHaveBeenCalledExactlyOnceWith({
       kind: 'effect',
       action: {
@@ -879,6 +955,7 @@ test('a throwing error handler is logged by the fallback without rejecting dispa
     });
 
     await expect(root.dispatch('root/RunAction')).resolves.toBeUndefined();
+
     expect(log).toHaveBeenCalledExactlyOnceWith('Error handler failed', {
       failure: context,
       error: reporterFailure,
@@ -907,5 +984,6 @@ test('invalid reducer output is caught inside dispatch as a reducer failure', as
   });
 
   await expect(root.dispatch('root/RunAction')).resolves.toBeUndefined();
+
   expect(reported[0].kind).toBe('reducer');
 });

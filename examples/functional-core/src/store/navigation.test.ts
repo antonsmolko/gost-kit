@@ -33,12 +33,16 @@ test('creates the browser navigation adapter only once', async () => {
     type: 'NavigateEffect',
     target: 'home',
   });
+
   await navigation({
     type: 'NavigateEffect',
     target: 'home',
     replace: true,
   });
+
   expect(readOrigin).toHaveBeenCalledOnce();
+
   expect(pushState).toHaveBeenCalledExactlyOnceWith(null, '', '/');
+
   expect(replaceState).toHaveBeenCalledExactlyOnceWith(null, '', '/');
 });

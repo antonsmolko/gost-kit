@@ -8,6 +8,7 @@ type Effect = { type: 'RunEffect'; id: string };
 const checkFailure = (failure: StoreError<Action, Effect>) => {
   if (failure.kind === 'reset') {
     expectTypeOf(failure).toEqualTypeOf<ResetError>();
+
     // @ts-expect-error Reset errors have no action.
     void failure.action;
 

@@ -15,8 +15,11 @@ import { presenterFixtures } from './require-presenter.test-helper';
 const { root, fixture, component } = presenterFixtures();
 
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
 
 const input =
@@ -63,11 +66,13 @@ valid.push({
   ),
   languageOptions: { parser: ts.parser },
 });
+
 valid.push(
   fixture(
     '<script>const user = { name: "Ada" }; const ready = $derived(user.name);</script>',
   ),
 );
+
 valid.push(
   ...[
     'const $derived = (value: unknown) => value; const ready = $derived(user.name.trim());',
@@ -130,6 +135,7 @@ const invalid: InvalidTestCase<'requirePresenter', []>[] = expressions.map(
     errors: [{ messageId: 'requirePresenter' as const }],
   });
 });
+
 [
   'const ready = $derived.by(() => { const name = $derived(user.name.trim()); return name; });',
   'const ready = $derived.by(() => { const name = $derived.by(() => user.name.trim()); return name; });',
@@ -149,6 +155,7 @@ const invalid: InvalidTestCase<'requirePresenter', []>[] = expressions.map(
     ],
   });
 });
+
 invalid.push({
   ...component(
     input +
