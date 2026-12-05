@@ -53,3 +53,50 @@ test.each([
   expect(title).toBe(message);
   expect(data).toBe(payload);
 });
+
+test('logs error messages through console.error with a default error style', () => {
+  const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  logger().error('Navigation failed');
+  expect(output).toHaveBeenCalledExactlyOnceWith(
+    '📟 %c%s',
+    'color:red;font-weight:bold',
+    'Navigation failed',
+  );
+});
+
+test('preserves the original Error and context objects', () => {
+  const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const failure = new TypeError('Navigation failed');
+  const context = {
+    module: 'store',
+    effect: 'NavigateEffect',
+  };
+
+  logger().error(failure, context);
+  expect(output).toHaveBeenCalledExactlyOnceWith(failure, context);
+  expect(output.mock.calls[0][0]).toBe(failure);
+  expect(output.mock.calls[0][1]).toBe(context);
+});
+
+test('logs an Error without an extra undefined argument', () => {
+  const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const failure = new Error('Failed');
+
+  logger().error(failure);
+  expect(output).toHaveBeenCalledExactlyOnceWith(failure);
+});
+
+test('uses the configured style and preserves literal placeholders in error messages', () => {
+  const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const context = { count: 1 };
+  const message = 'Failed %s %c %o';
+
+  logger({ style: 'color:orange' }).error(message, context);
+
+  const [pattern, style, title, data] = output.mock.calls[0];
+
+  expect(format(pattern, style, title)).toBe(`📟 ${message}`);
+  expect(style).toBe('color:orange');
+  expect(data).toBe(context);
+});

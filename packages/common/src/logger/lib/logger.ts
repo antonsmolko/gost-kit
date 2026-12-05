@@ -19,9 +19,21 @@ export const logger = (config?: Config): Logger => {
     }
   };
 
+  const error = (failure: string | Error, payload?: Rec) => {
+    const args: unknown[] = guard.string(failure)
+      ? ['📟 %c%s', config?.style ?? 'color:red;font-weight:bold', failure]
+      : [failure];
+
+    if (!guard.ulx(payload)) {
+      console.error(...args, payload);
+    } else {
+      console.error(...args);
+    }
+  };
+
   return {
     info,
-    error: noop.sync,
+    error,
     trace: noop.sync,
     debug: noop.sync,
     warn: noop.sync,

@@ -37,6 +37,7 @@ export type {
   Tap,
   Trim,
   TrimNested,
+  ThrowErrorParams,
   TypedMap,
   Typify,
   Ulx,
@@ -46,3 +47,5 @@ export type {
 } from './types';
 export * from './fc';
 export * from './api';
+export * from './navigation';
+export * from './app';

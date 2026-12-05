@@ -463,8 +463,9 @@ returns DTOs. Mappers are application code, not automatic runtime validators.
 
 Define operations with `define.operation<Paths>()` to check the HTTP contract.
 `createApiEffect` checks request options when a reducer creates the effect. The root
-effect type checks the action returned by each callback. For example, an application with a navigation effect can use
-`type AppEffect = ApiEffect<Paths, AppAction> | NavigateEffect`. New operations
+effect type checks the action returned by each callback. Applications can use the
+library's `AppEffect<Paths, AppAction, NavigationTarget>` for API, navigation and
+forwarded-action effects. New operations
 need a definition and a call to `createApiEffect` where a reducer needs them.
 
 To migrate from a root operation union, use the client schema and action union
@@ -592,3 +593,139 @@ request error normalization and is observed by `onFailure`. For example, an
 ordinary `Error` becomes a `network` failure; an aborted signal still takes
 precedence. No separate hook failure kind is introduced. Existing HTTP failure
 handling remains unchanged. Fixed headers belong in the client configuration.
+
+### Navigation effects
+
+`NavigateEffect<TTarget>` supports two navigation modes. The default `router`
+mode accepts a typed route name and calls `router.push` or `router.replace`.
+The explicit `document` mode loads a path or URL through `location.assign` or
+`location.replace`. In both modes, `replace` defaults to false.
+
+```ts
+import {
+  createNavigationAdapter,
+  createAppEffector,
+  type NavigateEffect,
+} from '@gost-kit/common';
+import { push, replace } from 'svelte-spa-router';
+
+const routes = {
+  login: { path: '/login' },
+  staff: { path: '/staff' },
+} as const;
+type NavigationEffect = NavigateEffect<keyof typeof routes>;
+
+const routerAdapter = createNavigationAdapter({
+  routes,
+  router: { push, replace },
+  location: window.location,
+  allowedDocumentUrls: [
+    '/api/auth/login',
+    'https://accounts.example.com/login',
+  ],
+});
+// AppPaths and AppAction are the application's API schema and action union.
+const appEffector = createAppEffector<AppPaths, AppAction, keyof typeof routes>(
+  {
+    api,
+    navigation: routerAdapter,
+  },
+);
+
+const showLogin: NavigationEffect = {
+  type: 'NavigateEffect',
+  target: 'login',
+};
+const beginAuthentication: NavigationEffect = {
+  type: 'NavigateEffect',
+  target: '/api/auth/login',
+  mode: 'document',
+};
+```
+
+See the [svelte-spa-router navigation API](https://svelte-spa-router.italypaleale.me/docs/navigation)
+for its `push` and `replace` functions. Common receives these functions and the
+location object explicitly; it never reads `window` or imports the router.
+
+Pass the existing application route registry directly. Each entry must have a
+`path`; additional fields such as `component` and `middleware` belong to the
+application router. The adapter copies route names and paths at creation.
+Unknown route names are rejected when executing a router-mode effect.
+
+`allowedDocumentUrls` is application-owned configuration: supply valid paths or
+absolute HTTP(S) URLs. The adapter resolves these entries without additional
+validation; malformed entries may throw during creation. HTTP(S) validation and
+allowlist enforcement run for each document-mode effect. Both the list
+and each document target are resolved against the application's `location.origin`
+and compared as complete, normalized URLs, including query and fragment.
+Consequently, allowing `/api/auth/login` does not allow that path on another
+origin, different query parameters, or other paths. An omitted or empty list
+blocks every document transition, including same-origin endpoints. There are no
+wildcards or relaxed matching options. Non-HTTP(S) URLs are rejected through
+`guard.httpURL`. The allowlist and base origin are captured at creation.
+
+The effector awaits navigation and uses the existing store effect-error reporter.
+It does not follow or validate HTTP redirects sent by an allowed endpoint; those
+redirects must be controlled by the server.
+
+### Application effects
+
+`AppEffect<Paths, AppAction, NavigationTarget>` combines `ApiEffect`,
+`DispatchActionEffect` and `NavigateEffect`. `createAppEffector` provides their
+handler table through one connection point:
+
+```ts
+const appHandlers = createAppEffector<AppPaths, AppAction, keyof typeof routes>(
+  {
+    api,
+    navigation: routerAdapter,
+  },
+);
+const effector = effecting(appHandlers);
+```
+
+Compose application-specific handlers with `effecting(appHandlers, customHandlers)`.
+`DispatchActionEffect<AppAction>` contains a typed dispatch object in `action` and
+awaits its dispatch. It preserves the existing dispatch and error-reporting
+semantics.
+
+Both `api` and `navigation` are required. All app effect variants are present in
+`AppEffect`; the navigation target type controls the registered route names.
+The navigation adapter determines route resolution and document URL permissions;
+the app effector only delegates execution.
+
+### Error logging
+
+`logger().error(message, context)` writes to `console.error`. String messages use
+a red default style (overridden by `logger({ style })`) and preserve console
+placeholders as literal message text. Passing an `Error` writes the original
+object directly, retaining its stack and cause. Optional context is passed
+without copying and is omitted when not supplied.
+
+### Log message formatting
+
+`formatLog` builds a message independently of the log level or output:
+
+```ts
+import { formatLog, logger } from '@gost-kit/common';
+
+const log = logger();
+const message = formatLog({
+  module: 'auth',
+  stage: 'login',
+  message: 'Session restored',
+});
+// [auth] [login] Session restored
+log.info(message);
+```
+
+`module` and `message` are required. Supply a nonempty module name; the formatter
+preserves it as given, including an explicit empty `[]` label for an empty name. An omitted or empty `stage` produces
+`[module] message`. Message text is preserved, including console placeholders
+and line breaks. Pass diagnostic data separately to the logger. Formatting
+performs no output or sensitive-data masking.
+
+`throwError({ module, stage, message, cause? })` throws a standard `Error` whose
+message is built with `formatLog`. The optional `cause` retains the original
+exception. The helper does not log; store failures follow the configured
+`onError` reporting path. Navigation uses it for consistent failure messages.
