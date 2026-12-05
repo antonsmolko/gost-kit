@@ -956,3 +956,25 @@ literals, including nested ones, and works with Prettier's `objectWrap: 'preserv
 Pass `common: true` to `createConfig` in projects that depend on
 `@gost-kit/common`. This enables `gost/prefer-nullish-types` and
 `gost/prefer-guard` as errors for TypeScript files. Both support `eslint --fix`.
+
+## Optional store dependency policies
+
+`createStoreBoundaryPolicies` returns role-based fragments for
+`boundaries/dependencies` (eslint-plugin-boundaries 7.0.0, required peer).
+The application installs and registers that version; GOST does not register
+the plugin. It is not enabled by
+`createConfig`. See the README for selectors, policy ordering, allowed type-only
+middleware imports and root state factories in reducer tests. It does not change
+non-store layer dependencies or permit production-to-test imports.
+
+Adoption replaces earlier incoming store permissions: the helper's initial deny
+blocks every earlier store allowance unless its role mapping permits it again.
+Inventory the existing store policies first and map all required consumers and
+assembly entrypoints, including application-root-to-bootstrap access. Append
+the helper policies to the existing matrix and verify consumers/assembly before
+removing old permissions or temporary disables. See the README adoption steps.
+
+Role allowances also override earlier deliberate denies for matching store
+imports. Review both directions of precedence; place any stricter application
+restriction after the helper as a narrow disallow. Only store is required in
+the options: omitted roles or entrypoints emit no corresponding allowance.

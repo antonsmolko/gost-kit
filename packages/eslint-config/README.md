@@ -116,3 +116,114 @@ which already includes this baseline.
 
 The default import resolver is included upstream. If configuring the legacy
 eslint-import-resolver-node fallback, install that optional peer yourself.
+
+## Store import boundaries (opt-in)
+
+`createStoreBoundaryPolicies` supplies GOST store policies for
+`eslint-plugin-boundaries` **7.0.0**, declared as a peer dependency. Install that
+exact version in the application and register the plugin there; the GOST config
+does not register it. The peer contract and policy tests cover 7.0.0; upgrade
+them together when adopting another version.
+
+```sh
+npm install --save-dev --save-exact eslint-plugin-boundaries@7.0.0
+```
+
+The helper does not enable architecture rules by default
+or replace the application's layer matrix. Configure the plugin, resolver and
+`boundaries/elements` as usual, then map application roles and entrypoints:
+
+```ts
+import { createStoreBoundaryPolicies } from '@gost-kit/eslint-config';
+
+const storeFile = (fileInternalPath: string) => {
+  return { element: { types: 'store', fileInternalPath } };
+};
+
+const storePolicies = createStoreBoundaryPolicies({
+  store: { element: { types: 'store' } },
+  publicApi: storeFile('index.ts'),
+  stateFactory: storeFile('fc/state.ts'),
+  fcTypes: storeFile('fc/{action,effect,state}.ts'),
+  bootstrap: storeFile('{bootstrap,provider,create-store}.ts'),
+  components: {
+    file: { path: 'src/{app,pages,widgets,features,entities}/**/*.svelte' },
+  },
+  middleware: { file: { path: 'src/**/*.mdw.ts' } },
+  reducers: { file: { path: 'src/**/domain/fc/reducer.ts' } },
+  reducerTests: { file: { path: 'src/**/domain/fc/reducer.test.ts' } },
+  compositionRoots: { file: { path: 'src/app/composition/**' } },
+});
+```
+
+Only `store` is required. Omit roles and target entrypoints the application
+does not use; an allowance is emitted only when both its source role and target
+are present. Composition roots receive only the supplied target entrypoints.
+No never-match placeholder selectors are needed.
+
+These selectors are examples: `store` must match your entire classified store,
+including its private modules. Supply your own existing element types, directory
+roles and public entrypoints. Composition roots are assembly modules rather
+than an exception for a particular `App.svelte`; they may be TypeScript or
+Svelte. A selector may also be an array, using the plugin's public entity
+selector format.
+
+Append the returned fragments **after** your project policies, in the same rule:
+
+```ts
+'boundaries/dependencies': ['error', {
+  default: 'disallow',
+  policies: [...projectPolicies, ...storePolicies],
+}],
+```
+
+Boundaries 7.0.0 uses last-match precedence. The helper first denies incoming store
+imports and then grants the narrow role-based accesses below. Later broad
+allowances could undo that restriction. ESLint replaces rule options across
+flat-config entries; a second `boundaries/dependencies` config would replace
+the matrix rather than merge policy arrays.
+
+Before adopting the helper:
+
+1. Inventory all existing policies that allow imports into the store, including
+   bootstrap, middleware types, reducer types and test factories.
+2. Represent each required allowance in the role mapping. For example, an
+   existing application-root-to-bootstrap allowance needs both the root's
+   `compositionRoots` selector and the target's `bootstrap` selector.
+3. Append the helper policies and lint the consumers and composition roots
+   before removing their old allowances or temporary disables.
+
+The initial store deny overrides **every earlier incoming store allowance**,
+not just broad ones. A legitimate allowance omitted from the role mapping will
+stop working. Conversely, a helper allowance supersedes an earlier deliberate
+store prohibition for that same role. Inventory intentional freezes and denies
+as well as allowances. If a stricter application restriction must prevail,
+append that narrow `disallow` after the helper. Non-store policies remain in force. Do not recover a missing role
+by appending an unrestricted store allow after the helper.
+
+| Role                 | Store access                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| Business component   | Public context API (`useStore`)                                                    |
+| Middleware           | Public store API through `import type`, including `RootStore`                      |
+| Reducer              | Root FC type entrypoints through `import type`                                     |
+| Reducer test         | Root state factory and root FC type entrypoints                                    |
+| Composition root     | Public API, root FC types/state factory and bootstrap/provider/factory entrypoints |
+| Store implementation | Its own internal modules                                                           |
+
+Use `import type { RootStore } from '$store'` for middleware. Boundaries 7
+classifies `import { type RootStore }` as a value import; the helper rejects it
+as well as mixed type/value imports. Imports containing runtime values belong
+in components or composition roots, not middleware. Middleware receives the
+existing store through its context argument and does not call Svelte context.
+
+Keep the context entrypoint limited to its intended public API. The policy
+checks modules and import kind, not individual exported names, function calls
+or store instance identity. Root factory access does not permit provider or
+bootstrap access in tests. It does not grant arbitrary tests access to a factory.
+
+This policy grants no imports from application source into `e2e`. Keep that
+edge forbidden by the application's dependency matrix. If a root effect needs
+route-name types currently owned by a test stand, move the route contract or
+composition to the appropriate source module; do not allow the test dependency.
+Shared/UI-Kit modules outside the consumer/assembly roles remain unable to
+import the application store. Existing non-store layer rules are unchanged.

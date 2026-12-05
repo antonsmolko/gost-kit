@@ -5,7 +5,8 @@ import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSvelteConfig } from './index';
+import { createSvelteConfig, createStoreBoundaryPolicies } from './';
+import { createStoreBoundaryPolicies as sharedStorePolicies } from '@gost-kit/eslint-config';
 import { format } from 'prettier';
 import prettierConfig from '@gost-kit/prettier-config';
 
@@ -919,4 +920,8 @@ test('UI-Kit may disable presenter policy while keeping Svelte checks', async ()
       severity: 2,
     }),
   );
+});
+
+test('re-exports the shared store boundary policy without a Svelte wrapper', () => {
+  expect(createStoreBoundaryPolicies).toBe(sharedStorePolicies);
 });
