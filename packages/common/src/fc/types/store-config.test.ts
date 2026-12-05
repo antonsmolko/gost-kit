@@ -13,11 +13,14 @@ const checkStoreConfig = (
       ...options,
     };
   });
+
   stateConfig.initState = () => {
     return { count: 0 };
   };
+
   // @ts-expect-error Initial state must be a factory, not a snapshot.
   stateConfig.initState = { count: 0 };
+
   // @ts-expect-error Store calls the factory without arguments.
   stateConfig.initState = (options: { count: number }) => {
     return options;

@@ -8,8 +8,11 @@ import { presenterFixtures } from './require-presenter.test-helper';
 const { root, component } = presenterFixtures();
 
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
 
 const script = `import { personPresenter } from './person.presenter';

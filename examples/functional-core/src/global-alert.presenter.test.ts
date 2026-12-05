@@ -20,10 +20,12 @@ test.each(['Could not load user', ''])(
       isVisible: true,
       message,
     });
+
     expect(globalAlertPresenter({ alert })).toEqual({
       isVisible: true,
       message,
     });
+
     expect(alert).toEqual({
       status: 'error',
       message,

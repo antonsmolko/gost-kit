@@ -10,8 +10,11 @@ import { presenterFixtures } from './require-presenter.test-helper';
 const { root, component } = presenterFixtures();
 
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
 
 const script = `import type { Store } from '@gost-kit/common';
@@ -108,5 +111,6 @@ test('combines presenter and selector rules without duplicate presenter diagnost
       return message.ruleId;
     }),
   ).toEqual(['gost/require-feature-state-selector']);
+
   expect(result.messages[0].fix).toBeUndefined();
 });

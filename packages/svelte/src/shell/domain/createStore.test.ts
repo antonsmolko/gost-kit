@@ -24,6 +24,7 @@ describe('createStore', () => {
     });
 
     expect(store.state).toBe(initial);
+
     expect(store.state.counter).toBe(0);
   });
 
@@ -53,6 +54,7 @@ describe('createStore', () => {
       expect(observed.values).toEqual([0]);
 
       await store.dispatch('root/SetCounterAction', { counter: 7 });
+
       flushSync();
 
       expect(observed.values).toEqual([0, 7]);
@@ -99,6 +101,7 @@ describe('createStore', () => {
 
     try {
       expect(userPresenter).toHaveBeenCalledTimes(1);
+
       expect(observed.values).toEqual([{ label: 'ADA' }]);
 
       await store.dispatch('root/ReplaceAction', {
@@ -107,11 +110,15 @@ describe('createStore', () => {
           alert: 'Opened',
         },
       });
+
       flushSync();
 
       expect(userPresenter).toHaveBeenCalledTimes(1);
+
       expect(observed.values).toEqual([{ label: 'ADA' }]);
+
       expect(directPresenter).toHaveBeenCalledTimes(2);
+
       expect(direct.values).toEqual([{ label: 'ADA' }, { label: 'ADA' }]);
 
       await store.dispatch('root/ReplaceAction', {
@@ -120,13 +127,17 @@ describe('createStore', () => {
           alert: 'Opened',
         },
       });
+
       flushSync();
 
       expect(userPresenter).toHaveBeenCalledTimes(2);
+
       expect(observed.values).toEqual([{ label: 'ADA' }, { label: 'GRACE' }]);
+
       expect(directPresenter).toHaveBeenCalledTimes(3);
     } finally {
       observed.stop();
+
       direct.stop();
     }
   });
@@ -166,33 +177,47 @@ describe('createStore', () => {
 
     try {
       expect(first.state).toEqual(initial);
+
       expect(second.state).toEqual(initial);
+
       expect(first.state).not.toBe(second.state);
 
       await first.dispatch('root/SetCounterAction', { counter: 7 });
+
       flushSync();
 
       expect(firstView.values).toEqual([0, 7]);
+
       expect(secondView.values).toEqual([0]);
+
       expect(second.state).toEqual(initial);
 
       await second.dispatch('root/SetCounterAction', { counter: 9 });
+
       flushSync();
 
       expect(firstView.values).toEqual([0, 7]);
+
       expect(secondView.values).toEqual([0, 9]);
+
       expect(first.state.counter).toBe(7);
+
       expect(second.state.counter).toBe(9);
 
       first.reset();
+
       flushSync();
 
       expect(first.state.counter).toBe(0);
+
       expect(second.state.counter).toBe(9);
+
       expect(firstView.values).toEqual([0, 7, 0]);
+
       expect(secondView.values).toEqual([0, 9]);
     } finally {
       firstView.stop();
+
       secondView.stop();
     }
   });
@@ -236,16 +261,21 @@ describe('createStore', () => {
       expect(store.state).toBe(initial);
 
       await store.dispatch('root/ReplaceAction');
+
       flushSync();
 
       expect(store.state).toBe(next);
+
       expect(observed.values).toEqual([initial, next]);
+
       expect(observed.values[1]).toBe(next);
 
       store.reset();
+
       flushSync();
 
       expect(store.state).toBe(initial);
+
       expect(observed.values).toEqual([initial, next, initial]);
     } finally {
       observed.stop();
@@ -279,33 +309,41 @@ describe('createStore', () => {
     config.initState = () => {
       return { counter: 10 };
     };
+
     config.reducer = (_state, action) => {
       return {
         state: { counter: action.payload.counter * 2 },
         effects: [{ type: 'SaveEffect' }],
       };
     };
+
     config.effector = async () => {
       throw replacementFailure;
     };
+
     config.onError = replacementOnError;
 
     const second = createStore(config);
 
     expect(first.state.counter).toBe(0);
+
     expect(second.state.counter).toBe(10);
 
     await first.dispatch('root/SetCounterAction', { counter: 3 });
+
     await second.dispatch('root/SetCounterAction', { counter: 3 });
 
     expect(first.state.counter).toBe(3);
+
     expect(second.state.counter).toBe(6);
+
     expect(originalOnError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         kind: 'effect',
         error: originalFailure,
       }),
     );
+
     expect(replacementOnError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         kind: 'effect',
@@ -337,17 +375,29 @@ test('captures the factory and calls it without arguments on creation and every 
   config.initState = () => {
     return { counter: 99 };
   };
+
   expect(initialState.mock.calls).toEqual([[]]);
+
   await store.dispatch('root/SetCounterAction', { counter: 8 });
+
   store.reset();
+
   expect(store.state).toEqual({ counter: 0 });
+
   store.reset({ excluded: ['counter'] });
+
   store.reset({ excluded: [] });
+
   expect(initialState.mock.calls).toEqual([[], [], [], []]);
+
   expect(store).toBe(originalStore);
+
   expect(store.dispatch).toBe(originalDispatch);
+
   expect(store.reset).toBe(originalReset);
+
   await store.dispatch('root/SetCounterAction', { counter: 12 });
+
   expect(store.state.counter).toBe(12);
 });
 
@@ -402,10 +452,15 @@ test('publishes a complete reset once and preserves excluded scope presentation'
 
   try {
     store.reset({ excluded: ['user'] });
+
     flushSync();
+
     expect(store.state.user).toBe(selected);
+
     expect(presenter).toHaveBeenCalledTimes(1);
+
     expect(scope.values).toEqual(['Ada']);
+
     expect(root.values).toEqual([
       {
         name: 'Ada',
@@ -418,12 +473,17 @@ test('publishes a complete reset once and preserves excluded scope presentation'
         count: 0,
       },
     ]);
+
     store.reset();
+
     flushSync();
+
     expect(presenter).toHaveBeenCalledTimes(2);
+
     expect(scope.values).toEqual(['Ada', '']);
   } finally {
     scope.stop();
+
     root.stop();
   }
 });
@@ -461,13 +521,18 @@ test('does not change state or notify consumers if a reset factory fails', () =>
 
   try {
     fail = true;
+
     store.reset();
+
     expect(onError).toHaveBeenCalledExactlyOnceWith({
       kind: 'reset',
       error: failure,
     });
+
     flushSync();
+
     expect(store.state).toBe(previous);
+
     expect(observed.values).toEqual([0]);
   } finally {
     observed.stop();
@@ -496,6 +561,7 @@ test('allows an already pending effect to dispatch against the reset state', asy
     },
     effector: async (_effect, dispatch) => {
       await gate.promise;
+
       await dispatch('root/CompleteAction');
     },
   });
@@ -505,11 +571,18 @@ test('allows an already pending effect to dispatch against the reset state', asy
   });
 
   expect(store.state.counter).toBe(100);
+
   store.reset();
+
   expect(store.state.counter).toBe(0);
+
   expect(settled).toBe(false);
+
   gate.resolve();
+
   await pending;
+
   expect(store.state.counter).toBe(1);
+
   expect(settled).toBe(true);
 });

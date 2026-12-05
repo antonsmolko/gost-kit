@@ -17,15 +17,20 @@ test('selection by scope preserves the corresponding action variants and payload
   expectTypeOf<ActionsInScope<Action, 'users'>>().toEqualTypeOf<
     UserAction & { scope: 'users' }
   >();
+
   expectTypeOf<ActionsInScope<Action, 'roles'>>().toEqualTypeOf<
     RoleAction & { scope: 'roles' }
   >();
+
   expectTypeOf<ActionsInScope<Action, 'root'>>().toEqualTypeOf<
     GlobalAction & { scope?: 'root' }
   >();
+
   expectTypeOf<ActionsInScope<Action, 'missing'>>().toEqualTypeOf<never>();
+
   expectTypeOf<ActionsInScope<Action, 'users' | 'roles'>>().toEqualTypeOf<
     (UserAction & { scope: 'users' }) | (RoleAction & { scope: 'roles' })
   >();
+
   expectTypeOf<ActionsInScope<never, 'users'>>().toEqualTypeOf<never>();
 });

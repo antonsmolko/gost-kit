@@ -17,12 +17,15 @@ test('scope is added from the map key while preserving local action variants and
   expectTypeOf<Extract<Action, { scope: 'users' }>>().toEqualTypeOf<
     UserAction & { scope: 'users' }
   >();
+
   expectTypeOf<Extract<Action, { scope: 'roles' }>>().toEqualTypeOf<
     RoleAction & { scope: 'roles' }
   >();
+
   expectTypeOf<UserAction>().not.toExtend<
     Parameters<Dispatch<ScopedActions<{ users: UserAction }>>>[0]
   >();
+
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Exercise the empty action map.
   expectTypeOf<ScopedActions<{}>>().toEqualTypeOf<never>();
 });
@@ -31,12 +34,15 @@ test('root actions accept omitted or explicit root scope without declaring it lo
   type Root = Exclude<Action, { scope: string }>;
 
   expectTypeOf<Root>().toEqualTypeOf<GlobalAction & { scope?: 'root' }>();
+
   expectTypeOf<GlobalAction>().toExtend<Action>();
+
   expectTypeOf<{
     scope: 'root';
     type: 'ShowAlertAction';
     payload: { message: string };
   }>().toExtend<Action>();
+
   expectTypeOf<{
     scope: 'users';
     type: 'ShowAlertAction';
@@ -48,6 +54,7 @@ test('changing a map key changes the allowed scope without changing local action
   type Action = ScopedActions<{ people: UserAction }>;
 
   expectTypeOf<UserAction & { scope: 'people' }>().toExtend<Action>();
+
   expectTypeOf<UserAction & { scope: 'users' }>().not.toExtend<Action>();
 });
 

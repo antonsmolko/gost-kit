@@ -41,8 +41,11 @@ test.each(['idle', 'ready', 'loading', 'error'] as const)(
     const view = userPresenter({ state });
 
     expect(view.loadedUser).toBe(user);
+
     expect(view.hasLoadedUser).toBe(true);
+
     expect(view.loadedUserName).toBe('Ada');
+
     expect(view.loadedUserEmail).toBe('ada@example.test');
   },
 );
@@ -80,13 +83,17 @@ test('returns deterministic view data without changing the input state', () => {
   };
 
   expect(userPresenter({ state })).toEqual(expected);
+
   expect(userPresenter({ state })).toEqual(expected);
+
   expect(state).toEqual({
     email: 'next@example.test',
     status: 'error',
     data,
     errors,
   });
+
   expect(state.data).toBe(data);
+
   expect(state.errors).toBe(errors);
 });

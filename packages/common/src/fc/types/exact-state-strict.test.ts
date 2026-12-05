@@ -10,6 +10,7 @@ test('the simple version permits mixed extra fields while the strict version rej
   };
 
   expectTypeOf<Candidate>().toExtend<ExactState<State, Candidate>>();
+
   expectTypeOf<ExactStateStrict<State, Candidate>>().toEqualTypeOf<never>();
 });
 
@@ -28,6 +29,7 @@ test('strict checking rejects undefined extra fields and deeper mixed variants',
   expectTypeOf<
     ExactStateStrict<State, UndefinedExtra>
   >().toEqualTypeOf<never>();
+
   expectTypeOf<
     ExactStateStrict<NestedState, NestedExtra>
   >().toEqualTypeOf<never>();
@@ -41,6 +43,7 @@ test('strict checking preserves declared nullable unions and checks variant-spec
   };
 
   expectTypeOf<ExactStateStrict<State, State>>().toEqualTypeOf<State>();
+
   expectTypeOf<ExactStateStrict<State, Extra>>().toEqualTypeOf<never>();
 });
 
@@ -55,9 +58,11 @@ test('strict checking supports recursive states without skipping extra keys in n
   expectTypeOf<
     ExactStateStrict<DeepReadonly<Tree>, DeepReadonly<Tree>>
   >().toEqualTypeOf<DeepReadonly<Tree>>();
+
   expectTypeOf<
     ExactStateStrict<DeepReadonly<Tree>, NarrowTree>
   >().toEqualTypeOf<NarrowTree>();
+
   expectTypeOf<
     ExactStateStrict<DeepReadonly<Tree>, ExtraTree>
   >().toEqualTypeOf<never>();
@@ -70,7 +75,10 @@ test('both versions reject missing required fields and incorrect value types', (
   type Incorrect = { items: { id: number }[] };
 
   expectTypeOf<Missing>().not.toExtend<ExactState<State, Missing>>();
+
   expectTypeOf<Incorrect>().not.toExtend<ExactState<State, Incorrect>>();
+
   expectTypeOf<ExactStateStrict<State, Missing>>().toEqualTypeOf<never>();
+
   expectTypeOf<ExactStateStrict<State, Incorrect>>().toEqualTypeOf<never>();
 });

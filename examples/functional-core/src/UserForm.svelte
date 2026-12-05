@@ -12,6 +12,7 @@
 
   const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
+
     await root.dispatch('users/LoadAction');
   };
 </script>

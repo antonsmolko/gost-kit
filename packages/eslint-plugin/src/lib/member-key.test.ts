@@ -31,6 +31,7 @@ test.each([
     }
 
     expect(memberKey(statement.expression)).toBe(ordinary);
+
     expect(memberKey(statement.expression, { numeric: true })).toBe(numeric);
   },
 );

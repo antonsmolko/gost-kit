@@ -100,6 +100,7 @@ export const singleIntentDispatch = ESLintUtils.RuleCreator.withoutDocs({
           handler.params.forEach((parameter) => {
             visitHandlerBody(parameter, source, inspect);
           });
+
           visitHandlerBody(handler.body, source, inspect);
 
           if (calls > 1) {

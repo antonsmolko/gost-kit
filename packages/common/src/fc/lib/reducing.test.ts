@@ -166,6 +166,7 @@ test('equal action names select their own namespace and retain distinct payloads
         expectTypeOf(action).toEqualTypeOf<
           ActionsInScope<ScopedAction, 'users'>
         >();
+
         received.push(action);
 
         return { state: { count: action.payload.page } };
@@ -176,6 +177,7 @@ test('equal action names select their own namespace and retain distinct payloads
         expectTypeOf(action).toEqualTypeOf<
           ActionsInScope<ScopedAction, 'roles'>
         >();
+
         received.push(action);
 
         return { state: { count: action.payload.roleId.length } };
@@ -186,6 +188,7 @@ test('equal action names select their own namespace and retain distinct payloads
         expectTypeOf(action).toEqualTypeOf<
           ActionsInScope<ScopedAction, 'root'>
         >();
+
         received.push(action);
 
         return { state: { count: action.payload.reason.length } };
@@ -220,9 +223,11 @@ test('equal action names select their own namespace and retain distinct payloads
       return reducer(state, action).state.count;
     }),
   ).toEqual([7, 5, 7, 5]);
+
   actions.forEach((action, index) => {
     return expect(received[index]).toBe(action);
   });
+
   expect(received[2]).not.toHaveProperty('scope');
 
   expectTypeOf<{
@@ -230,6 +235,7 @@ test('equal action names select their own namespace and retain distinct payloads
     type: 'LoadAction';
     payload: { roleId: string };
   }>().not.toExtend<Parameters<typeof reducer>[1]>();
+
   expectTypeOf<{
     type: 'LoadAction';
     payload: { page: number };
@@ -283,6 +289,7 @@ test('the action namespace is independent of its state key', () => {
       },
     ],
   });
+
   expect(state.user.name).toBe('');
 });
 
@@ -371,6 +378,7 @@ test('requires complete non-optional handler coverage in every namespace', () =>
   const noActions: Reducer<State, never, Effect> = reducing({});
 
   expectTypeOf(noActions).toEqualTypeOf<Reducer<State, never, Effect>>();
+
   void [
     missingScope,
     missingAction,
@@ -462,5 +470,6 @@ test('requires a result contract or explicit generics for nonempty namespace map
       },
     ).state.count,
   ).toBe(7);
+
   void [untyped, withState, fromVariable, noActions];
 });

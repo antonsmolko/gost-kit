@@ -38,12 +38,14 @@ beforeAll(async () => {
   await Promise.all(
     files.map(async (file) => {
       await mkdir(dirname(join(root, file)), { recursive: true });
+
       await writeFile(
         join(root, file),
         'export type RootStore = object; export const useStore = () => ({}); export const rootState = () => ({});',
       );
     }),
   );
+
   await writeFile(
     join(root, 'tsconfig.json'),
     JSON.stringify({
@@ -211,6 +213,7 @@ const lint = async (file: string, source: string, instance = eslint) => {
   const filePath = join(root, file);
 
   await mkdir(dirname(filePath), { recursive: true });
+
   await writeFile(filePath, source);
 
   const [result] = await instance.lintFiles([filePath]);

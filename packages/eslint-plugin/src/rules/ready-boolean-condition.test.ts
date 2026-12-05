@@ -18,6 +18,7 @@ symlinkSync(
   join(root, 'node_modules'),
   'dir',
 );
+
 writeFileSync(
   join(root, 'tsconfig.json'),
   JSON.stringify({
@@ -32,15 +33,20 @@ writeFileSync(
     include: ['**/*.svelte', '**/*.ts', '**/*.js'],
   }),
 );
+
 afterAll(() => {
   rmSync(root, {
     recursive: true,
     force: true,
   });
 });
+
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
 
 let count = 0;
@@ -50,6 +56,7 @@ const fixture = (code: string) => {
   count += 1;
 
   compile(code, { filename });
+
   writeFileSync(filename, code);
 
   return {
@@ -270,6 +277,7 @@ test('ready reads require actual type services', async () => {
     lintInstance(false).lintText(entry.code, { filePath: entry.filename }),
   ).rejects.toThrow(/type information/u);
 });
+
 test.each([
   { strict: false },
   {
@@ -281,6 +289,7 @@ test.each([
 
   try {
     symlinkSync(join(root, 'node_modules'), join(loose, 'node_modules'), 'dir');
+
     writeFileSync(
       join(loose, 'tsconfig.json'),
       JSON.stringify({
@@ -298,6 +307,7 @@ test.each([
       '<script lang="ts">let { ready }: { ready: boolean | null } = $props();</script>{#if ready}<p>Ready</p>{/if}';
 
     writeFileSync(filename, code);
+
     await expect(
       lintInstance(true, loose).lintText(code, { filePath: filename }),
     ).rejects.toThrow(/strictNullChecks/u);
@@ -318,6 +328,7 @@ test('indexed reads respect noUncheckedIndexedAccess', async () => {
       join(checked, 'node_modules'),
       'dir',
     );
+
     writeFileSync(
       join(checked, 'tsconfig.json'),
       JSON.stringify({
@@ -336,6 +347,7 @@ test('indexed reads respect noUncheckedIndexedAccess', async () => {
       '<script lang="ts">const flags: boolean[] = [true];</script>{#if flags[0]}<p>Ready</p>{/if}';
 
     compile(code, { filename });
+
     writeFileSync(filename, code);
 
     const [result] = await lintInstance(true, checked).lintText(code, {
@@ -343,6 +355,7 @@ test('indexed reads respect noUncheckedIndexedAccess', async () => {
     });
 
     expect(result.fatalErrorCount).toBe(0);
+
     expect(
       result.messages.map(({ ruleId, messageId }) => {
         return {

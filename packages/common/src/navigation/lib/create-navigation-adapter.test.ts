@@ -46,11 +46,15 @@ test.each([false, true])(
       target: 'login',
       replace,
     });
+
     expect(
       router[replace ? 'replace' : 'push'],
     ).toHaveBeenCalledExactlyOnceWith('/login');
+
     expect(router[replace ? 'push' : 'replace']).not.toHaveBeenCalled();
+
     expect(location.assign).not.toHaveBeenCalled();
+
     expect(location.replace).not.toHaveBeenCalled();
   },
 );
@@ -62,6 +66,7 @@ test('omitted flags select internal push', async () => {
     type: 'NavigateEffect',
     target: 'staff',
   });
+
   expect(router.push).toHaveBeenCalledExactlyOnceWith('/staff');
 });
 
@@ -78,13 +83,17 @@ test.each([false, true])(
       mode: 'document',
       replace,
     });
+
     expect(
       location[replace ? 'replace' : 'assign'],
     ).toHaveBeenCalledExactlyOnceWith(
       'https://accounts.example.test/login?next=staff#form',
     );
+
     expect(location[replace ? 'assign' : 'replace']).not.toHaveBeenCalled();
+
     expect(router.push).not.toHaveBeenCalled();
+
     expect(router.replace).not.toHaveBeenCalled();
   },
 );
@@ -117,9 +126,13 @@ test.each([
         mode: 'document',
       }),
     ).rejects.toThrow(Error);
+
     expect(router.push).not.toHaveBeenCalled();
+
     expect(router.replace).not.toHaveBeenCalled();
+
     expect(location.assign).not.toHaveBeenCalled();
+
     expect(location.replace).not.toHaveBeenCalled();
   },
 );
@@ -135,6 +148,7 @@ test('external navigation is denied when the allowlist is omitted', async () => 
       replace: true,
     }),
   ).rejects.toThrow('not allowed');
+
   expect(location.replace).not.toHaveBeenCalled();
 });
 
@@ -150,7 +164,9 @@ test.each(['javascript:alert(1)', 'data:text/html,test', 'ftp://example.test'])(
         target,
       }),
     ).rejects.toThrow('HTTP(S)');
+
     expect(location.assign).not.toHaveBeenCalled();
+
     expect(location.replace).not.toHaveBeenCalled();
   },
 );
@@ -166,13 +182,17 @@ test.each([false, true])(
       mode: 'document',
       replace,
     });
+
     expect(
       location[replace ? 'replace' : 'assign'],
     ).toHaveBeenCalledExactlyOnceWith(
       'https://admin.example.test/api/auth/login',
     );
+
     expect(location[replace ? 'assign' : 'replace']).not.toHaveBeenCalled();
+
     expect(router.push).not.toHaveBeenCalled();
+
     expect(router.replace).not.toHaveBeenCalled();
   },
 );
@@ -193,7 +213,9 @@ test.each([
       mode: 'document',
     }),
   ).rejects.toThrow('not allowed');
+
   expect(location.assign).not.toHaveBeenCalled();
+
   expect(location.replace).not.toHaveBeenCalled();
 });
 
@@ -205,6 +227,7 @@ test('explicit router mode uses the route name', async () => {
     target: 'login',
     mode: 'router',
   });
+
   expect(router.push).toHaveBeenCalledExactlyOnceWith('/login');
 });
 
@@ -218,6 +241,7 @@ test('unknown runtime target is rejected instead of consulting the prototype', a
       target: '__proto__',
     }),
   ).rejects.toThrow('Unknown navigation target');
+
   expect(router.push).not.toHaveBeenCalled();
 });
 
@@ -241,7 +265,9 @@ test('configuration snapshots prevent later mutation from changing the approved 
   });
 
   urls.push('https://evil.test');
+
   routes.login.path = '//evil.test';
+
   await expect(
     adapter({
       type: 'NavigateEffect',
@@ -249,10 +275,12 @@ test('configuration snapshots prevent later mutation from changing the approved 
       mode: 'document',
     }),
   ).rejects.toThrow('not allowed');
+
   await adapter({
     type: 'NavigateEffect',
     target: 'login',
   });
+
   expect(router.push).toHaveBeenCalledExactlyOnceWith('/login');
 });
 
@@ -291,6 +319,7 @@ test('an absolute authentication URL retains its own origin in the adapter allow
     target: 'https://signin.asc.ru/api/auth/login',
     mode: 'document',
   });
+
   expect(location.assign).toHaveBeenCalledExactlyOnceWith(
     'https://signin.asc.ru/api/auth/login',
   );

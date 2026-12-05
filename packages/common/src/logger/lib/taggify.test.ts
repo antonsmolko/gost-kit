@@ -9,5 +9,6 @@ test('joins tags in order, keeps zero and ignores null and undefined', () => {
 
 test('returns an empty string when no tags remain', () => {
   expect(taggify()).toBe('');
+
   expect(taggify(null, undefined)).toBe('');
 });

@@ -75,6 +75,7 @@ describe('dispatch and failure handling', () => {
     );
 
     await effector(effect, dispatch);
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/LoadedAction',
       payload: action.payload,
@@ -92,12 +93,14 @@ describe('dispatch and failure handling', () => {
       },
       dispatch,
     });
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/FailedAction',
       payload: {
         errors: [fallback],
       },
     });
+
     expect(onError).toHaveBeenCalledWith([fallback], {
       kind: 'http',
       status: 503,
@@ -121,6 +124,7 @@ describe('dispatch and failure handling', () => {
       effect,
       dispatch,
     });
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/FailedAction',
       payload: {
@@ -144,7 +148,9 @@ describe('dispatch and failure handling', () => {
       },
       dispatch,
     });
+
     expect(dispatch).not.toHaveBeenCalled();
+
     await expect(
       setup(new Response(null, { status: 401 })).ApiEffect({
         effect: {
@@ -181,6 +187,7 @@ describe('dispatch and failure handling', () => {
         dispatch: async () => {},
       }),
     ).rejects.toBe(error);
+
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -199,6 +206,7 @@ describe('dispatch and failure handling', () => {
         dispatch: async () => {},
       }),
     ).rejects.toBe(error);
+
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
@@ -223,7 +231,9 @@ describe('dispatch and failure handling', () => {
         dispatch,
       }),
     ).rejects.toBe(error);
+
     expect(onError).not.toHaveBeenCalled();
+
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
@@ -245,6 +255,7 @@ describe('dispatch and failure handling', () => {
         dispatch: async () => {},
       }),
     ).rejects.toBe(error);
+
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -268,9 +279,13 @@ describe('dispatch and failure handling', () => {
       });
 
     await Promise.resolve();
+
     expect(finished).toBe(false);
+
     completed.resolve();
+
     await pending;
+
     expect(finished).toBe(true);
   });
 
@@ -365,7 +380,9 @@ describe('operation execution', () => {
       async (input, init) => {
         // createApiClient calls fetch with a Request; it must contain only HTTP options.
         expect(init).toBeUndefined();
+
         expect(input).toBeInstanceOf(Request);
+
         seen.push(new Request(input));
 
         return Response.json({
@@ -392,17 +409,21 @@ describe('operation execution', () => {
     >(handler);
 
     await effector(effect, dispatch);
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/LoadedAction',
       payload: {
         label: 'ADA',
       },
     });
+
     expect(invoke).toHaveBeenCalledExactlyOnceWith('post', '/users/{id}', {
       params: { path: { id: 1 } },
       body: { name: 'Ada' },
     });
+
     expect(seen[0].url).toBe('https://example.test/users/1');
+
     expect(await seen[0].json()).toEqual({ name: 'Ada' });
   });
 
@@ -472,8 +493,11 @@ describe('operation execution', () => {
       id: 'invalid',
       name: 42,
     });
+
     expect(observe).toHaveBeenCalledExactlyOnceWith(errors, failure);
+
     expect(observe.mock.calls[0][0]).toBe(errors);
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/FailedAction',
       payload: {
@@ -481,8 +505,11 @@ describe('operation execution', () => {
         failure,
       },
     });
+
     expect(map).not.toHaveBeenCalled();
+
     expect(success).not.toHaveBeenCalled();
+
     expect(onFailure).not.toHaveBeenCalled();
 
     await expect(
@@ -491,6 +518,7 @@ describe('operation execution', () => {
         dispatch,
       }),
     ).rejects.toEqual(failure);
+
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
@@ -524,6 +552,7 @@ describe('operation execution', () => {
         }),
         dispatch,
       });
+
       expect(dispatch).toHaveBeenCalledExactlyOnceWith({
         action: 'root/FailedAction',
         payload: {
@@ -534,7 +563,9 @@ describe('operation execution', () => {
           },
         },
       });
+
       expect(success).not.toHaveBeenCalled();
+
       expect(mapErrors).not.toHaveBeenCalled();
     },
   );
@@ -553,6 +584,7 @@ describe('operation execution', () => {
       }),
       dispatch,
     });
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/FailedAction',
       payload: {
@@ -563,6 +595,7 @@ describe('operation execution', () => {
         },
       },
     });
+
     await expect(
       handler.ApiEffect({
         effect: createApiEffect(operation, request),
@@ -572,6 +605,7 @@ describe('operation execution', () => {
       kind: 'contract',
       errors: [],
     });
+
     expect(mapper).toHaveBeenCalledTimes(2);
   });
 
@@ -619,8 +653,11 @@ describe('operation execution', () => {
         }),
         dispatch,
       });
+
       expect(validate).not.toHaveBeenCalled();
+
       expect(mapper).not.toHaveBeenCalled();
+
       expect(dispatch).toHaveBeenCalledExactlyOnceWith({
         action: 'root/FailedAction',
         payload: {
@@ -667,6 +704,7 @@ describe('operation execution', () => {
       }),
       dispatch,
     });
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/FailedAction',
       payload: {
@@ -684,6 +722,7 @@ describe('operation execution', () => {
     const events: string[] = [];
     const { operation, handler } = setup(async (dto) => {
       await Promise.resolve();
+
       events.push('mapped');
 
       return { label: dto.name };
@@ -703,10 +742,13 @@ describe('operation execution', () => {
       }),
       dispatch: async () => {
         await Promise.resolve();
+
         events.push('dispatched');
       },
     });
+
     events.push('done');
+
     expect(events).toEqual(['mapped', 'success', 'dispatched', 'done']);
   });
 
@@ -755,6 +797,7 @@ describe('operation execution', () => {
           },
         }),
       ).rejects.toBe(problem);
+
       expect(errors).not.toHaveBeenCalled();
     },
   );
@@ -804,6 +847,7 @@ describe('operation execution', () => {
       }),
       dispatch,
     });
+
     await handler.ApiEffect({
       effect: createApiEffect(empty, {
         defaultError: fallback,
@@ -811,6 +855,7 @@ describe('operation execution', () => {
       }),
       dispatch,
     });
+
     await handler.ApiEffect({
       effect: createApiEffect(head, {
         defaultError: fallback,
@@ -818,6 +863,7 @@ describe('operation execution', () => {
       }),
       dispatch,
     });
+
     expect(values).toEqual([null, undefined, undefined]);
   });
 
@@ -871,10 +917,12 @@ describe('operation execution', () => {
       effect: createApiEffect(operation, request),
       dispatch,
     });
+
     expect(mapper).toHaveBeenCalledExactlyOnceWith({
       id: 1,
       name: 'Ada',
     });
+
     expect(dispatch).not.toHaveBeenCalled();
   });
 
@@ -894,6 +942,7 @@ describe('operation execution', () => {
       }),
       dispatch,
     });
+
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({
       action: 'root/FailedAction',
       payload: {
@@ -926,7 +975,9 @@ describe('operation execution', () => {
         dispatch: async () => {},
       }),
     ).rejects.toBe(problem);
+
     expect(mapper).not.toHaveBeenCalled();
+
     expect(error).not.toHaveBeenCalled();
   });
 });
@@ -1018,8 +1069,11 @@ describe('effects from the application schema', () => {
     };
 
     await effector(loadEffect, dispatch);
+
     await effector(logoutEffect, dispatch);
+
     failLogout = true;
+
     await effector(logoutEffect, dispatch);
 
     expect(actions).toEqual([

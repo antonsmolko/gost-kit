@@ -19,6 +19,7 @@ test('effecting composes effect tables and forwards dispatch and async completio
   >({
     RecordEffect: async ({ effect, dispatch }) => {
       await dispatch('root/SetAction', { count: effect.value });
+
       await completion.promise;
     },
   });
@@ -46,11 +47,17 @@ test('effecting composes effect tables and forwards dispatch and async completio
   });
 
   await Promise.resolve();
+
   expect(actions).toEqual([['root/SetAction', { count: 7 }]]);
+
   expect(completed).toBe(false);
+
   completion.resolve();
+
   await pending;
+
   await effector({ type: 'OtherEffect' }, dispatch);
+
   expect(actions[1]).toEqual(['root/IdleAction']);
 });
 
@@ -107,18 +114,27 @@ test('requires coverage of every declared effect', () => {
   const noEffects: Effector<Action, never> = effecting();
 
   expectTypeOf(missing).toEqualTypeOf<Effector<Action, Effect>>();
+
   expectTypeOf(empty).toEqualTypeOf<Effector<Action, Effect>>();
+
   expectTypeOf(uncertain).toEqualTypeOf<Effector<Action, Effect>>();
+
   expectTypeOf(undefinedEffector).toEqualTypeOf<
     Effector<Action, Extract<Effect, { type: 'OtherEffect' }>>
   >();
+
   expectTypeOf(alternatives).toEqualTypeOf<Effector<Action, Effect>>();
+
   expectTypeOf(alternativeTables).toEqualTypeOf<Effector<Action, Effect>>();
+
   expectTypeOf(explicitAlternatives).toEqualTypeOf<Effector<Action, Effect>>();
+
   expectTypeOf(dynamicEffector).toEqualTypeOf<Effector<Action, Effect>>();
+
   expectTypeOf(duplicate).toEqualTypeOf<
     Effector<Action, Extract<Effect, { type: 'OtherEffect' }>>
   >();
+
   expectTypeOf(noEffects).toEqualTypeOf<Effector<Action, never>>();
 });
 
@@ -146,5 +162,6 @@ test('retains inline effect inference across complete tables', async () => {
       actions.push(args);
     },
   );
+
   expect(actions).toEqual([['root/SetAction', { count: 3 }]]);
 });

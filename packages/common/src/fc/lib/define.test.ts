@@ -69,6 +69,7 @@ test('define.reducer infers feature handlers and checks their returned state', (
       };
     },
   });
+
   define.reducer<FeatureState, Action>()({
     // @ts-expect-error Extra nested state keys must also be rejected.
     LoadAction: ({ state }) => {
@@ -83,6 +84,7 @@ test('define.reducer infers feature handlers and checks their returned state', (
       };
     },
   });
+
   define.reducer<FeatureState, Action>()({
     // @ts-expect-error Returning void in another branch must not bypass the state check.
     LoadAction: ({ state, action }) => {
@@ -96,6 +98,7 @@ test('define.reducer infers feature handlers and checks their returned state', (
         : undefined;
     },
   });
+
   define.reducer<FeatureState, Action>()({
     // @ts-expect-error An optional state property must not bypass the state check.
     LoadAction: ({
@@ -110,6 +113,7 @@ test('define.reducer infers feature handlers and checks their returned state', (
       };
     },
   });
+
   define.reducer<FeatureState, Action, never, RootState>()({
     LoadAction: ({ state }, rootState) => {
       // @ts-expect-error Feature state is deeply readonly on input.
@@ -119,6 +123,7 @@ test('define.reducer infers feature handlers and checks their returned state', (
       // @ts-expect-error Root state nested properties cannot be mutated.
       // eslint-disable-next-line no-param-reassign -- Intentional readonly contract violation.
       rootState.auth.user.id = 'other';
+
       // @ts-expect-error Root state arrays cannot be mutated.
       rootState.auth.roles.push('admin');
 
@@ -144,12 +149,15 @@ describe('define.state', () => {
     expectTypeOf(createState).parameters.toEqualTypeOf<
       [options?: { counter?: number }]
     >();
+
     expect(createState()).toEqual({
       counter: 0,
       name: '',
       items: [],
     });
+
     expect(createState({ counter: 7 }).counter).toBe(7);
+
     expect(createState().items).not.toBe(createState().items);
   });
 
@@ -164,14 +172,17 @@ describe('define.state', () => {
       counter: 0,
       name: 'initial',
     });
+
     expect(createState({ counter: 7 })).toEqual({
       counter: 7,
       name: 'initial',
     });
+
     expect(initialState).toEqual({
       counter: 0,
       name: 'initial',
     });
+
     expect(createState()).not.toBe(initialState);
   });
 
@@ -185,6 +196,7 @@ describe('define.state', () => {
     expectTypeOf(createState).parameters.toEqualTypeOf<
       [overrides?: Partial<State>]
     >();
+
     expectTypeOf(createState).returns.toEqualTypeOf<State>();
   });
 
@@ -202,6 +214,7 @@ describe('define.state', () => {
       counter: undefined,
       name: 'updated',
     });
+
     expect(overrides).toEqual({
       counter: undefined,
       name: 'updated',

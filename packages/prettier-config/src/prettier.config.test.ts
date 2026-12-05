@@ -26,9 +26,13 @@ test('formats JS/TS consistently and converges without framework plugins', async
   );
 
   expect(formatted).toContain("'Hello '");
+
   expect(formatted).toContain('(value: string) =>');
+
   expect(formatted).not.toContain('\r');
+
   expect(formatted.endsWith(';\n')).toBe(true);
+
   expect(
     await format(formatted, {
       ...config,
@@ -49,5 +53,6 @@ test('preserves deliberately multiline objects and permits local overrides', asy
   });
 
   expect(multiline).toContain("{\n  name: 'Ada',\n}");
+
   expect(overridden).toContain('"Ada"');
 });

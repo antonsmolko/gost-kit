@@ -45,7 +45,9 @@ test('scope preserves root identity when the handler returns the same feature st
   const commit = reducer(state, { type: 'ReportAction' });
 
   expect(commit.state).toBe(state);
+
   expect(commit.state.user).toBe(state.user);
+
   expect(commit.effects).toEqual([
     {
       type: 'ReportEffect',
@@ -90,30 +92,38 @@ test('scope updates only feature state and supplies the complete current root st
   const commit = reducer(state, { type: 'LoadAction' });
 
   expect(commit.state.user).toEqual({ name: 'Ada' });
+
   expect(commit.state.auth).toBe(state.auth);
+
   expect(commit.state.config).toBe(state.config);
+
   expect(state.user.name).toBe('');
+
   expect(commit.effects).toEqual([
     {
       type: 'ReportEffect',
       name: 'Ada',
     },
   ]);
+
   expect(reducer(state, { type: 'IdleAction' })).toEqual({
     state,
     effects: [],
   });
+
   expect(reducer(state, { type: 'IdleAction' }).state).toBe(state);
 
   const report = reducer(state, { type: 'ReportAction' });
 
   expect(report.state).toBe(state);
+
   expect(report.effects).toEqual([
     {
       type: 'ReportEffect',
       name: '',
     },
   ]);
+
   expect(
     reducer(
       {
@@ -126,6 +136,7 @@ test('scope updates only feature state and supplies the complete current root st
 
   // @ts-expect-error The feature must target an existing root property.
   scope('missing', handlers);
+
   // @ts-expect-error Auth state does not match the feature state shape.
   scope('auth', handlers);
 });

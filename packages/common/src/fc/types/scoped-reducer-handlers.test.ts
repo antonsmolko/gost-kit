@@ -51,6 +51,7 @@ test('equal action names in different scopes retain their own payload types', ()
       state,
     )?.state,
   ).toEqual({ count: 7 });
+
   expect(
     handlers.roles.LoadAction(
       {
@@ -64,6 +65,7 @@ test('equal action names in different scopes retain their own payload types', ()
       state,
     )?.state,
   ).toEqual({ count: 5 });
+
   expect(
     handlers.root.ShowAlertAction(
       {

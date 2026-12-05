@@ -13,8 +13,11 @@ test('uses the trigger name and logs a snapshot of the payload', async () => {
   };
 
   logInfoAsync(payload);
+
   payload.state.count = 2;
+
   await Promise.resolve();
+
   expect(output).toHaveBeenCalledExactlyOnceWith(
     '📟 %c%s',
     expect.any(String),
@@ -36,7 +39,9 @@ test('a serialization failure does not escape or write an incomplete log', async
       value: 1n,
     });
   }).not.toThrow();
+
   await Promise.resolve();
+
   expect(output).not.toHaveBeenCalled();
 });
 
@@ -44,8 +49,10 @@ test('a console failure does not escape logging', async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {
     throw new Error('Console failed');
   });
+
   expect(() => {
     return logInfoAsync({ trigger: { type: 'LoadAction' } });
   }).not.toThrow();
+
   await Promise.resolve();
 });

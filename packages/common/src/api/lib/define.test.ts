@@ -21,7 +21,9 @@ test('define.operation preserves the descriptor and infers mapper output', () =>
   const operation = define.operation<TestPaths>()(descriptor);
 
   expect(operation).toBe(descriptor);
+
   expectTypeOf<ApiOperationData<typeof operation>>().toEqualTypeOf<string>();
+
   expectTypeOf(operation.url).toEqualTypeOf<'/users/{id}'>();
 });
 
@@ -39,6 +41,7 @@ test('define.operation retains DTO and mapper output when a pipeline type makes 
   const operation = build(pipeline);
 
   expect(operation.response).toBe(pipeline);
+
   expectTypeOf<ApiOperationData<typeof operation>>().toEqualTypeOf<
     TestUser | string
   >();
@@ -76,10 +79,13 @@ const checkHeaderTypes = () => {
   const api = createApiClient(config, { baseUrl: 'https://example.test' });
 
   void api.request('post', '/logout', { body: {} });
+
   // @ts-expect-error body remains required
   void api.request('post', '/logout', {});
+
   // @ts-expect-error route remains checked
   void api.request('post', '/missing', { body: {} });
+
   void api.request('post', '/reports/{id}', {
     // @ts-expect-error an unrelated header remains required
     params: { path: { id: '1' } },
@@ -115,6 +121,7 @@ const checkHeaderTypes = () => {
       path: [],
     },
   });
+
   void api.request('post', '/reports/{id}', {
     params: {
       path: { id: '1' },
@@ -167,10 +174,15 @@ test('configured headers reach the transport without setting environment headers
   });
 
   await plain.request('get', '/status');
+
   expect(requests[0].headers.get('X-CSRF')).toBe('1');
+
   expect(requests[0].headers.has('Origin')).toBe(false);
+
   expect(await requests[0].json()).toEqual({});
+
   expect(requests[1].headers.has('X-CSRF')).toBe(false);
+
   expect(requests[1].headers.has('Origin')).toBe(false);
 });
 
@@ -210,6 +222,7 @@ test('configured operation composes with the application effector', async () => 
       actions.push(action);
     },
   });
+
   expect(actions).toEqual([{ action: 'root/SignedOut' }]);
 });
 
@@ -228,6 +241,7 @@ test('index-signature headers keep their required header container', () => {
   type Params = ApiPaths<typeof config>['/loose']['post']['parameters'];
 
   expect(config.headers).toEqual({ 'x-a': '1' });
+
   expectTypeOf<Params>().toExtend<{ header: Record<string, string> }>();
 });
 
@@ -236,6 +250,7 @@ const checkUnconfiguredClient = () => {
 
   // @ts-expect-error a generic ApiConfig has no operation schema
   createApiClient(config, { baseUrl: '/api' });
+
   // @ts-expect-error a configuration must carry a schema from define.config
   createApiClient({ headers: { 'x-a': '1' } }, { baseUrl: '/api' });
 };
@@ -274,8 +289,11 @@ test('configured clients preserve error mapping and failure reporting', async ()
       errors,
     },
   });
+
   expect(mapErrors).toHaveBeenCalledOnce();
+
   expect(mapErrors.mock.calls[0]?.[0]).toEqual({ reason: 'denied' });
+
   expect(onFailure).toHaveBeenCalledExactlyOnceWith({
     kind: 'http',
     status: 403,

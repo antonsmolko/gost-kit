@@ -16,6 +16,7 @@ let eslint: ESLint;
 
 before(async () => {
   root = await mkdtemp(join(tmpdir(), 'gost-project-lint-'));
+
   await writeFile(
     join(root, 'tsconfig.json'),
     JSON.stringify({
@@ -27,6 +28,7 @@ before(async () => {
       include: ['**/*.ts', '**/*.svelte'],
     }),
   );
+
   eslint = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -45,6 +47,7 @@ const lint = async (file: string, source: string) => {
   const filePath = join(root, file);
 
   await mkdir(dirname(filePath), { recursive: true });
+
   await writeFile(filePath, source);
 
   const [result] = await eslint.lintText(source, { filePath });
@@ -116,6 +119,7 @@ void test('Svelte runes and component expressions parse with the shared policy',
     ),
     [],
   );
+
   assert.deepEqual(
     await lint(
       'ValidView.svelte',

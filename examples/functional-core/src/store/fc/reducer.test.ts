@@ -13,5 +13,6 @@ test('global alert actions update application state outside user state', () => {
   });
 
   expect(shown.state.user).toBe(state.user);
+
   expect(shown.state.alert?.message).toBe('Offline');
 });

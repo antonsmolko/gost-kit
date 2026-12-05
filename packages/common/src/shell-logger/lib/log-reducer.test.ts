@@ -28,7 +28,9 @@ test('returns the original commit and logs the action, previous state, next stat
   });
 
   expect(logReducer(reducer, { isEnabled: true })(state, action)).toBe(commit);
+
   expect(reducer).toHaveBeenCalledExactlyOnceWith(state, action);
+
   expect(output).toHaveBeenCalledExactlyOnceWith(
     '📟 %c%s',
     expect.any(String),
@@ -57,7 +59,9 @@ test.each([undefined, { isEnabled: false }])(
     expect(
       logReducer(reducer, config)({ count: 0 }, { type: 'IncrementAction' }),
     ).toBe(commit);
+
     expect(reducer).toHaveBeenCalledOnce();
+
     expect(output).not.toHaveBeenCalled();
   },
 );
@@ -75,6 +79,7 @@ test('preserves a reducer exception and does not log a commit', () => {
       { type: 'IncrementAction' },
     );
   }).toThrow(error);
+
   expect(output).not.toHaveBeenCalled();
 });
 
@@ -116,6 +121,7 @@ test('logs the full scoped action while equal type names select different handle
     const commit = logged(state, action);
 
     expect(commit.state.count).toBe(index === 0 ? 7 : 5);
+
     expect(output).toHaveBeenNthCalledWith(
       index + 1,
       '📟 %c%s',

@@ -131,6 +131,7 @@ export const selectorFix = (
 
   while (occupied.has(name) || reserved.has(name)) {
     name = `${base}V${version}`;
+
     version += 1;
   }
 

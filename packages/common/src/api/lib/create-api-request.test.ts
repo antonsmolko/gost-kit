@@ -44,13 +44,16 @@ test('notifies the observer after mapping an HTTP failure', async () => {
       errors,
     },
   });
+
   expect(mapErrors).toHaveBeenCalledExactlyOnceWith({ retry: true }, response);
+
   expect(onFailure).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       kind: 'http',
       errors,
     }),
   );
+
   expect(events).toEqual(['fetch', 'mapErrors', 'onFailure']);
 });
 
@@ -72,6 +75,7 @@ test('classifies a rejected request using the forwarded abort signal', async () 
   });
 
   expect(fetch.mock.calls[0][0].signal.aborted).toBe(true);
+
   expect(result).toEqual({
     type: 'error',
     error: {
@@ -79,6 +83,7 @@ test('classifies a rejected request using the forwarded abort signal', async () 
       errors: [],
     },
   });
+
   expect(onFailure).toHaveBeenCalledExactlyOnceWith({
     kind: 'aborted',
     errors: [],

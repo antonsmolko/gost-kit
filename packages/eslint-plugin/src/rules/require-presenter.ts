@@ -204,6 +204,7 @@ export const requirePresenter = ESLintUtils.RuleCreator.withoutDocs({
           !(by ? derivedValue(argument, isReady) : isReady(argument))
         ) {
           reportedDerived.add(node);
+
           context.report({
             node,
             messageId: 'requirePresenter',

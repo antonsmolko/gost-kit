@@ -14,6 +14,7 @@ symlinkSync(
   join(root, 'node_modules'),
   'dir',
 );
+
 writeFileSync(
   join(root, 'tsconfig.json'),
   JSON.stringify({
@@ -27,20 +28,27 @@ writeFileSync(
     include: ['**/*.ts'],
   }),
 );
+
 writeFileSync(join(root, 'names.ts'), "export const user = 'Taken';\n");
+
 writeFileSync(
   join(root, 'reexport.ts'),
   "export type { Store as AppStore } from '@gost-kit/common';\n",
 );
+
 afterAll(() => {
   rmSync(root, {
     recursive: true,
     force: true,
   });
 });
+
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
 
 const prelude = `import type { Store } from '@gost-kit/common';

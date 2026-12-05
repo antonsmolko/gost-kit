@@ -18,7 +18,9 @@ test('demo user response preserves the 400ms delay', async () => {
     });
 
   await vi.advanceTimersByTimeAsync(399);
+
   expect(settled).toBe(false);
+
   await vi.advanceTimersByTimeAsync(1);
 
   expect(await pending).toEqual({

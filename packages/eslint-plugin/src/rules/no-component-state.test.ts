@@ -6,8 +6,11 @@ import { compile } from 'svelte/compiler';
 import { noComponentState } from './no-component-state';
 
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
 
 // Compile policy-negative cases too: a parser/compiler error is not this rule's diagnostic.
@@ -161,6 +164,7 @@ new RuleTester({
     };
   }),
 });
+
 new RuleTester({ languageOptions: { parser: ts.parser } }).run(
   'no-component-state lexical scope',
   noComponentState,

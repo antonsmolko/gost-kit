@@ -27,22 +27,27 @@ const workspace = fileURLToPath(new URL('../../../../', import.meta.url));
 cpSync(join(workspace, 'packages/common/dist'), join(commonPackage, 'dist'), {
   recursive: true,
 });
+
 cpSync(
   join(workspace, 'packages/common/package.json'),
   join(commonPackage, 'package.json'),
 );
+
 cpSync(join(workspace, 'packages/svelte/dist'), join(sveltePackage, 'dist'), {
   recursive: true,
 });
+
 cpSync(
   join(workspace, 'packages/svelte/package.json'),
   join(sveltePackage, 'package.json'),
 );
+
 symlinkSync(
   join(workspace, 'node_modules/svelte'),
   join(root, 'node_modules/svelte'),
   'dir',
 );
+
 writeFileSync(
   join(root, 'tsconfig.json'),
   JSON.stringify({
@@ -64,16 +69,22 @@ const present = (user: { name: string }) => user.name;
 const view = $derived.by(() => present(app.state.user));`;
 
 writeFileSync(filename, code);
+
 afterAll(() => {
   rmSync(root, {
     recursive: true,
     force: true,
   });
 });
+
 RuleTester.afterAll = afterAll;
+
 RuleTester.describe = describe;
+
 RuleTester.it = test;
+
 RuleTester.itOnly = test.only;
+
 test('common cannot resolve from the consumer itself', () => {
   expect(
     ts.resolveModuleName(
@@ -84,6 +95,7 @@ test('common cannot resolve from the consumer itself', () => {
     ).resolvedModule,
   ).toBeUndefined();
 });
+
 new RuleTester({
   languageOptions: {
     parser: parser.parser,

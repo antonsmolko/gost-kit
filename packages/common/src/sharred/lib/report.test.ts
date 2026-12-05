@@ -6,6 +6,7 @@ test('report calls the error handler synchronously and returns void', () => {
   const handler = vi.fn();
 
   expect(report(failure, handler)).toBeUndefined();
+
   expect(handler).toHaveBeenCalledExactlyOnceWith(failure);
 });
 
@@ -20,6 +21,7 @@ test('report logs a synchronous handler failure', () => {
         throw error;
       });
     }).not.toThrow();
+
     expect(log).toHaveBeenCalledExactlyOnceWith('Error handler failed', {
       failure,
       error,
