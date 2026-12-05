@@ -7,8 +7,6 @@ import type { ApiClient } from './types/effect';
 import { fakeApi } from '../fake-api';
 import { logReducer, logEffector, logger, formatLog } from '@gost-kit/common';
 
-const log = logger();
-
 const loggedReducer = logReducer(reducer, { isEnabled: true });
 
 export const createRootStore = (api: ApiClient) => {
@@ -17,7 +15,7 @@ export const createRootStore = (api: ApiClient) => {
     reducer: loggedReducer,
     effector: logEffector(createEffector(api), { isEnabled: true }),
     onError: (failure) => {
-      log.error(
+      logger.error(
         formatLog({
           module: 'functional-core/store',
           stage: failure.kind,

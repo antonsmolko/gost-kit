@@ -696,8 +696,8 @@ the app effector only delegates execution.
 
 ### Error logging
 
-`logger().error(message, context)` writes to `console.error`. String messages use
-a red default style (overridden by `logger({ style })`) and preserve console
+`logger.error(message, context)` writes to `console.error`. String messages use
+a built-in red style and preserve console
 placeholders as literal message text. Passing an `Error` writes the original
 object directly, retaining its stack and cause. Optional context is passed
 without copying and is omitted when not supplied.
@@ -709,14 +709,13 @@ without copying and is omitted when not supplied.
 ```ts
 import { formatLog, logger } from '@gost-kit/common';
 
-const log = logger();
 const message = formatLog({
   module: 'auth',
   stage: 'login',
   message: 'Session restored',
 });
 // [auth] [login] Session restored
-log.info(message);
+logger.info(message);
 ```
 
 `module` and `message` are required. Supply a nonempty module name; the formatter
