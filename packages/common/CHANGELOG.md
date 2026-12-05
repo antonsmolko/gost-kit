@@ -1,5 +1,11 @@
 # @gost-kit/common
 
+## 0.8.0
+
+### Minor Changes
+
+- 40832f1: Replace the logger factory with a shared logger object and remove custom style configuration. Use `logger.info(...)` and `logger.error(...)` instead of `logger().info(...)` and `logger().error(...)`. Styles are internal to each method; Error objects and optional context retain their existing behavior.
+
 ## 0.7.0
 
 ### Minor Changes
