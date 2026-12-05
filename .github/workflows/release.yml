@@ -84,6 +84,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Build workspace packages
+        run: npm run build
+
       - name: Publish packages and push version tags
         uses: changesets/action/publish@v2.1.2
         with:
