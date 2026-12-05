@@ -1,6 +1,6 @@
 {
   "name": "@gost-kit/common",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "TypeScript types, runtime guards, reducers, effects and a typed API client.",
   "type": "module",
   "license": "MIT",
