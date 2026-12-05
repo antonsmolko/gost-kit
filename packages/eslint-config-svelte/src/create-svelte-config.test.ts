@@ -1008,51 +1008,85 @@ test('re-exports the shared store boundary policy without a Svelte wrapper', () 
   expect(createStoreBoundaryPolicies).toBe(sharedStorePolicies);
 });
 
-test('pads function bodies in typed Svelte scripts without changing markup', async () => {
-  const source =
-    '<script lang="ts">\nconst label = "Run";\nconst run = () => {\n  const one: number = 1;\n  const two: number = 2;\n  console.info(one);\n  console.info(two);\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n';
-  const expected =
-    '<script lang="ts">\nconst label = "Run";\nconst run = () => {\n  const one: number = 1;\n  const two: number = 2;\n\n  console.info(one);\n\n  console.info(two);\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n';
-  const rule = '@stylistic/padding-line-between-statements';
-  const result = await lint(source, 'Padding.svelte');
+const paddingBody =
+  '  const one = 1;\n  const two = 2;\n  console.info(one);\n  console.info(two);';
+const paddedBody =
+  '  const one = 1;\n  const two = 2;\n\n  console.info(one);\n\n  console.info(two);';
 
-  expect(result.messages).toContainEqual(
-    expect.objectContaining({
-      ruleId: rule,
-      severity: 2,
-    }),
-  );
+test.each([
+  [
+    'Padding.svelte',
+    `<script lang="ts">\nconsole.info("root one");\nconsole.info("root two");\nconst label = "Run";\nconst run = () => {\n${paddingBody}\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n`,
+    `<script lang="ts">\nconsole.info("root one");\nconsole.info("root two");\nconst label = "Run";\nconst run = () => {\n${paddedBody}\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n`,
+  ],
+  [
+    'PaddingModule.svelte',
+    `<script lang="ts" module>\nexport function read() {\n${paddingBody}\n}\nconsole.info("module one");\nconsole.info("module two");\n</script>\n<script lang="ts">\nconst run = () => {\n${paddingBody}\n};\n</script>\n<button type="button" onclick={run}>Run</button>\n`,
+    `<script lang="ts" module>\nexport function read() {\n${paddedBody}\n}\nconsole.info("module one");\nconsole.info("module two");\n</script>\n<script lang="ts">\nconst run = () => {\n${paddedBody}\n};\n</script>\n<button type="button" onclick={run}>Run</button>\n`,
+  ],
+  [
+    'PaddingJs.svelte',
+    `<script>\nconst run = () => {\n${paddingBody}\n};\n</script>\n<button type="button" onclick={run}>Run</button>\n`,
+    `<script>\nconst run = () => {\n${paddedBody}\n};\n</script>\n<button type="button" onclick={run}>Run</button>\n`,
+  ],
+  [
+    'Padding.svelte.ts',
+    `export const run = () => {\n${paddingBody}\n};\n`,
+    `export const run = () => {\n${paddedBody}\n};\n`,
+  ],
+  [
+    'Padding.svelte.js',
+    `export const run = () => {\n${paddingBody}\n};\n`,
+    `export const run = () => {\n${paddedBody}\n};\n`,
+  ],
+])(
+  'pads script function bodies in %s and preserves the documented root-script gap',
+  async (filename, source, expected) => {
+    const rule = '@stylistic/padding-line-between-statements';
+    const result = await lint(source, filename);
 
-  const fixer = new ESLint({
-    cwd: root,
-    overrideConfigFile: true,
-    overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
-    fix: ({ ruleId }) => {
-      return ruleId === rule;
-    },
-  });
-  const first = await lint(source, 'Padding.svelte', fixer);
+    expect(result.messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: rule,
+        severity: 2,
+      }),
+    );
 
-  expect(first.output).toBe(expected);
+    const fixer = new ESLint({
+      cwd: root,
+      overrideConfigFile: true,
+      overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
+      fix: ({ ruleId }) => {
+        return ruleId === rule;
+      },
+    });
+    const first = await lint(source, filename, fixer);
 
-  compile(expected, { filename: 'Padding.svelte' });
+    expect(first.output).toBe(expected);
 
-  expect(
-    (await lint(expected, 'Padding.svelte', fixer)).output,
-  ).toBeUndefined();
+    if (filename.endsWith('.svelte')) {
+      compile(expected, { filename });
+    }
 
-  const formatted = await format(expected, {
-    ...prettierConfig,
-    parser: 'svelte',
-    plugins: ['prettier-plugin-svelte'],
-  });
-  const stable = await lint(formatted, 'Padding.svelte', fixer);
+    expect((await lint(expected, filename, fixer)).output).toBeUndefined();
 
-  expect(stable.output).toBeUndefined();
+    const formatted = await format(expected, {
+      ...prettierConfig,
+      parser: filename.endsWith('.svelte')
+        ? 'svelte'
+        : filename.endsWith('.ts')
+          ? 'typescript'
+          : 'babel',
+      plugins: ['prettier-plugin-svelte'],
+    });
+    const stable = await lint(formatted, filename, fixer);
 
-  expect(
-    stable.messages.filter(({ ruleId }) => {
-      return ruleId === rule;
-    }),
-  ).toEqual([]);
-});
+    expect(stable.output).toBeUndefined();
+
+    expect(
+      stable.messages.filter(({ ruleId }) => {
+        return ruleId === rule;
+      }),
+    ).toEqual([]);
+  },
+);

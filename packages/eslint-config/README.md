@@ -237,7 +237,8 @@ needs no local rule block or Stylistic plugin registration.
 Adjacent variable declarations may stay together. Blank lines separate them
 from executable statements, surround function declarations, and separate
 adjacent expression statements, including calls and `await`. Existing spacing
-before `if`/`return` and grouping of adjacent exports are preserved.
+before `if`/`return` and grouping of adjacent exports are preserved. This includes adjacent exported
+function declarations; ordinary function declarations are separated.
 
 ```ts
 const api = apiMock();
@@ -247,8 +248,6 @@ api.me.mockReturnValue(pending.promise);
 
 const session = createSession(api);
 const boot = session.start();
-
-await session.start();
 
 await boot;
 ```

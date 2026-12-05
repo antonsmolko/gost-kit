@@ -766,3 +766,11 @@ describe.each(['js', 'ts'])(
     );
   },
 );
+
+test('exported function declarations retain export grouping', async () => {
+  const source =
+    'export function first() { return 1; }\nexport function second() { return 2; }\n';
+  const result = await lint(source, 'exported-functions.ts');
+
+  expect(result.messages).toEqual([]);
+});
