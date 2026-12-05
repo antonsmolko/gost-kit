@@ -1034,6 +1034,7 @@ test('pads function bodies in typed Svelte scripts without changing markup', asy
   const first = await lint(source, 'Padding.svelte', fixer);
 
   expect(first.output).toBe(expected);
+
   compile(expected, { filename: 'Padding.svelte' });
 
   expect(
