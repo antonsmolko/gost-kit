@@ -120,7 +120,16 @@ eslint-import-resolver-node fallback, install that optional peer yourself.
 ## Store import boundaries (opt-in)
 
 `createStoreBoundaryPolicies` supplies GOST store policies for
-`eslint-plugin-boundaries` 7. It does not enable architecture rules by default
+`eslint-plugin-boundaries` **7.0.0**, declared as a peer dependency. Install that
+exact version in the application and register the plugin there; the GOST config
+does not register it. The peer contract and policy tests cover 7.0.0; upgrade
+them together when adopting another version.
+
+```sh
+npm install --save-dev --save-exact eslint-plugin-boundaries@7.0.0
+```
+
+The helper does not enable architecture rules by default
 or replace the application's layer matrix. Configure the plugin, resolver and
 `boundaries/elements` as usual, then map application roles and entrypoints:
 
@@ -163,11 +172,26 @@ Append the returned fragments **after** your project policies, in the same rule:
 }],
 ```
 
-Boundaries uses last-match precedence. The helper first denies incoming store
+Boundaries 7.0.0 uses last-match precedence. The helper first denies incoming store
 imports and then grants the narrow role-based accesses below. Later broad
 allowances could undo that restriction. ESLint replaces rule options across
 flat-config entries; a second `boundaries/dependencies` config would replace
 the matrix rather than merge policy arrays.
+
+Before adopting the helper:
+
+1. Inventory all existing policies that allow imports into the store, including
+   bootstrap, middleware types, reducer types and test factories.
+2. Represent each required allowance in the role mapping. For example, an
+   existing application-root-to-bootstrap allowance needs both the root's
+   `compositionRoots` selector and the target's `bootstrap` selector.
+3. Append the helper policies and lint the consumers and composition roots
+   before removing their old allowances or temporary disables.
+
+The initial store deny overrides **every earlier incoming store allowance**,
+not just broad ones. A legitimate allowance omitted from the role mapping will
+stop working. Non-store policies remain in force. Do not recover a missing role
+by appending an unrestricted store allow after the helper.
 
 | Role                 | Store access                                                                       |
 | -------------------- | ---------------------------------------------------------------------------------- |

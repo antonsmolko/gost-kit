@@ -1,7 +1,10 @@
 import type { DependenciesPolicy } from 'eslint-plugin-boundaries';
 import type { StoreBoundaryOptions } from './types/store-boundary-options';
 
-/** Append to the existing dependencies policies: boundaries uses last-match wins. */
+/**
+ * Append after existing policies; eslint-plugin-boundaries 7.0.0 uses last-match wins.
+ * Existing store allowances must be represented by the supplied role selectors.
+ */
 export const createStoreBoundaryPolicies = ({
   store,
   publicApi,

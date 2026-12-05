@@ -74,3 +74,8 @@ from `@gost-kit/eslint-config`. It is not enabled by `createSvelteConfig`.
 Business Svelte consumers use the public context API; assembly modules receive
 explicit bootstrap/provider/factory access by role. See the README for the
 shared policy's middleware and reducer-test permissions and integration.
+
+Requires the application to install/register the peer
+`eslint-plugin-boundaries@7.0.0`. Map all existing incoming store allowances to
+roles before adoption: the initial store deny supersedes earlier permissions,
+including application bootstrap allowances absent from `compositionRoots`.

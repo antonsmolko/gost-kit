@@ -960,7 +960,16 @@ Pass `common: true` to `createConfig` in projects that depend on
 ## Optional store dependency policies
 
 `createStoreBoundaryPolicies` returns role-based fragments for
-`boundaries/dependencies` (eslint-plugin-boundaries 7). It is not enabled by
+`boundaries/dependencies` (eslint-plugin-boundaries 7.0.0, required peer).
+The application installs and registers that version; GOST does not register
+the plugin. It is not enabled by
 `createConfig`. See the README for selectors, policy ordering, allowed type-only
 middleware imports and root state factories in reducer tests. It does not change
 non-store layer dependencies or permit production-to-test imports.
+
+Adoption replaces earlier incoming store permissions: the helper's initial deny
+blocks every earlier store allowance unless its role mapping permits it again.
+Inventory the existing store policies first and map all required consumers and
+assembly entrypoints, including application-root-to-bootstrap access. Append
+the helper policies to the existing matrix and verify consumers/assembly before
+removing old permissions or temporary disables. See the README adoption steps.

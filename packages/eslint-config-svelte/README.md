@@ -148,3 +148,9 @@ than exceptions for individual application files.
 See the [store boundary configuration and role matrix](https://github.com/antonsmolko/gost-kit/tree/main/packages/eslint-config#store-import-boundaries-opt-in).
 Append the returned policies to the existing `boundaries/dependencies` policies
 array; setting that rule again would replace the application's matrix.
+
+The application must install and register `eslint-plugin-boundaries@7.0.0`,
+the exact peer version covered by the policy tests. GOST does not register the
+plugin. Before appending the helper, inventory every existing incoming store
+allowance and represent it in the role mapping, including application bootstrap
+access: the helper's initial deny overrides all earlier store permissions.
