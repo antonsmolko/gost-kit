@@ -40,12 +40,14 @@
     "@types/node": "26.6.5",
     "eslint": "10.14.0",
     "eslint-import-resolver-typescript": "4.4.5",
+    "eslint-plugin-boundaries": "7.0.0",
     "globals": "17.4.0",
     "prettier": "3.9.10",
+    "svelte": "5.57.2",
+    "svelte-eslint-parser": "1.10.1",
     "tsc-alias": "1.9.9",
     "typescript": "5.9.3",
-    "vitest": "5.0.5",
-    "eslint-plugin-boundaries": "7.0.0"
+    "vitest": "5.0.5"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
@@ -57,7 +59,7 @@
   },
   "peerDependencies": {
     "eslint": "^10.14.0",
-    "typescript": "^5.9.3",
-    "eslint-plugin-boundaries": "7.0.0"
+    "eslint-plugin-boundaries": "7.0.0",
+    "typescript": "^5.9.3"
   }
 }

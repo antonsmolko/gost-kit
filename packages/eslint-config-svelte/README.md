@@ -154,3 +154,8 @@ the exact peer version covered by the policy tests. GOST does not register the
 plugin. Before appending the helper, inventory every existing incoming store
 allowance and represent it in the role mapping, including application bootstrap
 access: the helper's initial deny overrides all earlier store permissions.
+
+Only `store` is required in the options; omit unused roles and entrypoints.
+No allowance is issued without both source and target. Role allowances override
+earlier deliberate store denies too; place stricter application disallows
+after the helper when they must prevail.

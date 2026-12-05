@@ -17,50 +17,66 @@ export const createStoreBoundaryPolicies = ({
   reducerTests,
   compositionRoots,
 }: StoreBoundaryOptions): DependenciesPolicy[] => {
-  return [
+  const policies: DependenciesPolicy[] = [
     { disallow: { to: store } },
     {
       from: store,
       allow: { to: store },
     },
-    {
+  ];
+
+  if (components && publicApi) {
+    policies.push({
       from: components,
       allow: { to: publicApi },
-    },
-    {
+    });
+  }
+
+  if (middleware && publicApi) {
+    policies.push({
       from: middleware,
       dependency: { kind: 'type' },
       allow: { to: publicApi },
-    },
-    {
+    });
+  }
+
+  if (reducers && fcTypes) {
+    policies.push({
       from: reducers,
       dependency: { kind: 'type' },
       allow: { to: fcTypes },
-    },
-    {
+    });
+  }
+
+  if (reducerTests && fcTypes) {
+    policies.push({
       from: reducerTests,
       dependency: { kind: 'type' },
       allow: { to: fcTypes },
-    },
-    {
+    });
+  }
+
+  if (reducerTests && stateFactory) {
+    policies.push({
       from: reducerTests,
       allow: { to: stateFactory },
-    },
-    {
-      from: compositionRoots,
-      allow: { to: publicApi },
-    },
-    {
-      from: compositionRoots,
-      allow: { to: fcTypes },
-    },
-    {
-      from: compositionRoots,
-      allow: { to: stateFactory },
-    },
-    {
-      from: compositionRoots,
-      allow: { to: bootstrap },
-    },
-  ];
+    });
+  }
+
+  if (compositionRoots) {
+    const targets = [publicApi, fcTypes, stateFactory, bootstrap].flatMap(
+      (target) => {
+        return target ? [{ to: target }] : [];
+      },
+    );
+
+    if (targets.length) {
+      policies.push({
+        from: compositionRoots,
+        allow: targets,
+      });
+    }
+  }
+
+  return policies;
 };

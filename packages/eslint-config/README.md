@@ -156,6 +156,11 @@ const storePolicies = createStoreBoundaryPolicies({
 });
 ```
 
+Only `store` is required. Omit roles and target entrypoints the application
+does not use; an allowance is emitted only when both its source role and target
+are present. Composition roots receive only the supplied target entrypoints.
+No never-match placeholder selectors are needed.
+
 These selectors are examples: `store` must match your entire classified store,
 including its private modules. Supply your own existing element types, directory
 roles and public entrypoints. Composition roots are assembly modules rather
@@ -190,7 +195,10 @@ Before adopting the helper:
 
 The initial store deny overrides **every earlier incoming store allowance**,
 not just broad ones. A legitimate allowance omitted from the role mapping will
-stop working. Non-store policies remain in force. Do not recover a missing role
+stop working. Conversely, a helper allowance supersedes an earlier deliberate
+store prohibition for that same role. Inventory intentional freezes and denies
+as well as allowances. If a stricter application restriction must prevail,
+append that narrow `disallow` after the helper. Non-store policies remain in force. Do not recover a missing role
 by appending an unrestricted store allow after the helper.
 
 | Role                 | Store access                                                                       |

@@ -27,7 +27,9 @@ entrypoints. Catalog roles and selectors may use directory/file patterns;
 no ASC-specific paths, route names or filenames belong in the library.
 The options use the plugin's public entity selectors: store, publicApi,
 stateFactory, fcTypes, bootstrap, components, middleware, reducers, reducerTests
-and compositionRoots. The role matrix below is the contract.
+and compositionRoots. Only store is required. Omitted roles or entrypoints
+produce no external allowance; never-match placeholder selectors are unnecessary.
+The role matrix below is the contract.
 
 Alternatives: file-specific project exemptions reproduce the current problem;
 a new custom import rule duplicates the dependency resolver and policy engine.
@@ -35,14 +37,14 @@ A complete FSD preset would impose unrelated application structure.
 
 ## Policy contract
 
-| Importer role                | Permitted store dependencies                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------ |
-| Business Svelte component    | Public context entrypoint exposing useStore                                    |
-| Middleware TypeScript module | Type-only imports through the public store API, including RootStore            |
-| FC reducer                   | Existing public root FC type contracts; no runtime store dependency            |
-| FC reducer test              | Root state factory entrypoint and public FC types                              |
-| Application composition root | Bootstrap/provider/factory entrypoints needed to create and wire the one store |
-| Store implementation         | Its own internal composition modules                                           |
+| Importer role                | Permitted store dependencies                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| Business Svelte component    | Public context entrypoint exposing useStore                                   |
+| Middleware TypeScript module | Type-only imports through the public store API, including RootStore           |
+| FC reducer                   | Existing public root FC type contracts; no runtime store dependency           |
+| FC reducer test              | Root state factory entrypoint and public FC types                             |
+| Application composition root | Public API, FC entrypoints, root state factory and bootstrap/provider/factory |
+| Store implementation         | Its own internal composition modules                                          |
 
 The application composition root is a role, not a hardcoded App.svelte filename.
 It may be TypeScript or Svelte. Component-consumer restrictions must not
@@ -52,8 +54,9 @@ Middleware does not import useStore, bootstrap or a store factory as values.
 It receives the same store instance in its context argument. Type-only access
 does not authorize runtime store access.
 
-The root-state factory allowance applies to reducer tests, not production
-feature modules or arbitrary tests. It does not expose provider/bootstrap.
+The root-state factory allowance applies to reducer tests and application
+composition roots, not production feature modules or arbitrary tests. The test
+allowance does not expose provider/bootstrap.
 
 Existing bans on private store imports, shared/UI-Kit access to the application
 store, and application imports from e2e remain. Policy selectors must not
@@ -69,7 +72,10 @@ ESLint replaces a rule's options when another config sets that rule. Therefore
 this API returns fragments to combine in a single policies array, not a later
 config that silently overwrites boundaries/dependencies. Settings and unrelated
 layer policies remain under application control. Verify matching/precedence
-with the actual consumer matrix, including same-element behavior.
+with the actual consumer matrix, including same-element behavior. Appended
+role allowances also supersede earlier intentional store denies for those roles.
+Review both existing permissions and prohibitions; a stricter application policy
+may be appended after the helper as a narrow disallow.
 
 ## Separate ASC Admin correction
 
@@ -97,8 +103,8 @@ publication; source composition correction is tracked separately.
 
 ## Verified integration and syntax boundary
 
-The full npm run check passes, including 31 TypeScript and 7 Svelte policy
-tests. Real ASC Admin linting with temporary in-memory policy composition
+The full npm run check passes, including the shared TypeScript/Svelte policy
+fixture and the Svelte-package re-export test. Real ASC Admin linting with temporary in-memory policy composition
 passes the two middleware modules, reducer.test.ts and stand bootstrap with
 inline disables off. Production RootEffect importing e2e RouteName still fails.
 No ASC Admin source or config files were changed.

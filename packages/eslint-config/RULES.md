@@ -973,3 +973,8 @@ Inventory the existing store policies first and map all required consumers and
 assembly entrypoints, including application-root-to-bootstrap access. Append
 the helper policies to the existing matrix and verify consumers/assembly before
 removing old permissions or temporary disables. See the README adoption steps.
+
+Role allowances also override earlier deliberate denies for matching store
+imports. Review both directions of precedence; place any stricter application
+restriction after the helper as a narrow disallow. Only store is required in
+the options: omitted roles or entrypoints emit no corresponding allowance.
