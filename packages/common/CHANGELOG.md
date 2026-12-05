@@ -1,5 +1,20 @@
 # @gost-kit/common
 
+## 0.7.0
+
+### Minor Changes
+
+- 98d6561: Add formatLog to build log messages from module, optional stage and message independently of log level or output. Export its FormatLogParams contract.
+
+  Use the formatter for navigation failure messages and the functional-core example's store error logger, including module and stage context.
+
+  Add throwError to throw a formatted Error with optional original cause.
+
+- 98d6561: Implement logger.error through console.error. Preserve Error objects and optional context, and support styled string messages without interpreting their placeholders.
+- 98d6561: Add typed `NavigateEffect` descriptions with default router navigation and explicit document navigation. The injected router/location adapter resolves names from route entries with a path field. Document paths and URLs require an exact normalized match in allowedDocumentUrls; the default empty list denies all document transitions. Support push/replace and asynchronous navigation through the existing effect-error flow.
+
+  Export AppEffect and createAppEffector to combine API, navigation and forwarded-action handlers. Move DispatchActionEffect from the example into common, and migrate the example to the shared app effector.
+
 ## 0.6.0
 
 ### Minor Changes
