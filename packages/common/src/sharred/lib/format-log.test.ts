@@ -42,3 +42,13 @@ test.each(['Failed %s %c %o', 'Progress 100%', 'Line one\nLine two', ''])(
     ).toBe(`[app/store] [effect] ${message}`);
   },
 );
+
+test('preserves the required module label even when the caller supplies an empty name', () => {
+  expect(
+    formatLog({
+      module: '',
+      stage: '',
+      message: 'Ready',
+    }),
+  ).toBe('[] Ready');
+});

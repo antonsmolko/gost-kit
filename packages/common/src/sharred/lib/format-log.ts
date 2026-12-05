@@ -1,4 +1,4 @@
-import type { FormatLogParams } from '../types/format-log-params';
+import type { FormatLogParams } from '../../types/format-log-params';
 
 export const formatLog = ({
   module,

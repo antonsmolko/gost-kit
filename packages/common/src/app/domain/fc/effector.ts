@@ -31,6 +31,12 @@ export const createAppEffector = <
     },
   };
 
+  // Empty Paths isolates the non-API keyset; the generic API table is checked above.
+  handlers satisfies Record<
+    AppEffect<object, TAction, TTarget>['type'],
+    unknown
+  >;
+
   // Each table is checked above. TypeScript cannot equate the intersection of
   // generic handler tables with the table mapped over their combined effect union.
   return define.effector<TAction, AppEffect<TPaths, TAction, TTarget>>(

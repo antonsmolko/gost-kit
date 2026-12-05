@@ -650,9 +650,12 @@ location object explicitly; it never reads `window` or imports the router.
 Pass the existing application route registry directly. Each entry must have a
 `path`; additional fields such as `component` and `middleware` belong to the
 application router. The adapter copies route names and paths at creation.
-Unknown route names are rejected.
+Unknown route names are rejected when executing a router-mode effect.
 
-`allowedDocumentUrls` contains paths and absolute HTTP(S) URLs. Both the list
+`allowedDocumentUrls` is application-owned configuration: supply valid paths or
+absolute HTTP(S) URLs. The adapter resolves these entries without additional
+validation; malformed entries may throw during creation. HTTP(S) validation and
+allowlist enforcement run for each document-mode effect. Both the list
 and each document target are resolved against the application's `location.origin`
 and compared as complete, normalized URLs, including query and fragment.
 Consequently, allowing `/api/auth/login` does not allow that path on another
@@ -716,7 +719,8 @@ const message = formatLog({
 log.info(message);
 ```
 
-`module` and `message` are required. An omitted or empty `stage` produces
+`module` and `message` are required. Supply a nonempty module name; the formatter
+preserves it as given, including an explicit empty `[]` label for an empty name. An omitted or empty `stage` produces
 `[module] message`. Message text is preserved, including console placeholders
 and line breaks. Pass diagnostic data separately to the logger. Formatting
 performs no output or sensitive-data masking.

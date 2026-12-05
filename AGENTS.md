@@ -22,8 +22,9 @@ Inside `packages/common`, use relative imports and avoid circular dependencies; 
 `@gost-kit/common`. Keep each public type in its own file and re-export it from the
 package's public entry point. Generated and third-party code need not be migrated.
 
-Keep framework-independent functional core types, handler composition and dispatch
-execution in `packages/common/src/fc`. Put Svelte reactivity bindings
+Keep shared functional core types, handler composition and dispatch execution in
+`packages/common/src/fc`. Domain-specific effects and effectors belong in their
+domain modules, such as `api/domain/fc`, `navigation/domain/fc` and `app/domain/fc`. Put Svelte reactivity bindings
 in `packages/svelte/src/shell/domain` and consume them through `@gost-kit/svelte`. The common package
 must not depend on Svelte. Examples consume both packages through their public APIs.
 

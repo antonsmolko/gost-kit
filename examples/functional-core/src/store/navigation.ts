@@ -1,10 +1,13 @@
 import {
   createNavigationAdapter,
   type NavigationAdapter,
+  type Ulx,
 } from '@gost-kit/common';
 
+let adapter: Ulx<NavigationAdapter<'home'>>;
+
 export const navigation: NavigationAdapter<'home'> = async (effect) => {
-  const adapter = createNavigationAdapter({
+  adapter ??= createNavigationAdapter({
     routes: { home: { path: '/' } },
     router: {
       push: (path) => {

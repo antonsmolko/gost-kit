@@ -1,3 +1,3 @@
-import type { FormatLogParams } from '../logger/types/format-log-params';
+import type { FormatLogParams } from './format-log-params';
 
 export type ThrowErrorParams = FormatLogParams & ErrorOptions;
