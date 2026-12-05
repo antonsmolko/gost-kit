@@ -79,3 +79,13 @@ Requires the application to install/register the peer
 `eslint-plugin-boundaries@7.0.0`. Map all existing incoming store allowances to
 roles before adoption: the initial store deny supersedes earlier permissions,
 including application bootstrap allowances absent from `compositionRoots`.
+
+## Shared statement spacing (#79)
+
+The package inherits `@stylistic/padding-line-between-statements` from the shared
+TypeScript policy. Adjacent variables may stay grouped; expression statements
+and function declarations are separated. Error severity and autofix require
+no local plugin registration. Stylistic 5.10.0 checks function bodies in Svelte
+scripts but skips the script root (tracked separately in #82). Markup is not
+formatted by this rule. Generated paths remain application-owned exclusions;
+see the README example.

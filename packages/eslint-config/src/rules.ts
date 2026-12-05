@@ -43,18 +43,23 @@ export const sharedRules = {
     },
     {
       blankLine: 'always',
-      prev: ['const', 'let', 'var', 'export'],
+      prev: ['const', 'let', 'var', 'function', 'export'],
       next: '*',
     },
     {
       blankLine: 'always',
       prev: '*',
-      next: ['const', 'let', 'var', 'export'],
+      next: ['const', 'let', 'var', 'function', 'export'],
     },
     {
       blankLine: 'any',
       prev: ['const', 'let', 'var', 'export'],
       next: ['const', 'let', 'var', 'export'],
+    },
+    {
+      blankLine: 'always',
+      prev: 'expression',
+      next: 'expression',
     },
   ],
 } satisfies Linter.RulesRecord;

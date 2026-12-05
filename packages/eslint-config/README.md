@@ -227,3 +227,37 @@ route-name types currently owned by a test stand, move the route contract or
 composition to the appropriate source module; do not allow the test dependency.
 Shared/UI-Kit modules outside the consumer/assembly roles remain unable to
 import the application store. Existing non-store layer rules are unchanged.
+
+## Statement spacing
+
+The shared config registers Stylistic and enables
+`@stylistic/padding-line-between-statements` at error level. The application
+needs no local rule block or Stylistic plugin registration.
+
+Adjacent variable declarations may stay together. Blank lines separate them
+from executable statements, surround function declarations, and separate
+adjacent expression statements, including calls and `await`. Existing spacing
+before `if`/`return` and grouping of adjacent exports are preserved.
+
+```ts
+const api = apiMock();
+const pending = deferred();
+
+api.me.mockReturnValue(pending.promise);
+
+const session = createSession(api);
+const boot = session.start();
+
+await session.start();
+
+await boot;
+```
+
+Run `eslint . --fix` to apply the policy. Prettier preserves the blank lines
+but does not insert them on its own. This is a lint-policy change for existing
+consumers: new diagnostics require an autofix pass after upgrading. Object-field
+layout remains controlled by its existing rule; this change adds no object
+formatting policy.
+
+For Svelte script support and generated-source exclusions, see the
+[Svelte config documentation](https://github.com/antonsmolko/gost-kit/tree/main/packages/eslint-config-svelte#statement-spacing).

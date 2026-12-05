@@ -11,15 +11,18 @@ import { format } from 'prettier';
 import prettierConfig from '@gost-kit/prettier-config';
 
 let root: string;
+
 let eslint: ESLint;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'gost-svelte-policy-'));
+
   await symlink(
     fileURLToPath(new URL('../../../node_modules', import.meta.url)),
     join(root, 'node_modules'),
     'dir',
   );
+
   await writeFile(
     join(root, 'tsconfig.json'),
     JSON.stringify({
@@ -33,6 +36,7 @@ beforeAll(async () => {
       include: ['**/*.ts', '**/*.svelte', '**/*.js'],
     }),
   );
+
   eslint = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -59,6 +63,7 @@ const lint = async (source: string, file?: string, instance = eslint) => {
   const [result] = await instance.lintText(source, { filePath });
 
   expect(result).toBeDefined();
+
   expect(result.fatalErrorCount, JSON.stringify(result.messages)).toBe(0);
 
   return result;
@@ -74,6 +79,7 @@ test('fixes common helpers inside typed component scripts', async () => {
       common: true,
     }),
   });
+
   const component = [
     '<script lang="ts" module>',
     '  export type Name = string | undefined;',
@@ -88,8 +94,11 @@ test('fixes common helpers inside typed component scripts', async () => {
     '</script>',
     '<p>{label(null)}</p>',
   ].join('\n');
+
   const result = await lint(component, 'CommonHelpers.svelte', enabled);
+
   const output = result.output ?? '';
+
   const [moduleScript, instanceScript] = output.split('</script>');
 
   expect(
@@ -97,13 +106,21 @@ test('fixes common helpers inside typed component scripts', async () => {
       return ruleId?.startsWith('gost/prefer-');
     }),
   ).toEqual([]);
+
   expect(moduleScript).toMatch(/<script[^>]*>\s*import[^;]+Ulx/u);
+
   expect(moduleScript).toContain('Ulx<string>');
+
   expect(moduleScript).toContain('guard.string(value)');
+
   expect(instanceScript).toMatch(/<script[^>]*>\s*import[^;]+Nlx/u);
+
   expect(instanceScript).not.toMatch(/import[^;]+guard/u);
+
   expect(instanceScript).toContain('Nlx<string>');
+
   expect(instanceScript).toContain('guard.string(name)');
+
   compile(output, { filename: 'CommonHelpers.svelte' });
 });
 
@@ -117,6 +134,7 @@ test('keeps markup and a JavaScript instance script outside the common rules', a
       common: true,
     }),
   });
+
   const component = [
     '<script lang="ts" module>export type Name = string | undefined;</script>',
     '<script>',
@@ -124,11 +142,15 @@ test('keeps markup and a JavaScript instance script outside the common rules', a
     '</script>',
     "<p>{typeof label(null) === 'boolean'}</p>",
   ].join('\n');
+
   const result = await lint(component, 'MixedCommonHelpers.svelte', enabled);
+
   const output = result.output ?? '';
 
   expect(output).toContain('Ulx<string>');
+
   expect(output).toContain("typeof name === 'string'");
+
   expect(output).toContain("typeof label(null) === 'boolean'");
 });
 
@@ -250,6 +272,7 @@ test('conflicting component and rune module names report on both real files', as
   await writeFile(join(root, 'Collision.svelte.ts'), 'export const value = 1;');
 
   const component = await lint('<p>Text</p>', 'Collision.svelte');
+
   const module = await lint('export const value = 1;', 'Collision.svelte.ts');
 
   [component, module].forEach((result) => {
@@ -272,6 +295,7 @@ test('feature selector and presenter call stay valid; no custom architecture pol
 
 test('stateless components require no script and forwarding declared props stays valid', async () => {
   expect((await lint('<p>Text</p>')).messages).toEqual([]);
+
   expect(
     (
       await lint(
@@ -318,15 +342,18 @@ test('ordinary JavaScript works without a TypeScript project or inherited browse
       overrideConfigFile: true,
       overrideConfig: await createSvelteConfig({ tsconfigRootDir: project }),
     });
+
     const [good] = await instance.lintText(
       'export const read = (value) => { return value; };',
       { filePath: join(project, 'value.js') },
     );
+
     const [bad] = await instance.lintText('window.alert("hello");', {
       filePath: join(project, 'value.js'),
     });
 
     expect(good.messages).toEqual([]);
+
     expect(bad.messages).toContainEqual(
       expect.objectContaining({ ruleId: 'no-undef' }),
     );
@@ -351,11 +378,13 @@ test('factory requires an absolute root and missing TS projects fail explicitly'
       overrideConfigFile: true,
       overrideConfig: await createSvelteConfig({ tsconfigRootDir: project }),
     });
+
     const [result] = await instance.lintText('export const value = 1;', {
       filePath: join(project, 'value.ts'),
     });
 
     expect(result.fatalErrorCount).toBe(1);
+
     expect(result.messages[0].message).toMatch(/project service|tsconfig/i);
   } finally {
     await rm(project, {
@@ -370,9 +399,11 @@ test('JavaScript rune modules retain rune parsing and JS policy', async () => {
     'export const read = () => { const value = $state.raw(1);\n\nreturn value; };',
     'runes.svelte.js',
   );
+
   const bad = await lint('export const read = () => 1;', 'bad.svelte.js');
 
   expect(good.messages).toEqual([]);
+
   expect(bad.messages).toContainEqual(
     expect.objectContaining({
       ruleId: 'arrow-body-style',
@@ -383,6 +414,7 @@ test('JavaScript rune modules retain rune parsing and JS policy', async () => {
 
 test('consumer overrides preserve known configuration export exceptions', async () => {
   const config = await lint('export default {};', 'vite.config.ts');
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -394,6 +426,7 @@ test('consumer overrides preserve known configuration export exceptions', async 
       },
     ],
   });
+
   const overridden = await lint(
     '<button>Click</button>',
     'Override.svelte',
@@ -401,6 +434,7 @@ test('consumer overrides preserve known configuration export exceptions', async 
   );
 
   expect(config.messages).toEqual([]);
+
   expect(overridden.messages).toEqual([]);
 });
 
@@ -411,22 +445,28 @@ test('component fixes merge value/type imports and converge with Prettier', asyn
   );
 
   const source = `<script lang="ts">import { prefix } from './shared'; import type { User } from './shared'; const user: User = {name:prefix}; const read = () => user.name;</script><p>{read()}</p>`;
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
     fix: true,
     overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
   });
+
   const first = await lint(source, 'Fix.svelte', instance);
+
   const formatted = await format(first.output ?? source, {
     ...prettierConfig,
     parser: 'svelte',
     plugins: ['prettier-plugin-svelte'],
   });
+
   const second = await lint(formatted, 'Fix.svelte', instance);
 
   expect(second.messages).toEqual([]);
+
   expect(second.output ?? formatted).toBe(formatted);
+
   expect(
     await format(formatted, {
       ...prettierConfig,
@@ -434,6 +474,7 @@ test('component fixes merge value/type imports and converge with Prettier', asyn
       plugins: ['prettier-plugin-svelte'],
     }),
   ).toBe(formatted);
+
   expect(formatted).toContain('prefix, type User');
 });
 
@@ -444,26 +485,34 @@ test('inherits object literal autofix for authored Svelte TypeScript', async () 
     '</script>',
     '<p>{record.label}</p>',
   ].join('\n');
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
     fix: true,
     overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
   });
+
   const first = await lint(source, 'ObjectLayout.svelte', instance);
+
   const formatting = {
     ...prettierConfig,
     parser: 'svelte',
     plugins: ['prettier-plugin-svelte'],
   };
+
   const output = await format(first.output ?? source, formatting);
+
   const repeated = await lint(output, 'ObjectLayout.svelte', instance);
 
   expect(output).toContain(
     "const record = {\n    label: 'Ada',\n    active: true,\n  };",
   );
+
   expect(repeated.messages).toEqual([]);
+
   expect(repeated.output).toBeUndefined();
+
   expect(await format(output, formatting)).toBe(output);
 });
 
@@ -474,9 +523,11 @@ test.each(['Reactive.svelte', 'reactive.svelte.ts'])(
   declare const root: Store<{ user: { name: string } }, { type: 'RefreshAction' }>;
   const present = (user: { name: string }) => { return user.name; };
   const view = $derived(present(root.state.user));`;
+
     const source = file.endsWith('.svelte')
       ? `<script lang="ts">${script}</script><p>{view}</p>`
       : script;
+
     const result = await lint(source, file);
 
     expect(result.messages).toContainEqual(
@@ -491,16 +542,20 @@ test.each(['Reactive.svelte', 'reactive.svelte.ts'])(
 test('reports a local raw snapshot and autofixes a typed component idempotently', async () => {
   const source =
     '<script lang="ts">let model = $state.raw({ user: { name: "Ada" } }); const present = (user: { name: string }) => { return user.name; }; const view = $derived(present(model.user));</script><p>{view}</p>';
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
     fix: true,
     overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
   });
+
   const first = await lint(source, 'AutoFixed.svelte', instance);
 
   expect(first.output).toContain('const user = $derived(model.user);');
+
   expect(first.output).toContain('$derived(present(user))');
+
   expect(first.messages).toEqual([]);
 
   const second = await lint(
@@ -510,12 +565,14 @@ test('reports a local raw snapshot and autofixes a typed component idempotently'
   );
 
   expect(second.output).toBeUndefined();
+
   expect(second.messages).toEqual([]);
 });
 
 test('a TS module script does not enable the typed rule in a JS instance script', async () => {
   const source =
     '<script lang="ts" module>export const label: string = "ok";</script><script>let model = $state.raw({ user: { name: "Ada" } }); const view = $derived(String(model.user));</script><p>{view}</p>';
+
   const result = await lint(source, 'MixedJs.svelte');
 
   expect(
@@ -528,6 +585,7 @@ test('a TS module script does not enable the typed rule in a JS instance script'
 test('a JS module script does not disable the typed rule in a TS instance script', async () => {
   const source =
     '<script module>export const label = "ok";</script><script lang="ts">let model = $state.raw({ user: { name: "Ada" } }); const view = $derived(String(model.user));</script><p>{view}</p>';
+
   const result = await lint(source, 'MixedTs.svelte');
 
   expect(result.messages).toContainEqual(
@@ -540,6 +598,7 @@ test('component state policy is off by default and explicit for the caller file 
 
   const source =
     '<script lang="ts">let open = $state(false);</script><p>{open}</p>';
+
   const ordinary = await lint(source, 'src/features/Panel.svelte');
 
   expect(
@@ -559,6 +618,7 @@ test('component state policy is off by default and explicit for the caller file 
       },
     ],
   });
+
   const strict = await lint(source, 'src/features/Panel.svelte', instance);
 
   expect(strict.messages).toContainEqual(
@@ -567,6 +627,7 @@ test('component state policy is off by default and explicit for the caller file 
       severity: 2,
     }),
   );
+
   expect(
     strict.messages.find((message) => {
       return message.ruleId === 'gost/no-component-state';
@@ -579,6 +640,7 @@ test('UI-Kit override allows its local state while preserving ordinary Svelte ch
 
   const source =
     '<script lang="ts">let open = $state(false);</script><button>{open}</button>';
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -594,6 +656,7 @@ test('UI-Kit override allows its local state while preserving ordinary Svelte ch
       },
     ],
   });
+
   const result = await lint(source, 'src/ui-kit/Toggle.svelte', instance);
 
   expect(
@@ -601,6 +664,7 @@ test('UI-Kit override allows its local state while preserving ordinary Svelte ch
       return message.ruleId === 'gost/no-component-state';
     }),
   ).toEqual([]);
+
   expect(result.messages).toContainEqual(
     expect.objectContaining({
       ruleId: 'svelte/button-has-type',
@@ -621,6 +685,7 @@ test('explicit component policy preserves a simple DOM ref binding', async () =>
       },
     ],
   });
+
   const result = await lint(
     '<script lang="ts">let input: HTMLInputElement | undefined = $state(); const focus = () => { input?.focus(); };</script><input aria-label="Query" bind:this={input} /><button type="button" onclick={focus}>Focus</button>',
     'Ref.svelte',
@@ -657,6 +722,7 @@ test('intent policy is default off and requires an explicit consumer override', 
       },
     ],
   });
+
   const strict = await lint(intentSource, 'IntentOn.svelte', instance);
 
   expect(strict.messages).toContainEqual(
@@ -666,6 +732,7 @@ test('intent policy is default off and requires an explicit consumer override', 
       severity: 2,
     }),
   );
+
   expect(
     strict.messages.find((message) => {
       return message.ruleId === 'gost/single-intent-dispatch';
@@ -691,6 +758,7 @@ test('UI-Kit may opt out of business intent policy while retaining Svelte checks
       },
     ],
   });
+
   const result = await lint(
     intentSource.replace('type="button"', ''),
     'src/ui-kit/Editor.svelte',
@@ -702,6 +770,7 @@ test('UI-Kit may opt out of business intent policy while retaining Svelte checks
       return message.ruleId === 'gost/single-intent-dispatch';
     }),
   ).toBe(false);
+
   expect(result.messages).toContainEqual(
     expect.objectContaining({
       ruleId: 'svelte/button-has-type',
@@ -722,8 +791,9 @@ test('component intent override does not constrain a shell effector module', asy
       },
     ],
   });
+
   const result = await lint(
-    "import type { Dispatch } from '@gost-kit/common'; type Action = {type: 'OneAction'};\n\nexport const effect = async (send: Dispatch<Action>) => { await send({type:'OneAction'}); await send({type:'OneAction'}); };",
+    "import type { Dispatch } from '@gost-kit/common'; type Action = {type: 'OneAction'};\n\nexport const effect = async (send: Dispatch<Action>) => { await send({type:'OneAction'});\n\nawait send({type:'OneAction'}); };",
     'Effector.svelte.ts',
     instance,
   );
@@ -762,14 +832,18 @@ test('boolean policy opt-in checks types and reports computations without autofi
       },
     ],
   });
+
   const source =
     '<script lang="ts">let { view }: { view: { ready: boolean | undefined } } = $props();</script>{#if view.ready}<p>A</p>{:else if !view.ready}<p>B</p>{/if}';
+
   const result = await lint(source, 'TypedBoolean.svelte', instance);
+
   const messages = result.messages.filter((message) => {
     return message.ruleId === 'gost/ready-boolean-condition';
   });
 
   expect(messages).toHaveLength(2);
+
   expect(
     messages.every((message) => {
       return (
@@ -812,6 +886,7 @@ test('UI-Kit may disable condition policy while keeping Svelte checks', async ()
       },
     ],
   });
+
   const result = await lint(
     '<script lang="ts">let { value }: { value: object | null } = $props();</script>{#if value}<button>Ready</button>{/if}',
     'src/ui-kit/Boolean.svelte',
@@ -823,6 +898,7 @@ test('UI-Kit may disable condition policy while keeping Svelte checks', async ()
       return message.ruleId === 'gost/ready-boolean-condition';
     }),
   ).toBe(false);
+
   expect(result.messages).toContainEqual(
     expect.objectContaining({
       ruleId: 'svelte/button-has-type',
@@ -851,16 +927,19 @@ test('presenter opt-in checks derived and template calculations without autofix'
       },
     ],
   });
+
   const result = await lint(
     '<script lang="ts">const value = 2; const doubled = $derived(value * 2);</script><p>{doubled + 1}</p>',
     'PresenterOn.svelte',
     instance,
   );
+
   const messages = result.messages.filter((message) => {
     return message.ruleId === 'gost/require-presenter';
   });
 
   expect(messages).toHaveLength(2);
+
   expect(
     messages.every((message) => {
       return message.severity === 2 && !message.fix && !message.suggestions;
@@ -871,6 +950,7 @@ test('presenter opt-in checks derived and template calculations without autofix'
     join(root, 'name.presenter.ts'),
     'export const namePresenter = (name: string) => { return name.toUpperCase(); };',
   );
+
   await writeFile(
     join(root, 'presenters.ts'),
     "export { namePresenter } from './name.presenter';",
@@ -903,6 +983,7 @@ test('UI-Kit may disable presenter policy while keeping Svelte checks', async ()
       },
     ],
   });
+
   const result = await lint(
     '<script lang="ts">const value = 2;</script><button>{value + 1}</button>',
     'src/ui-kit/Presenter.svelte',
@@ -914,6 +995,7 @@ test('UI-Kit may disable presenter policy while keeping Svelte checks', async ()
       return message.ruleId === 'gost/require-presenter';
     }),
   ).toBe(false);
+
   expect(result.messages).toContainEqual(
     expect.objectContaining({
       ruleId: 'svelte/button-has-type',
@@ -924,4 +1006,52 @@ test('UI-Kit may disable presenter policy while keeping Svelte checks', async ()
 
 test('re-exports the shared store boundary policy without a Svelte wrapper', () => {
   expect(createStoreBoundaryPolicies).toBe(sharedStorePolicies);
+});
+
+test('pads function bodies in typed Svelte scripts without changing markup', async () => {
+  const source =
+    '<script lang="ts">\nconst label = "Run";\nconst run = () => {\n  const one: number = 1;\n  const two: number = 2;\n  console.info(one);\n  console.info(two);\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n';
+  const expected =
+    '<script lang="ts">\nconst label = "Run";\nconst run = () => {\n  const one: number = 1;\n  const two: number = 2;\n\n  console.info(one);\n\n  console.info(two);\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n';
+  const rule = '@stylistic/padding-line-between-statements';
+  const result = await lint(source, 'Padding.svelte');
+
+  expect(result.messages).toContainEqual(
+    expect.objectContaining({
+      ruleId: rule,
+      severity: 2,
+    }),
+  );
+
+  const fixer = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
+    fix: ({ ruleId }) => {
+      return ruleId === rule;
+    },
+  });
+  const first = await lint(source, 'Padding.svelte', fixer);
+
+  expect(first.output).toBe(expected);
+  compile(expected, { filename: 'Padding.svelte' });
+
+  expect(
+    (await lint(expected, 'Padding.svelte', fixer)).output,
+  ).toBeUndefined();
+
+  const formatted = await format(expected, {
+    ...prettierConfig,
+    parser: 'svelte',
+    plugins: ['prettier-plugin-svelte'],
+  });
+  const stable = await lint(formatted, 'Padding.svelte', fixer);
+
+  expect(stable.output).toBeUndefined();
+
+  expect(
+    stable.messages.filter(({ ruleId }) => {
+      return ruleId === rule;
+    }),
+  ).toEqual([]);
 });
