@@ -1,4 +1,4 @@
-import { guard, throwError } from '../../sharred';
+import { guard, throwError } from '../../shared';
 
 export const resolveDocumentUrl = (target: string, origin: string): string => {
   const params = {

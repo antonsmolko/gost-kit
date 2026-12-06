@@ -1,6 +1,6 @@
 import type { Rec } from '../../types';
 import type { Logger } from '../types/logger';
-import { guard, noop } from '../../sharred';
+import { guard, noop } from '../../shared';
 
 const info = (message: string, payload?: Rec) => {
   const args = ['📟 %c%s', 'color:teal;font-weight:bold', message];

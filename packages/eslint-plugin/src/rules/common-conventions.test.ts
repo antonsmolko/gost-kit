@@ -133,7 +133,7 @@ describe('common conventions', () => {
 
     expect(result.output).toContain("from '../types/nlx'");
 
-    expect(result.output).toContain("from '../sharred/lib/guard'");
+    expect(result.output).toContain("from '../shared/lib/guard'");
   });
 
   it('imports type definitions directly from a sibling file inside common/types', () => {

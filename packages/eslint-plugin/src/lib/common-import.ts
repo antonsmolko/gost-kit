@@ -18,7 +18,7 @@ export const commonImportSource = (
   }
 
   const target =
-    name === 'guard' ? 'sharred/lib/guard' : `types/${name.toLowerCase()}`;
+    name === 'guard' ? 'shared/lib/guard' : `types/${name.toLowerCase()}`;
   const path = relative(dirname(filename), join(commonRoot, 'src', target))
     .split(sep)
     .join('/');

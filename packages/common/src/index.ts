@@ -1,4 +1,4 @@
-export * from './sharred';
+export * from './shared';
 export * from './shell-logger';
 export * from './app-error';
 export * from './logger';

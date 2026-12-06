@@ -1,4 +1,4 @@
-import { throwError } from '../../sharred';
+import { throwError } from '../../shared';
 import type { DocumentNavigationParams } from '../types/document-navigation-params';
 import { resolveDocumentUrl } from './resolve-document-url';
 

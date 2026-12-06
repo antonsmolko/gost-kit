@@ -1,4 +1,4 @@
-import { guard, report } from '../../sharred';
+import { guard, report } from '../../shared';
 import type { Dispatch } from '../types/dispatch';
 import type { DispatchConfig } from '../types/dispatch-config';
 import type { Trigger } from '../types/trigger';

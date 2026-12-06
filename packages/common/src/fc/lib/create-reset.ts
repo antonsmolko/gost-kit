@@ -1,4 +1,4 @@
-import { guard, report } from '../../sharred';
+import { guard, report } from '../../shared';
 import type { Reset } from '../types/reset';
 import type { ResetConfig } from '../types/reset-config';
 

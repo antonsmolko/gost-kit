@@ -3,7 +3,7 @@ import type { ApiMethod } from '../../types/api-method';
 import type { ApiResult } from '../../types/api-result';
 import type { ApiOperation } from '../../types/api-operation';
 import type { ApiEffectorOptions } from '../../types/api-effector-options';
-import { guard, throwError } from '../../../sharred';
+import { guard, throwError } from '../../../shared';
 import type { ApiEffect, ApiEffectFields } from './effect';
 import { define, type Trigger, type EffectorHandlers } from '../../../fc';
 import { runResponsePipeline } from '../../lib/run-response-pipeline';

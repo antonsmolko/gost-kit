@@ -1,4 +1,4 @@
-import { guard } from '../../sharred';
+import { guard } from '../../shared';
 import { ErrorName } from '../enums/error-name';
 import type { Nlx } from '../../types';
 import type { ApiFailure } from '../types/api-failure';

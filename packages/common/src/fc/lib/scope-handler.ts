@@ -1,4 +1,4 @@
-import { guard } from '../../sharred';
+import { guard } from '../../shared';
 import type { DeepReadonly } from '../../types';
 import type { ReducerHandlers } from '../types/reducer-handlers';
 import type { Trigger } from '../types/trigger';
