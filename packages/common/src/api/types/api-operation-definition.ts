@@ -8,6 +8,7 @@ export type ApiOperationDefinition<TPaths extends object> = {
     [TUrl in PathsWithMethod<TPaths, TMethod> & string]: {
       readonly method: TMethod;
       readonly url: TUrl;
+      readonly auth?: boolean;
       readonly response?: ApiResponsePipeline<
         ApiResponse<TPaths, { method: TMethod; url: TUrl }>,
         unknown

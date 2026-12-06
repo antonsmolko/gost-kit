@@ -1,4 +1,4 @@
-import { guard } from '../../sharred';
+import { guard } from '../../shared';
 import { getMediaType } from './get-media-type';
 import { isJsonMediaType } from './is-json-media-type';
 import type { ApiClientOptions } from '../types/api-client-options';

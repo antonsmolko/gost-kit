@@ -16,13 +16,14 @@ export const createAppEffector = <
 >({
   api,
   navigation,
-}: AppEffectorOptions<TPaths, TTarget>) => {
+  onApiFailure,
+}: AppEffectorOptions<TPaths, TTarget, TAction>) => {
   const handlers: EffectorHandlers<TAction, ApiEffect<TPaths, TAction>> &
     EffectorHandlers<
       TAction,
       DispatchActionEffect<TAction> | NavigateEffect<TTarget>
     > = {
-    ...createApiEffector<TPaths, TAction>(api),
+    ...createApiEffector<TPaths, TAction>(api, { onApiFailure }),
     DispatchActionEffect: async ({ effect, dispatch }) => {
       await dispatch(effect.action);
     },

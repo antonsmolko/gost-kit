@@ -1,5 +1,5 @@
 import type { Rec } from '../../types';
-import { throwError } from '../../sharred';
+import { throwError } from '../../shared';
 import type { RouteRegistry } from '../types/route-registry';
 import type { NavigationAdapter } from '../types/navigation-adapter';
 import type { NavigationOptions } from '../types/navigation-options';

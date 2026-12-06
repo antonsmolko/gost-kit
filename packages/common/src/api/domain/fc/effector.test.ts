@@ -5,12 +5,240 @@ import {
   define,
   effecting,
   type DispatchAction,
+  type Trigger,
   type Effector,
 } from '../../../fc';
 import type { Nlx } from '../../../types';
 import type { TestPaths, TestUser } from '../../types/api-client.test';
 import { createApiEffect, type ApiEffect } from './effect';
 import { createApiEffector } from './effector';
+
+describe('shared API failure hook', () => {
+  const fallback: AppError = {
+    code: 'LOAD_FAILED',
+    message: 'Load failed',
+    path: [],
+  };
+
+  test.each([undefined, true, false])(
+    'exposes auth=%s without changing request headers or body',
+    async (auth) => {
+      const operation = define.operation<TestPaths>()({
+        method: 'post',
+        url: '/users/{id}',
+        auth,
+      });
+      const requests: Request[] = [];
+      const failures: ApiFailure[] = [];
+      const mapped = [
+        {
+          code: 'INVALID_SESSION',
+          message: 'Expired',
+          path: [],
+        },
+      ];
+      const onApiFailure = vi.fn(() => {
+        return undefined;
+      });
+      const api = createApiClient<TestPaths>({
+        baseUrl: 'https://example.test',
+        fetch: async (request) => {
+          requests.push(request);
+
+          return new Response(null, { status: 401 });
+        },
+        mapErrors: () => {
+          return mapped;
+        },
+        onFailure: (failure) => {
+          failures.push(failure);
+        },
+      });
+      const dispatch = vi.fn(async () => {});
+
+      await createApiEffector<TestPaths, Trigger>(api, {
+        onApiFailure,
+      }).ApiEffect({
+        effect: createApiEffect(operation, {
+          params: { path: { id: 1 } },
+          body: { name: 'Ada' },
+          defaultError: fallback,
+          onError: () => {
+            return { action: 'root/Failed' };
+          },
+        }),
+        dispatch,
+      });
+
+      expect(onApiFailure).toHaveBeenCalledExactlyOnceWith({
+        operation,
+        failure: {
+          kind: 'http',
+          status: 401,
+          errors: mapped,
+        },
+      });
+
+      expect(failures).toEqual([
+        {
+          kind: 'http',
+          status: 401,
+          errors: mapped,
+        },
+      ]);
+
+      expect(dispatch).toHaveBeenCalledExactlyOnceWith({
+        action: 'root/Failed',
+      });
+
+      expect(requests[0]?.headers.has('auth')).toBe(false);
+
+      expect(await requests[0]?.json()).toEqual({ name: 'Ada' });
+    },
+  );
+
+  test('success does not call the failure hook', async () => {
+    const onApiFailure = vi.fn();
+    const api = createApiClient<TestPaths>({
+      baseUrl: 'https://example.test',
+      fetch: async () => {
+        return Response.json({
+          id: 1,
+          name: 'Ada',
+        });
+      },
+    });
+
+    await createApiEffector<TestPaths, Trigger>(api, {
+      onApiFailure,
+    }).ApiEffect({
+      effect: createApiEffect(
+        define.operation<TestPaths>()({
+          method: 'get',
+          url: '/interface',
+        }),
+        {
+          defaultError: fallback,
+        },
+      ),
+      dispatch: async () => {},
+    });
+
+    expect(onApiFailure).not.toHaveBeenCalled();
+  });
+
+  test.each(['network', 'aborted'] as const)(
+    'delivers %s failures to the shared hook and local callback',
+    async (kind) => {
+      const operation = define.operation<TestPaths>()({
+        method: 'get',
+        url: '/interface',
+      });
+      const onApiFailure = vi.fn(() => {
+        return { action: 'root/ObserveFailure' as const };
+      });
+      const onError = vi.fn(() => {
+        return { action: 'root/Failed' as const };
+      });
+      const api = createApiClient<TestPaths>({
+        baseUrl: 'https://example.test',
+        fetch: async () => {
+          throw kind === 'network'
+            ? new TypeError('Offline')
+            : new DOMException('Cancelled', 'AbortError');
+        },
+      });
+      const dispatch = vi.fn(async () => {});
+      const failure = {
+        kind,
+        errors: [],
+      };
+
+      await createApiEffector<TestPaths, Trigger>(api, {
+        onApiFailure,
+      }).ApiEffect({
+        effect: createApiEffect(operation, {
+          defaultError: fallback,
+          onError,
+        }),
+        dispatch,
+      });
+
+      expect(onApiFailure).toHaveBeenCalledExactlyOnceWith({
+        operation,
+        failure,
+      });
+
+      expect(onError).toHaveBeenCalledExactlyOnceWith([fallback], failure);
+
+      expect(dispatch).toHaveBeenCalledTimes(2);
+
+      expect(dispatch).toHaveBeenNthCalledWith(1, {
+        action: 'root/ObserveFailure',
+      });
+
+      expect(dispatch).toHaveBeenNthCalledWith(2, { action: 'root/Failed' });
+    },
+  );
+
+  test.each(['http', 'contract'] as const)(
+    'dispatches the hook action and rejects the original %s failure without local onError',
+    async (kind) => {
+      const onApiFailure = vi.fn(() => {
+        return { action: 'root/Failed' as const };
+      });
+      const errors = [fallback];
+      const operation = define.operation<TestPaths>()({
+        method: 'get',
+        url: '/interface',
+        response: responsePipeline.validate(() => {
+          return errors;
+        }),
+      });
+      const api = createApiClient<TestPaths>({
+        baseUrl: 'https://example.test',
+        fetch: async () => {
+          if (kind === 'http') {
+            return new Response(null, { status: 401 });
+          }
+
+          return Response.json({
+            id: 1,
+            name: 'Ada',
+          });
+        },
+      });
+      const dispatch = vi.fn(async () => {});
+      const failure: ApiFailure =
+        kind === 'http'
+          ? {
+              kind,
+              status: 401,
+              errors: [],
+            }
+          : {
+              kind,
+              errors,
+            };
+
+      await expect(
+        createApiEffector<TestPaths, Trigger>(api, { onApiFailure }).ApiEffect({
+          effect: createApiEffect(operation, { defaultError: fallback }),
+          dispatch,
+        }),
+      ).rejects.toEqual(failure);
+
+      expect(onApiFailure).toHaveBeenCalledExactlyOnceWith({
+        operation,
+        failure,
+      });
+
+      expect(dispatch).toHaveBeenCalledExactlyOnceWith({
+        action: 'root/Failed',
+      });
+    },
+  );
+});
 
 describe('dispatch and failure handling', () => {
   type SuccessAction = { type: 'LoadedAction'; payload: { name: string } };

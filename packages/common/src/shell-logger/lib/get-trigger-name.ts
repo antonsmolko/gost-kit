@@ -1,5 +1,5 @@
 import type { Trigger } from '../../fc';
-import { guard } from '../../sharred';
+import { guard } from '../../shared';
 
 export const getTriggerName = <TTrigger extends Trigger>(
   trigger: TTrigger,

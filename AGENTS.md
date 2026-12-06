@@ -14,7 +14,7 @@ Omit TypeScript/JavaScript extensions and directory `index` names in source
 imports. Keep the `.svelte` suffix for Svelte components and rune modules.
 Package builds must resolve emitted imports to explicit `.js` paths.
 
-Keep common runtime helpers in `packages/common/src/sharred/lib`. Define guard
+Keep common runtime helpers in `packages/common/src/shared/lib`. Define guard
 methods directly on the `guard` object; compose existing methods when needed
 instead of declaring a separate function solely to assign it to a guard property.
 

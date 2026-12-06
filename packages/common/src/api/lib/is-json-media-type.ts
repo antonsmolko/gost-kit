@@ -1,4 +1,4 @@
-import { guard } from '../../sharred';
+import { guard } from '../../shared';
 import type { Ulx } from '../../types';
 
 export const isJsonMediaType = (mediaType: Ulx<string>): boolean => {

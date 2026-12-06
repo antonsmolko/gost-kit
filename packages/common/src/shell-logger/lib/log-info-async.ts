@@ -1,4 +1,4 @@
-import { safeRun } from '../../sharred';
+import { safeRun } from '../../shared';
 import { getTriggerName } from './get-trigger-name';
 import { logger } from '../../logger';
 import type { Trigger } from '../../fc';

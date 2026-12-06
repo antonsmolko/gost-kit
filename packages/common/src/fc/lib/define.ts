@@ -1,5 +1,5 @@
 import { define as apiDefine } from '../../api/lib/define';
-import { guard } from '../../sharred';
+import { guard } from '../../shared';
 import type { Fn, Rec } from '../../types';
 import type { Trigger } from '../types/trigger';
 import type { ReducerHandlers } from '../types/reducer-handlers';

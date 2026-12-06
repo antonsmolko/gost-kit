@@ -1,10 +1,16 @@
 import { expect, test, vi } from 'vitest';
 import { createDispatch, define, effecting } from '../../../fc';
-import { createApiClient, createApiEffect } from '../../../api';
+import {
+  createApiClient,
+  createApiEffect,
+  responsePipeline,
+  type ApiFailure,
+} from '../../../api';
 import type { TestPaths } from '../../../api/types/api-client.test';
 import type { NavigateEffect } from '../../../navigation/domain/fc/effect';
 import { createAppEffector } from './effector';
 import type { AppEffect } from './effect';
+import type { AppEffectorOptions } from '../../types/app-effector-options';
 
 type Action = { type: 'Go' };
 type Effect = AppEffect<TestPaths, Action, 'login'> | { type: 'CustomEffect' };
@@ -24,6 +30,176 @@ const effect: NavigateEffect<'login'> = {
   target: 'login',
   replace: true,
 };
+
+test('preserves existing two-parameter app options annotations', () => {
+  const options: AppEffectorOptions<TestPaths, 'login'> = {
+    api,
+    navigation: () => {},
+  };
+  const handlers = createAppEffector<TestPaths, Action, 'login'>(options);
+
+  expect(handlers.ApiEffect).toBeTypeOf('function');
+});
+
+test.each(['http', 'contract'] as const)(
+  'reports hook exceptions with the original %s failure attached',
+  async (kind) => {
+    type Action = { type: 'Load' } | { type: 'Failed' };
+    type Effect = AppEffect<TestPaths, Action>;
+
+    const fallback = {
+      code: 'INVALID_RESPONSE',
+      message: 'Invalid response',
+      path: [],
+    };
+    const errors = [fallback];
+    const failure: ApiFailure =
+      kind === 'http'
+        ? {
+            kind,
+            status: 401,
+            errors: [],
+          }
+        : {
+            kind,
+            errors,
+          };
+    const hookError = new Error('Failure hook crashed');
+    const onLocalError = vi.fn(() => {
+      return { action: 'root/Failed' as const };
+    });
+    const operation = define.operation<TestPaths>()({
+      method: 'get',
+      url: '/interface',
+      response: responsePipeline.validate(() => {
+        return errors;
+      }),
+    });
+    const handlers = createAppEffector<TestPaths, Action>({
+      api: createApiClient<TestPaths>({
+        baseUrl: 'https://example.test',
+        fetch: async () => {
+          return kind === 'http'
+            ? new Response(null, { status: 401 })
+            : Response.json({
+                id: 1,
+                name: 'Ada',
+              });
+        },
+      }),
+      navigation: () => {},
+      onApiFailure: () => {
+        throw hookError;
+      },
+    });
+    const onError = vi.fn();
+    const dispatch = createDispatch<number, Action, Effect>({
+      readState: () => {
+        return 0;
+      },
+      writeState: () => {},
+      reducer: (state, action) => {
+        return {
+          state,
+          effects:
+            action.type === 'Load'
+              ? [
+                  createApiEffect(operation, {
+                    defaultError: fallback,
+                    onError: onLocalError,
+                  }),
+                ]
+              : [],
+        };
+      },
+      effector: effecting<Action, Effect, readonly [typeof handlers]>(handlers),
+      onError,
+    });
+
+    await dispatch('root/Load');
+
+    expect(onLocalError).not.toHaveBeenCalled();
+
+    expect(onError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: 'effect',
+        error: expect.objectContaining({
+          cause: {
+            error: hookError,
+            failure,
+          },
+        }),
+      }),
+    );
+  },
+);
+
+test('waits for shared failure dispatch before delivering the local error', async () => {
+  type Action = { type: 'SessionExpired' } | { type: 'Failed' };
+
+  const completion = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  const onError = vi.fn(() => {
+    return { action: 'root/Failed' as const };
+  });
+  const handlers = createAppEffector<TestPaths, Action>({
+    api: createApiClient<TestPaths>({
+      baseUrl: 'https://example.test',
+      fetch: async () => {
+        return new Response(null, { status: 401 });
+      },
+    }),
+    navigation: () => {},
+    onApiFailure: () => {
+      return { action: 'root/SessionExpired' };
+    },
+  });
+  const dispatch = vi.fn(async () => {
+    started.resolve();
+
+    await completion.promise;
+  });
+  let settled = false;
+  const running = handlers
+    .ApiEffect({
+      effect: createApiEffect(
+        define.operation<TestPaths>()({
+          method: 'get',
+          url: '/interface',
+        }),
+        {
+          defaultError: {
+            code: 'LOAD',
+            message: 'Failed',
+            path: [],
+          },
+          onError,
+        },
+      ),
+      dispatch,
+    })
+    .then(() => {
+      settled = true;
+    });
+
+  await started.promise;
+
+  expect(onError).not.toHaveBeenCalled();
+
+  expect(settled).toBe(false);
+
+  expect(dispatch).toHaveBeenCalledExactlyOnceWith({
+    action: 'root/SessionExpired',
+  });
+
+  completion.resolve();
+
+  await running;
+
+  expect(onError).toHaveBeenCalledOnce();
+
+  expect(settled).toBe(true);
+});
 
 test('composes with other effect handlers and awaits navigation without dispatching', async () => {
   let finish: () => void = () => {};
@@ -181,4 +357,134 @@ test('app effector executes the API handler with typed callback data', async () 
   });
 
   expect(dispatch).toHaveBeenCalledExactlyOnceWith({ action: 'root/Go' });
+});
+
+test('API failure hook dispatches its action and preserves operation error delivery', async () => {
+  type FailureAction = { type: 'SessionExpired' } | { type: 'Failed' };
+
+  const operation = define.operation<TestPaths>()({
+    method: 'get',
+    url: '/users/{id}',
+    auth: true,
+  });
+  const failure = {
+    kind: 'http' as const,
+    status: 401,
+    errors: [],
+  };
+  const onApiFailure = vi.fn(() => {
+    return { action: 'root/SessionExpired' as const };
+  });
+  const handlers = createAppEffector<TestPaths, FailureAction>({
+    api: createApiClient<TestPaths>({
+      baseUrl: 'https://example.test',
+      fetch: async () => {
+        return new Response(null, { status: 401 });
+      },
+    }),
+    navigation: () => {},
+    onApiFailure,
+  });
+  const dispatch = vi.fn(async () => {});
+
+  await handlers.ApiEffect({
+    effect: createApiEffect(operation, {
+      params: { path: { id: 1 } },
+      defaultError: {
+        code: 'LOAD',
+        message: 'Failed',
+        path: [],
+      },
+      onError: () => {
+        return { action: 'root/Failed' };
+      },
+    }),
+    dispatch,
+  });
+
+  expect(onApiFailure).toHaveBeenCalledExactlyOnceWith({
+    operation,
+    failure,
+  });
+
+  expect(dispatch.mock.calls).toEqual([
+    [{ action: 'root/SessionExpired' }],
+    [{ action: 'root/Failed' }],
+  ]);
+});
+
+test('shared failure action updates store before the operation error action', async () => {
+  type Action =
+    { type: 'Load' } | { type: 'SessionExpired' } | { type: 'Failed' };
+  type Effect = AppEffect<TestPaths, Action>;
+
+  let state = {
+    authenticated: true,
+    failedWhileAuthenticated: true,
+  };
+  const operation = define.operation<TestPaths>()({
+    method: 'get',
+    url: '/interface',
+  });
+  const handlers = createAppEffector<TestPaths, Action>({
+    api: createApiClient<TestPaths>({
+      baseUrl: 'https://example.test',
+      fetch: async () => {
+        return new Response(null, { status: 401 });
+      },
+    }),
+    navigation: () => {},
+    onApiFailure: () => {
+      return { action: 'root/SessionExpired' };
+    },
+  });
+  const dispatch = createDispatch<typeof state, Action, Effect>({
+    readState: () => {
+      return state;
+    },
+    writeState: (next) => {
+      state = next;
+    },
+    reducer: (current, action) => {
+      if (action.type === 'Load') {
+        return {
+          state: current,
+          effects: [
+            createApiEffect(operation, {
+              defaultError: {
+                code: 'LOAD',
+                message: 'Failed',
+                path: [],
+              },
+              onError: () => {
+                return { action: 'root/Failed' };
+              },
+            }),
+          ],
+        };
+      }
+
+      return {
+        state:
+          action.type === 'SessionExpired'
+            ? {
+                ...current,
+                authenticated: false,
+              }
+            : {
+                ...current,
+                failedWhileAuthenticated: current.authenticated,
+              },
+        effects: [],
+      };
+    },
+    effector: effecting<Action, Effect, readonly [typeof handlers]>(handlers),
+  });
+
+  await dispatch('root/Load');
+
+  expect(state).toEqual({
+    authenticated: false,
+    failedWhileAuthenticated: false,
+  });
 });

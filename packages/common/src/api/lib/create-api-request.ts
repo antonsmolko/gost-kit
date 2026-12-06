@@ -1,6 +1,6 @@
 import type { Client, MaybeOptionalInit } from 'openapi-fetch';
 import type { PathsWithMethod } from 'openapi-typescript-helpers';
-import { report } from '../../sharred';
+import { report } from '../../shared';
 import { captureRequest } from './capture-request';
 import { prepareResult } from './prepare-result';
 import type { ApiClientOptions } from '../types/api-client-options';
