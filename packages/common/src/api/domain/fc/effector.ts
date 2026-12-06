@@ -3,7 +3,7 @@ import type { ApiMethod } from '../../types/api-method';
 import type { ApiResult } from '../../types/api-result';
 import type { ApiOperation } from '../../types/api-operation';
 import type { ApiEffectorOptions } from '../../types/api-effector-options';
-import { guard } from '../../../sharred/lib/guard';
+import { guard, throwError } from '../../../sharred';
 import type { ApiEffect, ApiEffectFields } from './effect';
 import { define, type Trigger, type EffectorHandlers } from '../../../fc';
 import { runResponsePipeline } from '../../lib/run-response-pipeline';
@@ -52,13 +52,25 @@ export const createApiEffector = <
         return;
       }
 
-      const failureAction = onApiFailure?.({
-        operation,
-        failure: result.error,
-      });
+      try {
+        const failureAction = onApiFailure?.({
+          operation,
+          failure: result.error,
+        });
 
-      if (!guard.ulx(failureAction)) {
-        await dispatch(failureAction);
+        if (!guard.ulx(failureAction)) {
+          await dispatch(failureAction);
+        }
+      } catch (error) {
+        throwError({
+          module: 'api/effector',
+          stage: 'onApiFailure',
+          message: 'API failure handler failed',
+          cause: {
+            error,
+            failure: result.error,
+          },
+        });
       }
 
       if (!onError) {

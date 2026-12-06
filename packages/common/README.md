@@ -748,12 +748,30 @@ after the shared action. The hook runs for all failures, including `auth: false`
 network, abort and contract failures; filter them in the application policy.
 It does not run on success or for direct `api.request` calls.
 
+Treat `operation` and `failure`, including `failure.errors`, as read-only. The
+failure is the same instance later passed to the operation's `onError`, and
+request failures have already been observed by the client's `onFailure`.
+JavaScript consumers must also return an action or `undefined` synchronously;
+async handlers and Promise results are unsupported, not awaited or unwrapped.
+
+Avoid recursive failure policies: the action returned by this hook must not
+start another API operation that matches the same policy on failure. For example,
+`SessionExpired` should clear local session state and navigate rather than call
+logout or refresh again. If a separate recovery request is needed, explicitly
+exclude it in the application policy (for example with `auth: false`). Common
+does not suppress reentrant hooks; a global busy flag would also suppress
+unrelated concurrent failures.
+
 The lower-level API supports the same option through
 `createApiEffector<Paths, AppAction>(api, { onApiFailure })`.
 The client's existing `onFailure` observer remains unchanged and cannot dispatch
 a returned action; it also runs before the response pipeline. Do not register
-the same session action in both hooks. Hook exceptions interrupt effect
-execution and reach the store's existing effect-error reporter. These hooks do
+the same session action in both hooks. Exceptions from the hook or its returned
+action's dispatch interrupt effect execution: the local `onError` is not called.
+The store's existing effect-error reporter receives an Error with an
+`[api/effector] [onApiFailure]` prefix and `cause: { error, failure }`, preserving
+both the thrown exception and the original API failure, including failures from
+response validation/mapping. These hooks do
 not implement retries, cancellation or stale-response protection.
 
 ### Error logging

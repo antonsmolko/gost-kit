@@ -1,6 +1,11 @@
 import { expect, test, vi } from 'vitest';
 import { createDispatch, define, effecting } from '../../../fc';
-import { createApiClient, createApiEffect } from '../../../api';
+import {
+  createApiClient,
+  createApiEffect,
+  responsePipeline,
+  type ApiFailure,
+} from '../../../api';
 import type { TestPaths } from '../../../api/types/api-client.test';
 import type { NavigateEffect } from '../../../navigation/domain/fc/effect';
 import { createAppEffector } from './effector';
@@ -35,6 +40,99 @@ test('preserves existing two-parameter app options annotations', () => {
 
   expect(handlers.ApiEffect).toBeTypeOf('function');
 });
+
+test.each(['http', 'contract'] as const)(
+  'reports hook exceptions with the original %s failure attached',
+  async (kind) => {
+    type Action = { type: 'Load' } | { type: 'Failed' };
+    type Effect = AppEffect<TestPaths, Action>;
+
+    const fallback = {
+      code: 'INVALID_RESPONSE',
+      message: 'Invalid response',
+      path: [],
+    };
+    const errors = [fallback];
+    const failure: ApiFailure =
+      kind === 'http'
+        ? {
+            kind,
+            status: 401,
+            errors: [],
+          }
+        : {
+            kind,
+            errors,
+          };
+    const hookError = new Error('Failure hook crashed');
+    const onLocalError = vi.fn(() => {
+      return { action: 'root/Failed' as const };
+    });
+    const operation = define.operation<TestPaths>()({
+      method: 'get',
+      url: '/interface',
+      response: responsePipeline.validate(() => {
+        return errors;
+      }),
+    });
+    const handlers = createAppEffector<TestPaths, Action>({
+      api: createApiClient<TestPaths>({
+        baseUrl: 'https://example.test',
+        fetch: async () => {
+          return kind === 'http'
+            ? new Response(null, { status: 401 })
+            : Response.json({
+                id: 1,
+                name: 'Ada',
+              });
+        },
+      }),
+      navigation: () => {},
+      onApiFailure: () => {
+        throw hookError;
+      },
+    });
+    const onError = vi.fn();
+    const dispatch = createDispatch<number, Action, Effect>({
+      readState: () => {
+        return 0;
+      },
+      writeState: () => {},
+      reducer: (state, action) => {
+        return {
+          state,
+          effects:
+            action.type === 'Load'
+              ? [
+                  createApiEffect(operation, {
+                    defaultError: fallback,
+                    onError: onLocalError,
+                  }),
+                ]
+              : [],
+        };
+      },
+      effector: effecting<Action, Effect, readonly [typeof handlers]>(handlers),
+      onError,
+    });
+
+    await dispatch('root/Load');
+
+    expect(onLocalError).not.toHaveBeenCalled();
+
+    expect(onError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        kind: 'effect',
+        error: expect.objectContaining({
+          cause: {
+            error: hookError,
+            failure,
+          },
+        }),
+      }),
+    );
+  },
+);
 
 test('waits for shared failure dispatch before delivering the local error', async () => {
   type Action = { type: 'SessionExpired' } | { type: 'Failed' };
