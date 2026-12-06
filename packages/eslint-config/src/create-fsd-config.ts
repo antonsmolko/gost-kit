@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { fsdImportRestrictions } from './fsd/import-restrictions';
 import type { Linter } from 'eslint';
 import boundaries, { type DependenciesPolicy } from 'eslint-plugin-boundaries';
@@ -22,11 +23,25 @@ export const createFsdConfig = ({
     return module.role === 'stand';
   });
   const final: DependenciesPolicy[] = [];
-  const imports = fsdImportRestrictions(tsconfigRootDir, root, modules);
+  const imports = fsdImportRestrictions(
+    tsconfigRootDir,
+    root,
+    modules,
+    fsd.stores?.flatMap((store) => {
+      return store.features ?? [];
+    }),
+  );
+  const resolver = createRequire(import.meta.url).resolve(
+    'eslint-import-resolver-typescript',
+  );
 
   if (stores.length) {
     final.push({
-      from: { file: { path: `${root}/shared/**` } },
+      from: {
+        file: {
+          path: [`${root}/shared/**`, `${fsd.ui ?? `${root}/shared/ui`}/**`],
+        },
+      },
       disallow: {
         to: fsdElement(
           stores.map((module) => {
@@ -37,18 +52,30 @@ export const createFsdConfig = ({
     });
   }
 
-  if (stands.length) {
-    final.push({
-      from: { file: { path: `${root}/**` } },
-      disallow: {
-        to: fsdElement(
-          stands.map((module) => {
-            return module.type;
-          }),
-        ),
+  final.push({
+    from: { file: { path: `${root}/**` } },
+    disallow: {
+      to: {
+        file: {
+          path: [
+            'e2e/**',
+            ...stands.map((module) => {
+              return `${module.path}/**`;
+            }),
+          ],
+        },
       },
-    });
-  }
+    },
+  });
+
+  const dependencies = {
+    default: 'disallow' as const,
+    policies: [
+      ...fsdLayerPolicies(modules),
+      ...fsdStorePolicies(fsd, modules),
+      ...final,
+    ],
+  };
 
   const layers: Linter.Config[] = [
     {
@@ -63,7 +90,7 @@ export const createFsdConfig = ({
       settings: {
         'boundaries/root-path': tsconfigRootDir,
         'import/resolver': {
-          typescript: { project: join(tsconfigRootDir, 'tsconfig.json') },
+          [resolver]: { project: join(tsconfigRootDir, 'tsconfig.json') },
         },
         'boundaries/elements': modules.map((module) => {
           return {
@@ -78,6 +105,10 @@ export const createFsdConfig = ({
             category: 'root',
             pattern: fsd.rootFiles ?? [`${root}/*.{ts,svelte}`],
           },
+          {
+            category: 'e2e',
+            pattern: 'e2e/**',
+          },
         ],
       },
       rules: {
@@ -85,20 +116,28 @@ export const createFsdConfig = ({
           'no-restricted-imports': ['error', { patterns: imports }],
         }),
         'boundaries/no-unknown-files': 'error',
-        'boundaries/dependencies': [
-          'error',
-          {
-            default: 'disallow',
-            policies: [
-              ...fsdLayerPolicies(modules),
-              ...fsdStorePolicies(fsd, modules),
-              ...final,
-            ],
-          },
-        ],
+        'boundaries/dependencies': ['error', dependencies],
       },
     },
   ];
+
+  if (stands.length) {
+    layers.push({
+      name: 'gost/fsd/stand',
+      files: stands.map((module) => {
+        return `${module.path}/**/*.{ts,svelte}`;
+      }),
+      rules: {
+        'boundaries/dependencies': [
+          'error',
+          {
+            ...dependencies,
+            checkUnknownLocals: true,
+          },
+        ],
+      },
+    });
+  }
 
   if (project.generated?.length) {
     layers.push({

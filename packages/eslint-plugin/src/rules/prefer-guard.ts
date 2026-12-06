@@ -138,6 +138,7 @@ const checkOperand = (
   candidate: TSESTree.Expression | TSESTree.PrivateIdentifier,
   value: TSESTree.Expression | TSESTree.PrivateIdentifier,
   negated: boolean,
+  extended = false,
 ): GuardCheck | undefined => {
   if (
     value.type === Node.UnaryExpression &&
@@ -145,8 +146,8 @@ const checkOperand = (
     candidate.type === Node.Literal &&
     (candidate.value === 'string' ||
       candidate.value === 'boolean' ||
-      candidate.value === 'function' ||
-      candidate.value === 'undefined')
+      (extended &&
+        (candidate.value === 'function' || candidate.value === 'undefined')))
   ) {
     const argument = unwrap(value.argument);
 
@@ -202,6 +203,7 @@ const checkOperand = (
 const equalityCheck = (
   source: TSESLint.SourceCode,
   node: TSESTree.BinaryExpression,
+  extended = false,
 ): GuardCheck | undefined => {
   if (
     node.operator === 'instanceof' &&
@@ -223,14 +225,15 @@ const equalityCheck = (
   const negated = node.operator === '!==';
 
   return (
-    checkOperand(source, node.left, node.right, negated) ??
-    checkOperand(source, node.right, node.left, negated)
+    checkOperand(source, node.left, node.right, negated, extended) ??
+    checkOperand(source, node.right, node.left, negated, extended)
   );
 };
 
 const nilCheck = (
   source: TSESLint.SourceCode,
   node: TSESTree.LogicalExpression,
+  extended = false,
 ): GuardCheck | undefined => {
   if (
     (node.operator !== '||' && node.operator !== '&&') ||
@@ -240,8 +243,8 @@ const nilCheck = (
     return undefined;
   }
 
-  const left = equalityCheck(source, node.left);
-  const right = equalityCheck(source, node.right);
+  const left = equalityCheck(source, node.left, extended);
+  const right = equalityCheck(source, node.right, extended);
   const negated = node.operator === '&&';
 
   if (
@@ -280,6 +283,10 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
         type: 'object',
         properties: {
           commonRoot: { type: 'string' },
+          checks: {
+            type: 'string',
+            enum: ['common', 'all'],
+          },
           source: { type: 'string' },
           implementation: { type: 'string' },
           reportUnsafe: { type: 'boolean' },
@@ -302,24 +309,29 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
     const combined = new WeakSet<TSESTree.Node>();
 
     const report = (node: TSESTree.Expression, check: GuardCheck) => {
-      // Array.isArray narrows to any[]; guard.array narrows to unknown[].
-      // Report it, but do not rewrite code that can depend on that element type.
+      // Native Function/any[] predicates differ from AnyFn/unknown[] in guard.
+      // Report them without changing argument or element types through a fix.
       const safe =
-        check.method !== 'array' && preservesNarrowing(source, check);
+        check.method !== 'array' &&
+        check.method !== 'function' &&
+        preservesNarrowing(source, check);
 
       if (
         (!strictNullChecks &&
           (check.method === 'nlx' ||
             check.method === 'ulx' ||
             check.method === 'nil')) ||
-        (!safe && !options?.reportUnsafe && check.method !== 'array')
+        (!safe &&
+          !options?.reportUnsafe &&
+          check.method !== 'array' &&
+          check.method !== 'function')
       ) {
         return;
       }
 
       const useImport = importFor(node);
 
-      if (!useImport) {
+      if (!useImport && !options?.reportUnsafe) {
         return;
       }
 
@@ -331,7 +343,7 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
           source: path,
         },
         fix:
-          !safe || source.getCommentsInside(node).length > 0
+          !safe || !useImport || source.getCommentsInside(node).length > 0
             ? null
             : (fixer) => {
                 const binding = useImport(path, 'guard', 'value');
@@ -360,6 +372,10 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
 
     return {
       CallExpression(node) {
+        if (options?.checks !== 'all') {
+          return;
+        }
+
         const { callee } = node;
         const value = node.arguments[0];
 
@@ -385,7 +401,7 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
         }
       },
       LogicalExpression(node) {
-        const check = nilCheck(source, node);
+        const check = nilCheck(source, node, options?.checks === 'all');
 
         if (check) {
           combined.add(node.left);
@@ -400,7 +416,7 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
           return;
         }
 
-        const check = equalityCheck(source, node);
+        const check = equalityCheck(source, node, options?.checks === 'all');
 
         if (check) {
           report(node, check);

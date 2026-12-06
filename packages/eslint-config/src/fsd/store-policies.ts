@@ -27,6 +27,38 @@ export const fsdStorePolicies = (
     };
     const publicApi = target(store.publicApi ?? 'index.ts');
 
+    const excluded = modules
+      .filter((candidate) => {
+        return (
+          candidate.role === 'routing' ||
+          candidate.role === 'middleware' ||
+          stores.some((owner) => {
+            return (
+              owner.path !== store.path &&
+              owner.features?.some((feature) => {
+                return (
+                  candidate.path === feature ||
+                  candidate.path.startsWith(`${feature}/`)
+                );
+              })
+            );
+          })
+        );
+      })
+      .map((candidate) => {
+        return candidate.type;
+      });
+    const components = role(store.components);
+    const legacy = store.publicConsumers?.length
+      ? {
+          file: { path: store.publicConsumers },
+          ...(excluded.length && { element: { types: { noneOf: excluded } } }),
+        }
+      : undefined;
+    const consumers = [components, legacy].flatMap((consumer) => {
+      return consumer ? [consumer] : [];
+    });
+
     policies.push(
       ...createStoreBoundaryPolicies({
         store: target(),
@@ -34,10 +66,7 @@ export const fsdStorePolicies = (
         stateFactory: target(store.stateFactory ?? 'fc/state.ts'),
         fcTypes: target(store.fcTypes ?? 'fc/{action,effect,state}.ts'),
         bootstrap: target(store.bootstrap ?? 'bootstrap.ts'),
-        components: role([
-          ...(store.components ?? []),
-          ...(store.publicConsumers ?? []),
-        ]),
+        components: consumers.length ? consumers : undefined,
         middleware: role(store.middleware),
         reducers: role(store.reducers),
         reducerTests: role(store.reducerTests),

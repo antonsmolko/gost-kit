@@ -6,6 +6,7 @@ import type { ConfigOptions } from './types/config-options';
 
 /** Environment and semantic exceptions; framework adapters append after parser layers. */
 export const createFrontendConfig = ({
+  common,
   tsconfigRootDir,
   project = {},
 }: ConfigOptions): Linter.Config[] => {
@@ -164,20 +165,27 @@ export const createFrontendConfig = ({
     });
   });
 
-  if (project.guard) {
+  if (common || project.guard) {
     layers.push({
       name: 'gost/frontend/guard',
       files: source,
-      ignores: [...generated, ...tests, project.guard.implementation],
+      ignores: [
+        ...generated,
+        ...tests,
+        ...(project.guard ? [project.guard.implementation] : []),
+      ],
       rules: {
         'gost/prefer-guard': [
           'error',
           {
-            source: project.guard.source,
-            implementation: resolve(
-              tsconfigRootDir,
-              project.guard.implementation,
-            ),
+            checks: 'all',
+            ...(project.guard && {
+              source: project.guard.source,
+              implementation: resolve(
+                tsconfigRootDir,
+                project.guard.implementation,
+              ),
+            }),
             reportUnsafe: true,
           },
         ],

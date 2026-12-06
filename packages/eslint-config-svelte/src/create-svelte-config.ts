@@ -22,6 +22,12 @@ export const createSvelteConfig = async (
     common,
   });
 
+  const components = (options.project?.source ?? ['src/**/*.{ts,svelte}']).map(
+    (pattern) => {
+      return [pattern, '**/*.svelte'];
+    },
+  );
+
   const layers: Linter.Config[] = [
     {
       name: 'gost-svelte/ignores',
@@ -73,11 +79,7 @@ export const createSvelteConfig = async (
   if (options.profiles?.includes('frontend')) {
     layers.push({
       name: 'gost-svelte/frontend/maintainability',
-      files: (options.project?.source ?? ['src/**/*.{ts,svelte}']).map(
-        (pattern) => {
-          return [pattern, '**/*.svelte'];
-        },
-      ),
+      files: components,
       rules: {
         'svelte/max-lines-per-block': [
           'warn',
@@ -106,7 +108,7 @@ export const createSvelteConfig = async (
     },
     {
       name: 'gost-svelte/frontend/correctness',
-      files: ['src/**/*.svelte'],
+      files: components,
       rules: {
         'svelte/no-target-blank': 'error',
         'svelte/prefer-const': 'error',

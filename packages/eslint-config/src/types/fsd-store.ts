@@ -11,7 +11,7 @@ export type FsdStore = {
   reducers?: string[];
   reducerTests?: string[];
   compositionRoots?: string[];
-  /** Feature modules composed by this store, using their public entrypoints. */
+  /** Owned feature scopes composed by this store through their public entrypoints. */
   features?: string[];
   sharedFactory?: { file: string; consumers: string[] };
 };

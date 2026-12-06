@@ -1145,4 +1145,50 @@ test('frontend keeps generated checks untyped without applying component metrics
   );
 
   expect(parsed.fatalErrorCount, JSON.stringify(parsed.messages)).toBe(0);
+
+  const runePath = join(root, 'src/state.svelte.ts');
+
+  await mkdir(join(root, 'src'), { recursive: true });
+
+  await writeFile(
+    runePath,
+    '/// <reference types="svelte" />\nexport const state = $state.raw({ count: 0 });',
+  );
+
+  const [parsedRune] = await instance.lintFiles([runePath]);
+
+  expect(parsedRune.fatalErrorCount, JSON.stringify(parsedRune.messages)).toBe(
+    0,
+  );
+});
+
+test('frontend correctness follows a custom source root including generated components', async () => {
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({
+      tsconfigRootDir: root,
+      profiles: ['frontend'],
+      project: {
+        source: ['client/**/*.{ts,svelte}'],
+        generated: ['client/ui/**'],
+      },
+    }),
+  });
+
+  await Promise.all(
+    ['client/View.svelte', 'client/ui/View.svelte'].map(async (file) => {
+      const effective = await instance.calculateConfigForFile(join(root, file));
+
+      expect(effective.rules['svelte/no-target-blank'][0]).toBe(2);
+
+      expect(effective.rules['svelte/prefer-const'][0]).toBe(2);
+    }),
+  );
+
+  const outside = await instance.calculateConfigForFile(
+    join(root, 'src/View.svelte'),
+  );
+
+  expect(outside.rules['svelte/no-target-blank']).toBeUndefined();
 });

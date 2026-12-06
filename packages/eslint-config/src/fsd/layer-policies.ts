@@ -1,3 +1,4 @@
+import { isPublicFsdModule } from './public-module';
 import type { DependenciesPolicy } from 'eslint-plugin-boundaries';
 import type { fsdModules } from './modules';
 import { fsdElement } from './element';
@@ -43,7 +44,7 @@ export const fsdLayerPolicies = (
     const roles: readonly string[] = targets[module.role];
     const to = modules
       .filter((target) => {
-        return roles.includes(target.role);
+        return roles.includes(target.role) && isPublicFsdModule(target);
       })
       .map((target) => {
         return target.type;

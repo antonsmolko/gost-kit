@@ -1,7 +1,7 @@
 import { ESLint } from 'eslint';
 import { mkdtemp, mkdir, writeFile, rm, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, isAbsolute } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createConfig } from './create-config';
 
@@ -17,6 +17,8 @@ beforeAll(async () => {
     'src/features/users/index.ts',
     'src/features/users/private.ts',
     'src/features/other/index.ts',
+    'src/features/users/session/index.ts',
+    'src/features/users/public/index.ts',
     'src/entities/user/index.ts',
     'src/entities/user/private.ts',
     'src/shared/lib/index.ts',
@@ -34,6 +36,8 @@ beforeAll(async () => {
     'src/store/demo/fc/state.ts',
     'e2e/demo/index.ts',
     'e2e/demo/routes.ts',
+    'e2e/off-stand.ts',
+    'fixtures/private.ts',
   ];
 
   await Promise.all(
@@ -58,6 +62,7 @@ beforeAll(async () => {
           '$store/*': ['src/store/*'],
           '$shared/*': ['src/shared/*'],
           '$features/*': ['src/features/*'],
+          '@/*': ['src/*'],
         },
       },
       include: ['**/*.ts'],
@@ -74,6 +79,23 @@ beforeAll(async () => {
       fsd: {
         modules: [
           {
+            path: 'src/features/users/public',
+            role: 'features',
+            public: true,
+          },
+          {
+            path: 'src/features/users/session',
+            role: 'features',
+          },
+          {
+            path: 'src/app/routing',
+            role: 'routing',
+          },
+          {
+            path: 'src/app/mdw',
+            role: 'middleware',
+          },
+          {
             path: 'e2e/demo',
             role: 'stand',
           },
@@ -81,7 +103,7 @@ beforeAll(async () => {
         stores: [
           {
             path: 'src/store',
-            publicConsumers: ['src/features/users/**'],
+            publicConsumers: ['src/features/users/**', 'src/app/**'],
             components: ['src/features/users/View.ts'],
             middleware: ['src/features/users/*.mdw.ts'],
             reducers: ['src/features/users/domain/fc/reducer.ts'],
@@ -90,6 +112,7 @@ beforeAll(async () => {
           },
           {
             path: 'src/store/demo',
+            features: ['src/features/users/session'],
             sharedFactory: {
               file: 'private.ts',
               consumers: [],
@@ -127,6 +150,7 @@ const check = async (file: string, source: string) => {
 
 test.each([
   ['src/app/Screen.ts', "import '../../src/features/users';"],
+  ['src/app/Screen.ts', "import '$features/users/public';"],
   ['src/features/users/local.ts', "import './private';"],
   ['src/features/users/read.ts', "import '$shared/lib';"],
   ['src/shared/ui/generated/View.ts', "import '$shared/lib/private';"],
@@ -148,6 +172,12 @@ test.each([
 
 test.each([
   ['src/features/users/read.ts', "import '../other';"],
+  ['src/features/users/read.ts', "import '@/features/users/private';"],
+  ['src/app/Screen.ts', "import '$features/users/session';"],
+  ['src/pages/home/index.ts', "import '$features/users/session';"],
+  ['src/app/routing/router.ts', "import '$store';"],
+  ['src/app/mdw/sequence.ts', "import '$store';"],
+  ['src/features/users/session/reducer.ts', "import '$store';"],
   ['src/features/users/read.ts', "import '../../entities/user/private';"],
   ['src/features/users/read.ts', "import '$shared/lib/private';"],
   ['src/shared/lib/read.ts', "import '$shared/lib/private';"],
@@ -166,6 +196,8 @@ test.each([
   ['src/shared/ui/generated/View.ts', "import '$store';"],
   ['src/shared/lib/read.ts', "import '$store';"],
   ['src/store/fc/effect.ts', "import '../../../e2e/demo';"],
+  ['src/features/users/read.ts', "import '../../../e2e/off-stand';"],
+  ['e2e/demo/routes.ts', "import '../../fixtures/private';"],
   ['src/store/private.ts', "import './demo';"],
   ['src/features/users/read.ts', "import '../../store/demo';"],
 ])('rejects forbidden dependency %s: %s', async (file, source) => {
@@ -180,4 +212,15 @@ test('requires complete classification', async () => {
       },
     ),
   ).toContain('boundaries/no-unknown-files');
+});
+
+test('loads the resolver owned by the config package through an absolute key', async () => {
+  const effective = await eslint.calculateConfigForFile(
+    join(root, 'src/features/users/read.ts'),
+  );
+  const keys = Object.keys(effective.settings['import/resolver']);
+
+  expect(keys).toHaveLength(1);
+
+  expect(isAbsolute(keys[0])).toBe(true);
 });
