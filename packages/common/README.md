@@ -694,6 +694,68 @@ Both `api` and `navigation` are required. All app effect variants are present in
 The navigation adapter determines route resolution and document URL permissions;
 the app effector only delegates execution.
 
+### Shared API failure actions
+
+An application can handle session expiry in one place while keeping one API
+client. Operations accept optional `auth` metadata; common does not interpret it
+or send it as a request option or header. The application decides what an omitted
+value means. For example, mark the initial session check with `auth: false`.
+
+```ts
+import type { ApiFailureHandler, AppError } from '@gost-kit/common';
+
+type AppAction =
+  | { scope: 'auth'; type: 'SessionExpired' }
+  | { scope: 'staff'; type: 'ReceiveStaffError'; payload: AppError[] };
+
+const authFailureHandler: ApiFailureHandler<AppAction> = ({
+  operation,
+  failure,
+}) => {
+  if (
+    operation.auth !== false &&
+    failure.kind === 'http' &&
+    failure.status === 401 &&
+    failure.errors.some((error) => {
+      return error.code === 'invalid_session';
+    })
+  ) {
+    return { action: 'auth/SessionExpired' };
+  }
+
+  return undefined;
+};
+
+const appHandlers = createAppEffector<AppPaths, AppAction, keyof typeof routes>(
+  {
+    api,
+    navigation: routerAdapter,
+    onApiFailure: authFailureHandler,
+  },
+);
+```
+
+Configure the client's `mapErrors` to normalize server error codes into
+`AppError[]`. The feature reducer handles `SessionExpired`, clears the user and
+returns a `NavigateEffect`; common contains no session or redirect policy.
+
+`onApiFailure({ operation, failure })` runs once after request normalization and
+response validation/mapping fail. It returns a typed dispatch object or
+`undefined`, synchronously. The effector awaits that action's dispatch, then
+delivers the original failure to the operation's `onError`, with the existing
+`defaultError` fallback. Without `onError`, it still throws the original failure
+after the shared action. The hook runs for all failures, including `auth: false`,
+network, abort and contract failures; filter them in the application policy.
+It does not run on success or for direct `api.request` calls.
+
+The lower-level API supports the same option through
+`createApiEffector<Paths, AppAction>(api, { onApiFailure })`.
+The client's existing `onFailure` observer remains unchanged and cannot dispatch
+a returned action; it also runs before the response pipeline. Do not register
+the same session action in both hooks. Hook exceptions interrupt effect
+execution and reach the store's existing effect-error reporter. These hooks do
+not implement retries, cancellation or stale-response protection.
+
 ### Error logging
 
 `logger.error(message, context)` writes to `console.error`. String messages use

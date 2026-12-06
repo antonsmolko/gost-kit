@@ -6,6 +6,8 @@ import type { ApiResponsePipeline } from './api-response-pipeline';
 export type ApiOperation = {
   readonly method: ApiMethod;
   readonly url: string;
+  /** Application metadata, never sent to the server. No library auth policy. */
+  readonly auth?: boolean;
   readonly response?: ApiResponsePipeline<never, unknown>;
   readonly [apiOperationSchema]?: object;
 };
