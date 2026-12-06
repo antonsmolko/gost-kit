@@ -1,5 +1,19 @@
 # @gost-kit/common
 
+## 0.9.0
+
+### Minor Changes
+
+- 081e12d: Add optional operation `auth` metadata and an `onApiFailure` callback to API and
+  application effectors. The callback can return a typed action that the effector
+  dispatches before delivering the original operation error. Keep authentication
+  policy in the consuming feature and preserve client failure observers.
+
+### Patch Changes
+
+- 081e12d: Correct the internal common helper directory from sharred to shared and update
+  ESLint-generated internal guard imports. Public package imports are unchanged.
+
 ## 0.8.0
 
 ### Minor Changes
