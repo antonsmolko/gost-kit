@@ -1090,3 +1090,126 @@ test.each([
     ).toEqual([]);
   },
 );
+
+test('frontend keeps generated checks untyped without applying component metrics to TypeScript', async () => {
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({
+      tsconfigRootDir: root,
+      profiles: ['frontend'],
+      project: {
+        source: ['src/**/*.{ts,svelte}'],
+        generated: ['src/ui/**'],
+      },
+    }),
+  });
+  const component = await instance.calculateConfigForFile(
+    join(root, 'src/View.svelte'),
+  );
+  const generated = await instance.calculateConfigForFile(
+    join(root, 'src/ui/View.svelte'),
+  );
+  const typescript = await instance.calculateConfigForFile(
+    join(root, 'src/feature.ts'),
+  );
+  const rune = await instance.calculateConfigForFile(
+    join(root, 'src/state.svelte.ts'),
+  );
+
+  expect(component.rules['svelte/max-lines-per-block']).toEqual([
+    1,
+    {
+      script: 200,
+      template: 250,
+      skipBlankLines: true,
+      skipComments: true,
+    },
+  ]);
+
+  expect(generated.rules['@typescript-eslint/no-unsafe-return'][0]).toBe(0);
+
+  expect(generated.rules['svelte/no-target-blank'][0]).toBe(2);
+
+  expect(generated.rules['svelte/max-lines-per-block']).toBeUndefined();
+
+  expect(typescript.rules['svelte/max-lines-per-block']).toBeUndefined();
+
+  expect(rune.languageOptions.parser.meta.name).toBe(
+    'typescript-eslint/parser',
+  );
+
+  const [parsed] = await instance.lintText(
+    '<script lang="ts">let value: number = 1;</script><span>{value}</span>',
+    { filePath: join(root, 'src/ui/View.svelte') },
+  );
+
+  expect(parsed.fatalErrorCount, JSON.stringify(parsed.messages)).toBe(0);
+
+  const runePath = join(root, 'src/state.svelte.ts');
+
+  await mkdir(join(root, 'src'), { recursive: true });
+
+  await writeFile(
+    runePath,
+    '/// <reference types="svelte" />\nexport const state = $state.raw({ count: 0 });',
+  );
+
+  const [parsedRune] = await instance.lintFiles([runePath]);
+
+  expect(parsedRune.fatalErrorCount, JSON.stringify(parsedRune.messages)).toBe(
+    0,
+  );
+});
+
+test('frontend correctness follows a custom source root including generated components', async () => {
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({
+      tsconfigRootDir: root,
+      profiles: ['frontend'],
+      project: {
+        source: ['client/**/*.{ts,svelte}'],
+        generated: ['client/ui/**'],
+      },
+    }),
+  });
+
+  await Promise.all(
+    ['client/View.svelte', 'client/ui/View.svelte'].map(async (file) => {
+      const effective = await instance.calculateConfigForFile(join(root, file));
+
+      expect(effective.rules['svelte/no-target-blank'][0]).toBe(2);
+
+      expect(effective.rules['svelte/prefer-const'][0]).toBe(2);
+    }),
+  );
+
+  const outside = await instance.calculateConfigForFile(
+    join(root, 'src/View.svelte'),
+  );
+
+  expect(outside.rules['svelte/no-target-blank']).toBeUndefined();
+});
+
+test('does not expand a TS-only source scope to unrelated Svelte components', async () => {
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({
+      tsconfigRootDir: root,
+      profiles: ['frontend'],
+      project: { source: ['client/**/*.ts'] },
+    }),
+  });
+  const component = await instance.calculateConfigForFile(
+    join(root, 'client/View.svelte'),
+  );
+
+  expect(component.rules['svelte/require-each-key'][0]).toBe(2);
+
+  expect(component.rules['svelte/max-lines-per-block']).toBeUndefined();
+
+  expect(component.rules['svelte/no-target-blank']).toBeUndefined();
+});

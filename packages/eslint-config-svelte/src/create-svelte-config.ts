@@ -1,6 +1,7 @@
 import type { Linter } from 'eslint';
 import {
   createConfig,
+  applyConfigProfiles,
   createTypeScriptPolicy,
   type ConfigOptions,
 } from '@gost-kit/eslint-config';
@@ -8,10 +9,10 @@ import svelte from 'eslint-plugin-svelte';
 import ts from 'typescript-eslint';
 import { svelteRules } from './rules';
 
-export const createSvelteConfig = async ({
-  tsconfigRootDir,
-  common,
-}: ConfigOptions): Promise<Linter.Config[]> => {
+export const createSvelteConfig = async (
+  options: ConfigOptions,
+): Promise<Linter.Config[]> => {
+  const { tsconfigRootDir, common } = options;
   const shared = createConfig({
     tsconfigRootDir,
     common,
@@ -21,7 +22,13 @@ export const createSvelteConfig = async ({
     common,
   });
 
-  return [
+  const components = (options.project?.source ?? ['src/**/*.{ts,svelte}']).map(
+    (pattern) => {
+      return [pattern, '**/*.svelte'];
+    },
+  );
+
+  const layers: Linter.Config[] = [
     {
       name: 'gost-svelte/ignores',
       ignores: ['**/.svelte-kit/**'],
@@ -68,4 +75,44 @@ export const createSvelteConfig = async ({
       rules: svelteRules,
     },
   ];
+
+  if (options.profiles?.includes('frontend')) {
+    layers.push({
+      name: 'gost-svelte/frontend/maintainability',
+      files: components,
+      rules: {
+        'svelte/max-lines-per-block': [
+          'warn',
+          {
+            script: 200,
+            template: 250,
+            skipBlankLines: true,
+            skipComments: true,
+          },
+        ],
+      },
+    });
+  }
+
+  return applyConfigProfiles(options, layers, [
+    ...svelte.configs['flat/recommended'],
+    {
+      name: 'gost-svelte/frontend/syntax',
+      files: ['**/*.svelte', '**/*.svelte.ts'],
+      languageOptions: {
+        parserOptions: {
+          parser: ts.parser,
+          extraFileExtensions: ['.svelte'],
+        },
+      },
+    },
+    {
+      name: 'gost-svelte/frontend/correctness',
+      files: components,
+      rules: {
+        'svelte/no-target-blank': 'error',
+        'svelte/prefer-const': 'error',
+      },
+    },
+  ]);
 };

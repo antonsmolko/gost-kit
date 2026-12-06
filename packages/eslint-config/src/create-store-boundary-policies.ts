@@ -32,6 +32,16 @@ export const createStoreBoundaryPolicies = ({
     });
   }
 
+  // Narrow roles must not inherit runtime access from an overlapping component selector.
+  [middleware, reducers, reducerTests].forEach((role) => {
+    if (role) {
+      policies.push({
+        from: role,
+        disallow: { to: store },
+      });
+    }
+  });
+
   if (middleware && publicApi) {
     policies.push({
       from: middleware,

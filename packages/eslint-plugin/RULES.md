@@ -441,7 +441,7 @@ null and undefined and unions in conditional type constraints are left as writte
 ### prefer-guard
 
 The rule recognizes strict null, undefined and boolean comparisons,
-`typeof … === 'string'` and `typeof … === 'boolean'`, and checks against the
+string/boolean `typeof` checks and checks against the
 global `Error` constructor. It combines explicit null and undefined checks
 when both read the same local variable. A repeated call or property read keeps
 its original evaluation count. Comparisons on member expressions are allowed
@@ -452,8 +452,11 @@ of discriminants or narrowing conditions alone. Nullish comparisons require
 
 Defensive `typeof` on undeclared or ambient names is allowed. `guard.number`
 checks for finite values, and `guard.record` excludes arrays and null.
-Checks such as `Array.isArray` can narrow to a different type than the
-corresponding guard, so they are left as written. Type predicates for
+With `checks: 'all'`, the frontend profile additionally checks function/undefined
+`typeof` and `Array.isArray`. Function checks have no autofix because native
+`Function` and `AnyFn` accept different arguments. `Array.isArray` is reported
+without an autofix: its `any[]` predicate differs
+from `guard.array`'s `unknown[]` predicate. Changing it can break element access. Type predicates for
 collections do not validate their elements.
 
 Both rules support `--fix` and reuse visible imports. They report without a
@@ -468,3 +471,10 @@ separate closing brace. A one-property literal also wraps around a multiline
 property. ESLint fixes whitespace around the properties and closing brace.
 Fixes leave lines targeted by suppression directives for manual formatting.
 This rule visits object expressions, including those in Svelte source.
+
+The guard rule accepts `source` (consumer guard barrel), `implementation`
+(absolute guard file) and `reportUnsafe` (diagnostics without unsafe fixes), in
+addition to `commonRoot` and `checks` (`common` by default, or `all`). Helpers inside the guard implementation's directory
+use direct relative imports to avoid barrel cycles. The frontend profile scopes
+these options to authored source and disables the rule in the implementation
+itself. Existing common-helper checks elsewhere keep their original import source.

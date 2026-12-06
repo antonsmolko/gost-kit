@@ -39,9 +39,7 @@
     "@gost-kit/prettier-config": "0.1.1",
     "@types/node": "26.6.5",
     "eslint": "10.14.0",
-    "eslint-import-resolver-typescript": "4.4.5",
     "eslint-plugin-boundaries": "7.0.0",
-    "globals": "17.4.0",
     "prettier": "3.9.10",
     "svelte": "5.57.2",
     "svelte-eslint-parser": "1.10.1",
@@ -54,7 +52,9 @@
     "@gost-kit/eslint-plugin": "0.5.0",
     "@stylistic/eslint-plugin": "5.10.0",
     "eslint-config-prettier": "10.1.8",
+    "eslint-import-resolver-typescript": "4.4.5",
     "eslint-plugin-import-x": "4.17.1",
+    "globals": "17.12.0",
     "typescript-eslint": "8.72.1"
   },
   "peerDependencies": {
