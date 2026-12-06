@@ -302,14 +302,17 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
     const combined = new WeakSet<TSESTree.Node>();
 
     const report = (node: TSESTree.Expression, check: GuardCheck) => {
-      const safe = preservesNarrowing(source, check);
+      // Array.isArray narrows to any[]; guard.array narrows to unknown[].
+      // Report it, but do not rewrite code that can depend on that element type.
+      const safe =
+        check.method !== 'array' && preservesNarrowing(source, check);
 
       if (
         (!strictNullChecks &&
           (check.method === 'nlx' ||
             check.method === 'ulx' ||
             check.method === 'nil')) ||
-        (!safe && !options?.reportUnsafe)
+        (!safe && !options?.reportUnsafe && check.method !== 'array')
       ) {
         return;
       }
@@ -375,10 +378,10 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
           value.type !== Node.SpreadElement
         ) {
           report(node, {
-method: 'array',
-value,
-negated: false
-});
+            method: 'array',
+            value,
+            negated: false,
+          });
         }
       },
       LogicalExpression(node) {

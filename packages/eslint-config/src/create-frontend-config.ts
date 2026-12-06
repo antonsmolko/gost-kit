@@ -13,9 +13,9 @@ export const createFrontendConfig = ({
   const tests = project.tests ?? ['src/**/*.test.ts', 'src/setupTests.ts'];
   const generated = project.generated ?? [];
   const authored = {
-files: source,
-ignores: generated
-};
+    files: source,
+    ignores: generated,
+  };
   const nodeRestrictions = [
     'process',
     'Buffer',
@@ -104,10 +104,10 @@ ignores: generated
         'max-lines-per-function': [
           'warn',
           {
-max: 80,
-skipBlankLines: true,
-skipComments: true
-},
+            max: 80,
+            skipBlankLines: true,
+            skipComments: true,
+          },
         ],
         'max-params': ['warn', 4],
         'no-console': ['error', { allow: ['warn', 'error'] }],
@@ -115,9 +115,9 @@ skipComments: true
         'no-warning-comments': [
           'warn',
           {
-terms: ['todo', 'fixme'],
-location: 'start'
-},
+            terms: ['todo', 'fixme'],
+            location: 'start',
+          },
         ],
         'prefer-template': 'error',
       },
@@ -156,9 +156,9 @@ location: 'start'
         'no-param-reassign': [
           'error',
           {
-props: true,
-ignorePropertyModificationsFor: names
-},
+            props: true,
+            ignorePropertyModificationsFor: names,
+          },
         ],
       },
     });

@@ -46,9 +46,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await rm(root, {
-recursive: true,
-force: true
-});
+    recursive: true,
+    force: true,
+  });
 });
 
 const config = async (file: string) => {
@@ -79,10 +79,10 @@ describe('frontend profile', () => {
     expect(effective.rules['max-lines-per-function']).toEqual([
       1,
       {
-max: 80,
-skipBlankLines: true,
-skipComments: true
-},
+        max: 80,
+        skipBlankLines: true,
+        skipComments: true,
+      },
     ]);
 
     expect(effective.rules['@typescript-eslint/no-unsafe-return'][0]).toBe(2);
@@ -136,9 +136,9 @@ skipComments: true
     expect(audit.rules['no-param-reassign']).toEqual([
       2,
       {
-props: true,
-ignorePropertyModificationsFor: ['counts']
-},
+        props: true,
+        ignorePropertyModificationsFor: ['counts'],
+      },
     ]);
   });
 

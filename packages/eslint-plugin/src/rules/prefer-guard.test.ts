@@ -21,9 +21,9 @@ const check = (
 };
 
 describe('prefer-guard frontend migration', () => {
-  it('fixes equivalent function, undefined and global Array checks', () => {
+  it('fixes equivalent function and undefined checks', () => {
     const result = check(
-      "export const read = (value: unknown) => [typeof value === 'function', typeof value !== 'undefined', Array.isArray(value)];",
+      "export const read = (value: unknown) => [typeof value === 'function', typeof value !== 'undefined'];",
     );
 
     expect(result.messages).toEqual([]);
@@ -32,9 +32,19 @@ describe('prefer-guard frontend migration', () => {
 
     expect(result.output).toContain('!guard.ulx(value)');
 
-    expect(result.output).toContain('guard.array(value)');
-
     expect(check(result.output).fixed).toBe(false);
+  });
+
+  it('reports array narrowing without changing any[] to unknown[] in a branch', () => {
+    const code =
+      'export const read = (value: unknown) => Array.isArray(value) ? value[0].name : undefined;';
+    const result = check(code);
+
+    expect(result.output).toBe(code);
+
+    expect(result.messages).toHaveLength(1);
+
+    expect(result.messages[0].ruleId).toBe('gost/prefer-guard');
   });
 
   it('preserves shadowed Array and undeclared typeof guards', () => {

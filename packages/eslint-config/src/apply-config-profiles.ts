@@ -1,3 +1,4 @@
+import { createFsdConfig } from './create-fsd-config';
 import type { Linter } from 'eslint';
 import ts from 'typescript-eslint';
 import { createFrontendConfig } from './create-frontend-config';
@@ -9,8 +10,12 @@ export const applyConfigProfiles = (
   layers: Linter.Config[],
   recommended: Linter.Config[] = [],
 ): Linter.Config[] => {
+  const architecture = options.profiles?.includes('fsd')
+    ? createFsdConfig(options)
+    : [];
+
   if (!options.profiles?.includes('frontend')) {
-    return layers;
+    return [...layers, ...architecture];
   }
 
   const generated = options.project?.generated ?? [];
@@ -21,11 +26,12 @@ export const applyConfigProfiles = (
     ...layers.map((layer) => {
       return layer.files
         ? {
-...layer,
-ignores: [...(layer.ignores ?? []), ...generated]
-}
+            ...layer,
+            ignores: [...(layer.ignores ?? []), ...generated],
+          }
         : layer;
     }),
     ...createFrontendConfig(options),
+    ...architecture,
   ];
 };

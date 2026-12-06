@@ -95,6 +95,16 @@ export const createSvelteConfig = async (
   return applyConfigProfiles(options, layers, [
     ...svelte.configs['flat/recommended'],
     {
+      name: 'gost-svelte/frontend/syntax',
+      files: ['**/*.svelte', '**/*.svelte.ts'],
+      languageOptions: {
+        parserOptions: {
+          parser: ts.parser,
+          extraFileExtensions: ['.svelte'],
+        },
+      },
+    },
+    {
       name: 'gost-svelte/frontend/correctness',
       files: ['src/**/*.svelte'],
       rules: {

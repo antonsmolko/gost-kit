@@ -1099,9 +1099,9 @@ test('frontend keeps generated checks untyped without applying component metrics
       tsconfigRootDir: root,
       profiles: ['frontend'],
       project: {
-source: ['src/**/*.{ts,svelte}'],
-generated: ['src/ui/**']
-},
+        source: ['src/**/*.{ts,svelte}'],
+        generated: ['src/ui/**'],
+      },
     }),
   });
   const component = await instance.calculateConfigForFile(
@@ -1120,11 +1120,11 @@ generated: ['src/ui/**']
   expect(component.rules['svelte/max-lines-per-block']).toEqual([
     1,
     {
-script: 200,
-template: 250,
-skipBlankLines: true,
-skipComments: true
-},
+      script: 200,
+      template: 250,
+      skipBlankLines: true,
+      skipComments: true,
+    },
   ]);
 
   expect(generated.rules['@typescript-eslint/no-unsafe-return'][0]).toBe(0);
@@ -1138,4 +1138,11 @@ skipComments: true
   expect(rune.languageOptions.parser.meta.name).toBe(
     'typescript-eslint/parser',
   );
+
+  const [parsed] = await instance.lintText(
+    '<script lang="ts">let value: number = 1;</script><span>{value}</span>',
+    { filePath: join(root, 'src/ui/View.svelte') },
+  );
+
+  expect(parsed.fatalErrorCount, JSON.stringify(parsed.messages)).toBe(0);
 });

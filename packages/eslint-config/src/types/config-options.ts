@@ -1,3 +1,4 @@
+import type { FsdOptions } from './fsd-options';
 import type { ConfigProfile } from './config-profile';
 import type { ProjectOptions } from './project-options';
 
@@ -8,4 +9,5 @@ export type ConfigOptions = {
   common?: boolean;
   profiles?: ConfigProfile[];
   project?: ProjectOptions;
+  fsd?: FsdOptions;
 };
