@@ -85,7 +85,9 @@ including application bootstrap allowances absent from `compositionRoots`.
 The package inherits `@stylistic/padding-line-between-statements` from the shared
 TypeScript policy. Adjacent variables may stay grouped; expression statements
 and function declarations are separated. Error severity and autofix require
-no local plugin registration. Stylistic 5.10.0 checks function bodies in Svelte
-scripts but skips the script root (tracked separately in #82). Markup is not
-formatted by this rule. Generated paths remain application-owned exclusions;
+no local plugin registration. A Svelte adapter applies the existing Stylistic
+rule to script roots as well as function bodies, with separate scopes for
+instance/module scripts. Options and severity can be overridden under the same
+rule ID. Selectors match the original Svelte AST. Markup is not formatted by
+this rule. Generated paths remain application-owned exclusions;
 see the README example.

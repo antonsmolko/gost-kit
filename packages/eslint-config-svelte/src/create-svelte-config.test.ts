@@ -957,7 +957,7 @@ test('presenter opt-in checks derived and template calculations without autofix'
   );
 
   const valid = await lint(
-    '<script lang="ts">import { namePresenter } from "./presenters"; const name = "Ada"; const view = $derived(namePresenter(name));</script><p>{view}</p>',
+    '<script lang="ts">import { namePresenter } from "./presenters";\n\nconst name = "Ada"; const view = $derived(namePresenter(name));</script><p>{view}</p>',
     'PresenterReady.svelte',
     instance,
   );
@@ -1017,12 +1017,12 @@ test.each([
   [
     'Padding.svelte',
     `<script lang="ts">\nconsole.info("root one");\nconsole.info("root two");\nconst label = "Run";\nconst run = () => {\n${paddingBody}\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n`,
-    `<script lang="ts">\nconsole.info("root one");\nconsole.info("root two");\nconst label = "Run";\nconst run = () => {\n${paddedBody}\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n`,
+    `<script lang="ts">\nconsole.info("root one");\n\nconsole.info("root two");\n\nconst label = "Run";\nconst run = () => {\n${paddedBody}\n};\n</script>\n<button type="button" onclick={run}>{label}</button><p>Unchanged</p>\n`,
   ],
   [
     'PaddingModule.svelte',
     `<script lang="ts" module>\nexport function read() {\n${paddingBody}\n}\nconsole.info("module one");\nconsole.info("module two");\n</script>\n<script lang="ts">\nconst run = () => {\n${paddingBody}\n};\n</script>\n<button type="button" onclick={run}>Run</button>\n`,
-    `<script lang="ts" module>\nexport function read() {\n${paddedBody}\n}\nconsole.info("module one");\nconsole.info("module two");\n</script>\n<script lang="ts">\nconst run = () => {\n${paddedBody}\n};\n</script>\n<button type="button" onclick={run}>Run</button>\n`,
+    `<script lang="ts" module>\nexport function read() {\n${paddedBody}\n}\n\nconsole.info("module one");\n\nconsole.info("module two");\n</script>\n<script lang="ts">\nconst run = () => {\n${paddedBody}\n};\n</script>\n<button type="button" onclick={run}>Run</button>\n`,
   ],
   [
     'PaddingJs.svelte',
@@ -1040,7 +1040,7 @@ test.each([
     `export const run = () => {\n${paddedBody}\n};\n`,
   ],
 ])(
-  'pads script function bodies in %s and preserves the documented root-script gap',
+  'pads script roots and nested function bodies in %s',
   async (filename, source, expected) => {
     const rule = '@stylistic/padding-line-between-statements';
     const result = await lint(source, filename);
@@ -1212,4 +1212,122 @@ test('does not expand a TS-only source scope to unrelated Svelte components', as
   expect(component.rules['svelte/max-lines-per-block']).toBeUndefined();
 
   expect(component.rules['svelte/no-target-blank']).toBeUndefined();
+});
+
+test('script-root padding respects generated exclusions and application overrides', async () => {
+  await mkdir(join(root, 'src/generated'), { recursive: true });
+
+  const config = await createSvelteConfig({
+    tsconfigRootDir: root,
+    profiles: ['frontend'],
+    project: {
+      source: ['src/**/*.{ts,svelte}'],
+      generated: ['src/generated/**'],
+    },
+  });
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: config,
+    fix: ({ ruleId }) => {
+      return ruleId === '@stylistic/padding-line-between-statements';
+    },
+  });
+  const source =
+    '<script lang="ts">console.info(1);console.info(2);</script><p>Keep</p>';
+  const authored = await lint(source, 'src/Padding.svelte', instance);
+  const generated = await lint(
+    source,
+    'src/generated/Padding.svelte',
+    instance,
+  );
+
+  expect(authored.output).toBe(
+    '<script lang="ts">console.info(1);\n\nconsole.info(2);</script><p>Keep</p>',
+  );
+
+  expect(generated.output).toBeUndefined();
+
+  const disabled = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: [
+      ...config,
+      { rules: { '@stylistic/padding-line-between-statements': 'off' } },
+    ],
+    fix: true,
+  });
+
+  expect(
+    (await lint(source, 'src/PaddingOff.svelte', disabled)).output,
+  ).toBeUndefined();
+});
+
+test('fixes object layout and script-root padding together and converges with Prettier', async () => {
+  const filename = 'PaddingObjects.svelte';
+  const source = [
+    '<script lang="ts">',
+    'const first = { one: 1, two: 2 };',
+    'const second = { value: 3 };',
+    'console.info(first);',
+    'console.info(second);',
+    '</script>',
+    '<p>{first.one}</p>',
+  ].join('\n');
+  const initial = await lint(source, filename);
+
+  expect(initial.messages).toContainEqual(
+    expect.objectContaining({
+      ruleId: '@stylistic/padding-line-between-statements',
+    }),
+  );
+
+  expect(initial.messages).toContainEqual(
+    expect.objectContaining({
+      ruleId: 'gost/object-literal-newlines',
+    }),
+  );
+
+  const fixer = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
+    fix: true,
+  });
+  const fixed = await lint(source, filename, fixer);
+
+  expect(fixed.messages).toEqual([]);
+
+  expect(fixed.output).toBe(
+    [
+      '<script lang="ts">',
+      'const first = {',
+      'one: 1,',
+      'two: 2',
+      '};',
+      'const second = { value: 3 };',
+      '',
+      'console.info(first);',
+      '',
+      'console.info(second);',
+      '</script>',
+      '<p>{first.one}</p>',
+    ].join('\n'),
+  );
+
+  const formatting = {
+    ...prettierConfig,
+    parser: 'svelte',
+    plugins: ['prettier-plugin-svelte'],
+  };
+  const formatted = await format(fixed.output ?? source, formatting);
+  const stable = await lint(formatted, filename, fixer);
+
+  expect(stable.messages).toEqual([]);
+
+  expect(stable.output).toBeUndefined();
+
+  expect(await format(formatted, formatting)).toBe(formatted);
+
+  compile(formatted, { filename });
 });

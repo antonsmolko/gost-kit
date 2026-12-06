@@ -8,6 +8,7 @@ import {
 import svelte from 'eslint-plugin-svelte';
 import ts from 'typescript-eslint';
 import { svelteRules } from './rules';
+import { adaptStatementPadding } from './adapt-statement-padding';
 
 export const createSvelteConfig = async (
   options: ConfigOptions,
@@ -94,7 +95,7 @@ export const createSvelteConfig = async (
     });
   }
 
-  return applyConfigProfiles(options, layers, [
+  return applyConfigProfiles(options, layers.map(adaptStatementPadding), [
     ...svelte.configs['flat/recommended'],
     {
       name: 'gost-svelte/frontend/syntax',
