@@ -167,10 +167,11 @@ registration and autofix. The application does not need a local
 `@stylistic/padding-line-between-statements` block.
 
 Adjacent variable declarations may remain grouped. Calls/await statements and
-function declarations receive the shared spacing policy. Stylistic 5.10.0
-checks function bodies inside typed Svelte scripts; it currently skips
-statements directly at the top level of `<script>` and `<script module>`.
-Top-level support is tracked in [#82](https://github.com/antonsmolko/gost-kit/issues/82).
+function declarations receive the shared spacing policy. The same rule checks
+function bodies and the roots of `<script>` and `<script module>`, including
+JavaScript scripts. The Svelte adapter delegates to Stylistic under the existing
+rule ID: severity, options, autofix and application overrides stay the same.
+Each script has an independent statement scope; other rules see the original AST.
 The rule does not format template markup. The shared Prettier config preserves
 the added blank lines.
 
