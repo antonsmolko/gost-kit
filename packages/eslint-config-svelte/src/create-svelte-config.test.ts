@@ -1090,3 +1090,52 @@ test.each([
     ).toEqual([]);
   },
 );
+
+test('frontend keeps generated checks untyped without applying component metrics to TypeScript', async () => {
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({
+      tsconfigRootDir: root,
+      profiles: ['frontend'],
+      project: {
+source: ['src/**/*.{ts,svelte}'],
+generated: ['src/ui/**']
+},
+    }),
+  });
+  const component = await instance.calculateConfigForFile(
+    join(root, 'src/View.svelte'),
+  );
+  const generated = await instance.calculateConfigForFile(
+    join(root, 'src/ui/View.svelte'),
+  );
+  const typescript = await instance.calculateConfigForFile(
+    join(root, 'src/feature.ts'),
+  );
+  const rune = await instance.calculateConfigForFile(
+    join(root, 'src/state.svelte.ts'),
+  );
+
+  expect(component.rules['svelte/max-lines-per-block']).toEqual([
+    1,
+    {
+script: 200,
+template: 250,
+skipBlankLines: true,
+skipComments: true
+},
+  ]);
+
+  expect(generated.rules['@typescript-eslint/no-unsafe-return'][0]).toBe(0);
+
+  expect(generated.rules['svelte/no-target-blank'][0]).toBe(2);
+
+  expect(generated.rules['svelte/max-lines-per-block']).toBeUndefined();
+
+  expect(typescript.rules['svelte/max-lines-per-block']).toBeUndefined();
+
+  expect(rune.languageOptions.parser.meta.name).toBe(
+    'typescript-eslint/parser',
+  );
+});
