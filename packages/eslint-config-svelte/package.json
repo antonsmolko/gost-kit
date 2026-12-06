@@ -1,6 +1,6 @@
 {
   "name": "@gost-kit/eslint-config-svelte",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "ESLint configuration for Svelte 5 with JavaScript and TypeScript rules.",
   "type": "module",
   "license": "MIT",
