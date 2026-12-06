@@ -1,6 +1,7 @@
 # Issue #85: ASC Admin ESLint baseline and migration inventory
 
-Status: audited baseline; public API and design pending agreement.
+Status: baseline audited; implementation and consumer evidence are linked in
+[the migration report](../../migrations/85-asc-admin/verification.md).
 
 ## Source of truth
 
@@ -141,17 +142,13 @@ routing. No second local or package rule should implement the same policy.
   This is source-layout debt. The profile must still reject production→e2e;
   migration must not turn that disable into an allow policy.
 
-## Delivery checks still pending
+## Delivery scope
 
-No product changes, migration, or validation of a replacement config have been
-performed. The next artifact is the agreed public API and full proposed consumer
-config, including an explanation if its structural data exceeds 80 lines.
-
-Implementation must compare effective configurations against this pinned baseline
-and identify every intentional difference. The integration must use packed public
-packages in the real consumer tree, not library source imports or an invented
-sample. Do not overwrite another agent's live ASC Admin branch. Coordinate an
-isolated consumer migration and the publication/version-pin sequence explicitly.
+The agreed profile approach is implemented and validated on packed public
+packages in an isolated copy of the real consumer. See the migration report for
+the final config, comparisons, checks and review corrections. The consumer patch
+contains no local policy implementation; version pins/lockfile installation are
+completed after the library release.
 
 Before final validation, check whether PR #93 moved and record the actual tested
 consumer SHA. Report app gates and browser-stand evidence separately from mocked

@@ -1,0 +1,1530 @@
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -36,7 +36,7 @@
+ - Пользовательский код импортирует слайсы через публичный `index.ts`: `$entities/session`, `$features/auth`, `$widgets/app-shell`, `$pages/dashboard`. Для shadcn-svelte использовать короткий barrel (`$shared/ui/card`), без `/index.js`. Внутри `src/shared/ui/**` остаётся формат импортов генератора; смешение намеренное.
+ - Общие проверки `unknown` — `guard` из `$shared/lib`; вспомогательные типы экспортируются там же. Каждый публичный тип хранится в отдельном файле `src/shared/lib/types/<kebab-case>.ts`, `index.ts` содержит только реэкспорты. Новые типы добавлять по реальной потребности, не дублируя встроенные utility types TypeScript и не вводя `any`.
+ - HTML-поля API и черновиков показывать только через `RichTextPreview` из `$shared/content`; прямой `{@html}` и `innerHTML` в других модулях запрещены. SVG не вставлять inline, PDF не встраивать в origin админки. Политика и ограничения production CSP — в [docs/content-security.md](docs/content-security.md).
+-- Для runtime-проверок в авторском коде применять `guard`, если метод семантически эквивалентен прямой проверке. Это обязательно проверяет `local/prefer-guard`; безопасные случаи исправляются `eslint --fix`. Список соответствий и исключений — в [docs/guards.md](docs/guards.md). Не переписывать `typeof number` на `guard.number` без проверки `NaN`/`Infinity`; не менять защитные `typeof` для отсутствующих глобалов. Генерируемые файлы, реализация guard и тесты исключены.
++- Для runtime-проверок в авторском коде применять `guard`, если метод семантически эквивалентен прямой проверке. Это обязательно проверяет `gost/prefer-guard`; безопасные случаи исправляются `eslint --fix`. Список соответствий и исключений — в [docs/guards.md](docs/guards.md). Не переписывать `typeof number` на `guard.number` без проверки `NaN`/`Infinity`; не менять защитные `typeof` для отсутствующих глобалов. Генерируемые файлы, реализация guard и тесты исключены.
+ - Форматирование — только через Prettier (`npm run format`), не спорить вручную об отступах/кавычках.
+ - Общие правила подключаются через `@gost-kit/eslint-config-svelte` с `common: true`, форматирование — через `@gost-kit/prettier-config`. Локальные слои ESLint задают границы импортов, контексты выполнения и исключения проекта.
+ - Правило пустых строк подключается из gost-kit: функции и последовательные выражения разделяются пустыми строками; соседние объявления переменных могут идти группой. Автофикс — ESLint, generated shadcn-файлы исключены.
+--- a/docs/guards.md
++++ b/docs/guards.md
+@@ -1,43 +1,19 @@
+ # Runtime-проверки в asc-admin
+ 
+-Типы TypeScript и OpenAPI-клиент не проверяют ответы во время выполнения. Для
+-проверки значений используем `guard` из `$shared/lib`. Это локальная конвенция
+-`asc-admin`: общая спецификация ASC (SPEC-06) требует runtime-валидацию, но не
+-диктует конкретный helper для `asc-web` или `asc-api`.
++Прикладной guard экспортируется через `$shared/lib`. Его runtime-семантика и
++типы проверяются тестами `src/shared/lib/guard.test.ts`.
+ 
+-В авторском TS и `<script lang="ts">` Svelte применяем `guard` вместо прямой
+-проверки, если методы точно совпадают по смыслу. Локальное правило ESLint
+-`local/prefer-guard` исправляет следующие выражения (`!==` даёт отрицание):
++ESLint-политику поставляет `gost/prefer-guard` из `@gost-kit/eslint-plugin` через
++профиль `frontend`. Собственной реализации правила в приложении нет. Конфиг
++задаёт только публичный модуль guard и путь реализации для безопасных импортов.
++Реализация и generated-файлы исключены из этой политики; базовые common-проверки
++в тестах сохраняются.
+ 
+-| Выражение                                | Замена                                               |
+-| ---------------------------------------- | ---------------------------------------------------- |
+-| `typeof value === 'string'`              | `guard.string(value)`                                |
+-| `typeof value === 'boolean'`             | `guard.boolean(value)`                               |
+-| `typeof value === 'function'`            | `guard.function(value)`                              |
+-| `typeof value === 'undefined'`           | `guard.ulx(value)`, только для объявленного значения |
+-| `Array.isArray(value)`                   | `guard.array(value)`, только для глобального `Array` |
+-| `value === null` / `value === undefined` | `guard.nlx(value)` / `guard.ulx(value)`              |
+-| `value === true` / `value === false`     | `guard.true(value)` / `guard.false(value)`           |
++Автофикс применяется только при сохранении сужения типов. Проверки функций и
++массивов требуют ручной замены: `Function`/`any[]` отличаются от
++`AnyFn`/`unknown[]`. Выражения в шаблоне без безопасного места для импорта
++диагностируются без автофикса.
+ 
+-Для проверок `null | undefined` вместе используем `guard.nil`; для наличия
+-значения — `guard.not.nil`. Для объектов без массивов — `guard.record`, для
+-непустой строки — `guard.stringFilled`. Для ID и положительных размеров —
+-`guard.positiveSafeInteger`; для абсолютных HTTP(S)-ссылок из API —
+-`guard.httpURL`. Относительные URL и `mailto:`/`tel:` в HTML обрабатывает
+-отдельная политика rich text. Такие составные выражения и локальные
+-дубли helper'ов разбираем вручную: механическая замена не всегда сохраняет
+-смысл или сужение типов.
+-
+-Не заменяем автоматически `typeof value === 'number'` на `guard.number`:
+-последний отвергает `NaN` и бесконечность. `typeof value === 'object'` не равен
+-`guard.record` из-за `null` и массивов. `typeof MissingGlobal === 'undefined'`
+-нельзя заменить вызовом guard: чтение необъявленного имени выбросит ошибку.
+-Сравнения с доменными значениями, `instanceof` пользовательских классов и
+-проверки со специально затенёнными глобалами также не переписываем.
+-
+-Правило не применяется к реализации `guard`, тестам и файлам, генерируемым
+-shadcn-svelte/OpenAPI. Если нужного метода нет, добавляем его в
+-`src/shared/lib/guard.ts` с тестами, проверив runtime-семантику и TypeScript
+-predicate; затем расширяем таблицу и ESLint только для безопасных соответствий.
+-Запускаем `npm run lint` и автоисправление через `npm run code:fix` (либо
+-точечно `npx eslint src --fix`).
++`guard.number` проверяет конечные числа, поэтому не заменяет любой `typeof number`.
++Относительные URL и `mailto:`/`tel:` обрабатывает политика rich text, а не
++`guard.httpURL`. Типы OpenAPI не заменяют runtime-валидацию ответа.
+--- a/eslint.config.ts
++++ b/eslint.config.ts
+@@ -1,113 +1,31 @@
+-/// <reference types="node" />
++import { createSvelteConfig } from '@gost-kit/eslint-config-svelte';
+ 
+-import { dirname } from 'node:path';
+-import { fileURLToPath } from 'node:url';
+-import {
+-  createSvelteConfig,
+-  createStoreBoundaryPolicies,
+-} from '@gost-kit/eslint-config-svelte';
+-import boundaries from 'eslint-plugin-boundaries';
+-import svelte from 'eslint-plugin-svelte';
+-import globals from 'globals';
+-import tseslint from 'typescript-eslint';
+-import { preferGuard } from './scripts/eslint-rules/prefer-guard.js';
+-
+-const tsconfigRootDir = dirname(fileURLToPath(import.meta.url));
+-
+-const generatedSourceFiles = [
+-  'src/shared/ui/**',
+-  'src/shared/lib/utils.ts',
+-  'src/shared/lib/*.svelte.ts',
+-];
+-
+-const gostConfig = await createSvelteConfig({
+-  tsconfigRootDir,
++export default await createSvelteConfig({
++  tsconfigRootDir: import.meta.dirname,
+   common: true,
+-});
+-
+-const standStoreFile = (fileInternalPath: string) => {
+-  return {
+-    element: {
+-      types: 'auth-v2-stand-store',
+-      fileInternalPath,
++  profiles: ['frontend', 'fsd'],
++  project: {
++    ignores: ['src/shared/api/schema.d.ts'],
++    generated: [
++      'src/shared/ui/**',
++      'src/shared/lib/utils.ts',
++      'src/shared/lib/*.svelte.ts',
++    ],
++    typescript: {
++      defaultProject: 'tsconfig.node.json',
++      allowDefaultProject: ['*.config.ts', 'e2e/*.ts'],
+     },
+-  };
+-};
+-
+-const standStorePolicies = createStoreBoundaryPolicies({
+-  store: { element: { types: 'auth-v2-stand-store' } },
+-  publicApi: standStoreFile('index.ts'),
+-  stateFactory: standStoreFile('fc/state.ts'),
+-  fcTypes: standStoreFile('fc/{action,effect,state}.ts'),
+-  bootstrap: standStoreFile('bootstrap.ts'),
+-  components: { file: { path: 'e2e/auth-v2/**/*.svelte' } },
+-  middleware: { file: { path: 'src/features/auth-v2/**/*.mdw.ts' } },
+-  reducers: { file: { path: 'src/features/auth-v2/**/domain/fc/reducer.ts' } },
+-  reducerTests: {
+-    file: { path: 'src/features/auth-v2/**/domain/fc/reducer.test.ts' },
+-  },
+-  compositionRoots: {
+-    file: { path: 'e2e/auth-v2/app/bootstrap-auth-stand.ts' },
+-  },
+-});
+-
+-const nodeOnlyGlobalRestrictions = [
+-  'process',
+-  'Buffer',
+-  '__dirname',
+-  '__filename',
+-  'module',
+-  'require',
+-].map((name) => {
+-  return {
+-    name,
+-    message: 'Node globals are not available in browser source.',
+-  };
+-});
+-
+-const testGlobalRestrictions = Object.keys(globals.vitest).map((name) => {
+-  return {
+-    name,
+-    message: 'Vitest globals are only available in test files.',
+-  };
+-});
+-
+-export default tseslint.config(
+-  {
+-    ignores: [
+-      'dist/',
+-      'node_modules/',
+-      '.agents/',
+-      '.claude/',
+-      '.superpowers/',
+-      'coverage/',
+-      'src/shared/api/schema.d.ts',
++    browser: [
++      'src/**/*.{ts,svelte}',
++      'e2e/auth-v2/{main.ts,app/bootstrap-auth-stand.ts}',
++      'e2e/auth-v2/**/*.{svelte,svelte.ts}',
+     ],
+-  },
+-  ...tseslint.configs.recommendedTypeChecked,
+-  ...svelte.configs['flat/recommended'],
+-  ...gostConfig.map((config) => {
+-    if (Array.isArray(config.files)) {
+-      return {
+-        ...config,
+-        ignores: [...(config.ignores ?? []), ...generatedSourceFiles],
+-      };
+-    }
+-
+-    return config;
+-  }),
+-  {
+-    name: 'project/default-export-entrypoints',
+-    files: [
++    defaultExports: [
+       '*.{config,auth-v2.config}.{js,ts}',
+       'src/{main.ts,app/index.ts,features/auth/login/ui/index.ts}',
+       'src/{pages,widgets}/*/index.ts',
+     ],
+-    rules: { 'import-x/no-default-export': 'off' },
+-  },
+-  {
+-    name: 'project/iteration',
+-    files: [
++    iteration: [
+       'src/**/*.test.ts',
+       'e2e/auth.spec.ts',
+       'scripts/**/*.{js,mjs}',
+@@ -116,625 +34,72 @@
+       'src/features/media/media-upload-task.ts',
+       'src/shared/lib/cookies.ts',
+     ],
+-    rules: { 'no-restricted-syntax': 'off' },
+-  },
+-  {
+-    name: 'project/sequential-async',
+-    files: [
++    sequentialAsync: [
+       'e2e/auth.spec.ts',
+       'scripts/{auth-audit.mjs,eslint-rules/use-boundaries-fixture.js}',
+       'src/app/mdw/create-sequence.ts',
+     ],
+-    rules: { 'no-await-in-loop': 'off' },
+-  },
+-  {
+-    name: 'project/auth-audit-counters',
+-    files: ['scripts/auth-audit.mjs'],
+-    rules: {
+-      'no-param-reassign': [
+-        'error',
+-        {
+-          props: true,
+-          ignorePropertyModificationsFor: ['counts'],
+-        },
+-      ],
++    mutableCounters: { 'scripts/auth-audit.mjs': ['counts'] },
++    guard: {
++      source: '$shared/lib',
++      implementation: 'src/shared/lib/guard.ts',
+     },
+   },
+-  {
+-    name: 'correctness/type-aware-typescript',
+-    files: ['**/*.{ts,svelte}'],
+-    languageOptions: {
+-      parserOptions: {
+-        projectService: {
+-          allowDefaultProject: ['*.config.ts', 'e2e/*.ts'],
+-          defaultProject: 'tsconfig.node.json',
++  fsd: {
++    rootFiles: ['src/{main.ts,setupTests.ts,vite-env.d.ts}'],
++    modules: [
++      {
++        path: 'src/features/auth',
++        role: 'feature-group',
++      },
++      {
++        path: 'src/features/auth/login',
++        role: 'features',
++      },
++      {
++        path: 'src/features/auth/login/ui',
++        role: 'feature-ui',
++      },
++      {
++        path: 'src/features/auth-v2/session',
++        role: 'features',
++        routing: 'app/routing/index.ts',
++      },
++      {
++        path: 'src/app/mdw',
++        role: 'middleware',
++      },
++      {
++        path: 'src/app/routing',
++        role: 'routing',
++      },
++      {
++        path: 'e2e/auth-v2',
++        role: 'stand',
++        routingRegistry: 'app/routing/routes.ts',
++      },
++    ],
++    stores: [
++      {
++        path: 'src/store',
++        publicConsumers: [
++          'src/{app,pages,widgets,features,entities}/**/*.{ts,svelte}',
++        ],
++        compositionRoots: ['src/app/App.svelte'],
++        sharedFactory: {
++          file: 'create-store.ts',
++          consumers: ['src/store/auth-v2-stand/bootstrap.ts'],
+         },
+-        tsconfigRootDir,
+       },
+-    },
+-    rules: {
+-      '@typescript-eslint/no-unnecessary-condition': 'error',
+-    },
++      {
++        path: 'src/store/auth-v2-stand',
++        features: ['src/features/auth-v2/session'],
++        components: ['e2e/auth-v2/**/*.svelte'],
++        middleware: ['src/features/auth-v2/**/*.mdw.ts'],
++        reducers: ['src/features/auth-v2/**/domain/fc/reducer.ts'],
++        reducerTests: ['src/features/auth-v2/**/domain/fc/reducer.test.ts'],
++        compositionRoots: ['e2e/auth-v2/app/bootstrap-auth-stand.ts'],
++      },
++    ],
+   },
+-  {
+-    ...tseslint.configs.disableTypeChecked,
+-    name: 'overrides/javascript-without-type-information',
+-    files: ['**/*.{js,mjs,cjs}'],
+-  },
+-  {
+-    name: 'overrides/browser',
+-    files: [
+-      'src/**/*.{ts,svelte}',
+-      'e2e/auth-v2/{main.ts,app/bootstrap-auth-stand.ts}',
+-      'e2e/auth-v2/**/*.{svelte,svelte.ts}',
+-    ],
+-    languageOptions: {
+-      globals: globals.browser,
+-    },
+-    rules: {
+-      'no-restricted-globals': ['error', ...nodeOnlyGlobalRestrictions],
+-    },
+-  },
+-  {
+-    name: 'overrides/browser-application',
+-    files: ['src/**/*.{ts,svelte}'],
+-    ignores: ['src/**/*.test.ts', 'src/setupTests.ts'],
+-    rules: {
+-      'no-restricted-globals': [
+-        'error',
+-        ...nodeOnlyGlobalRestrictions,
+-        ...testGlobalRestrictions,
+-      ],
+-    },
+-  },
+-  {
+-    name: 'overrides/vitest',
+-    files: ['src/**/*.test.ts', 'src/setupTests.ts'],
+-    languageOptions: {
+-      globals: globals.vitest,
+-    },
+-  },
+-  {
+-    name: 'overrides/node',
+-    files: [
+-      '*.config.{js,ts}',
+-      'e2e/**/*.ts',
+-      'eslint.config.ts',
+-      'scripts/**/*.{js,mjs,cjs,ts}',
+-    ],
+-    languageOptions: {
+-      globals: globals.node,
+-    },
+-  },
+-  {
+-    name: 'overrides/svelte-typescript',
+-    files: ['**/*.svelte', '**/*.svelte.ts'],
+-    languageOptions: {
+-      parserOptions: {
+-        extraFileExtensions: ['.svelte'],
+-        parser: tseslint.parser,
+-      },
+-    },
+-  },
+-  {
+-    ...tseslint.configs.disableTypeChecked,
+-    name: 'overrides/generated-without-type-information',
+-    files: generatedSourceFiles,
+-  },
+-  {
+-    name: 'architecture/feature-sliced-design',
+-    files: ['src/**/*.{ts,svelte}', 'e2e/auth-v2/**/*.{ts,svelte}'],
+-    ignores: ['src/shared/ui/**'],
+-    plugins: { boundaries },
+-    settings: {
+-      'import/resolver': {
+-        typescript: { project: './tsconfig.json' },
+-      },
+-      'boundaries/elements': [
+-        {
+-          type: 'auth-v2-stand',
+-          pattern: 'e2e/auth-v2',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'auth-v2-stand-store',
+-          pattern: 'src/store/auth-v2-stand',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'auth-v2-session',
+-          pattern: 'src/features/auth-v2/session',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'app-mdw',
+-          pattern: 'src/app/mdw',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'app-routing',
+-          pattern: 'src/app/routing',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'store',
+-          pattern: 'src/store',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'app',
+-          pattern: 'src/app',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'pages',
+-          pattern: 'src/pages/*',
+-          capture: ['slice'],
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'widgets',
+-          pattern: 'src/widgets/*',
+-          capture: ['slice'],
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'auth-login-ui',
+-          pattern: 'src/features/auth/login/ui',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'auth-login',
+-          pattern: 'src/features/auth/login',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'auth-feature',
+-          pattern: 'src/features/auth',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'features',
+-          pattern: 'src/features/*',
+-          capture: ['slice'],
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'entities',
+-          pattern: 'src/entities/*',
+-          capture: ['slice'],
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'shared',
+-          pattern: 'src/shared/*',
+-          capture: ['slice'],
+-          partialMatch: false,
+-        },
+-      ],
+-      'boundaries/files': [
+-        {
+-          category: 'root',
+-          pattern: 'src/{main.ts,setupTests.ts,vite-env.d.ts}',
+-        },
+-      ],
+-      'boundaries/ignore': ['src/shared/ui/**'],
+-    },
+-    rules: {
+-      'boundaries/dependencies': [
+-        'error',
+-        {
+-          default: 'disallow',
+-          policies: [
+-            {
+-              from: { element: { types: 'auth-v2-stand-store' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: { anyOf: ['auth-v2-session', 'shared'] },
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: {
+-                  types: 'auth-v2-stand-store',
+-                  fileInternalPath: 'bootstrap.ts',
+-                },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'store',
+-                    fileInternalPath: 'create-store.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'app-routing' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'app-mdw',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: {
+-                  types: {
+-                    anyOf: ['auth-login-ui', 'auth-login', 'auth-feature'],
+-                  },
+-                },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: { anyOf: ['entities', 'shared'] },
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: {
+-                  types: { anyOf: ['auth-login-ui', 'auth-feature'] },
+-                },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'auth-login',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: { types: { anyOf: ['app', 'pages', 'widgets'] } },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'auth-feature',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'app' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'auth-login-ui',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'store' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'shared',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: {
+-                  types: {
+-                    anyOf: [
+-                      'app',
+-                      'pages',
+-                      'widgets',
+-                      'features',
+-                      'entities',
+-                      'auth-login-ui',
+-                      'auth-login',
+-                      'auth-feature',
+-                    ],
+-                  },
+-                },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'store',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: {
+-                  types: 'app',
+-                  fileInternalPath: 'App.svelte',
+-                },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'store',
+-                    fileInternalPath: 'bootstrap.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { file: { categories: 'root' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'app',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'app' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: {
+-                      anyOf: [
+-                        'pages',
+-                        'widgets',
+-                        'features',
+-                        'entities',
+-                        'shared',
+-                      ],
+-                    },
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'pages' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: {
+-                      anyOf: ['widgets', 'features', 'entities', 'shared'],
+-                    },
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'widgets' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: { anyOf: ['features', 'entities', 'shared'] },
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: { types: { anyOf: ['features', 'auth-v2-session'] } },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: { anyOf: ['entities', 'shared'] },
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'entities' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'shared',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: { element: { types: 'shared' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'shared',
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            ...standStorePolicies,
+-          ],
+-        },
+-      ],
+-      'boundaries/no-unknown-files': 'error',
+-      'no-restricted-imports': [
+-        'error',
+-        {
+-          patterns: [
+-            {
+-              group: [
+-                '$pages/*/*',
+-                '$widgets/*/*',
+-                '$entities/*/*',
+-                '$shared/api/*',
+-                '$shared/config/*',
+-                '$shared/lib/*',
+-                '$shared/ui/*/*',
+-              ],
+-              message: 'Import the slice through its public index.',
+-            },
+-            {
+-              regex:
+-                '^\\$features/(?!(?:auth/login/ui|auth-v2/(?:session(?:/app/routing)?))$)[^/]+/.+',
+-              message: 'Import the slice through its public index.',
+-            },
+-            {
+-              group: ['$shared/ui/*/index.js'],
+-              message: 'Use the short shadcn-svelte barrel import.',
+-            },
+-          ],
+-        },
+-      ],
+-    },
+-  },
+-  {
+-    name: 'architecture/auth-v2-stand',
+-    files: ['e2e/auth-v2/**/*.{ts,svelte}'],
+-    rules: {
+-      'boundaries/dependencies': [
+-        'error',
+-        {
+-          default: 'disallow',
+-          checkUnknownLocals: true,
+-          policies: [
+-            {
+-              from: { element: { types: 'auth-v2-stand' } },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: {
+-                      anyOf: ['app-routing', 'shared'],
+-                    },
+-                    fileInternalPath: 'index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            {
+-              from: {
+-                element: {
+-                  types: 'auth-v2-stand',
+-                  fileInternalPath: 'app/routing/routes.ts',
+-                },
+-              },
+-              allow: {
+-                to: {
+-                  element: {
+-                    types: 'auth-v2-session',
+-                    fileInternalPath: 'app/routing/index.ts',
+-                  },
+-                },
+-              },
+-            },
+-            ...standStorePolicies,
+-          ],
+-        },
+-      ],
+-    },
+-  },
+-  {
+-    name: 'architecture/shared-ui-store',
+-    files: ['src/shared/ui/**/*.{ts,svelte}'],
+-    plugins: { boundaries },
+-    settings: {
+-      'import/resolver': { typescript: { project: './tsconfig.json' } },
+-      'boundaries/elements': [
+-        {
+-          type: 'store',
+-          pattern: 'src/store',
+-          partialMatch: false,
+-        },
+-        {
+-          type: 'shared',
+-          pattern: 'src/shared/*',
+-          partialMatch: false,
+-        },
+-      ],
+-    },
+-    rules: {
+-      'boundaries/dependencies': [
+-        'error',
+-        {
+-          default: 'allow',
+-          policies: [{ disallow: { to: { element: { types: 'store' } } } }],
+-        },
+-      ],
+-    },
+-  },
+-  {
+-    name: 'readability/prefer-guard',
+-    files: ['src/**/*.{ts,svelte}'],
+-    ignores: [
+-      ...generatedSourceFiles,
+-      'src/shared/api/schema.d.ts',
+-      'src/shared/lib/guard.ts',
+-      'src/**/*.test.ts',
+-      'src/setupTests.ts',
+-    ],
+-    plugins: { local: { rules: { 'prefer-guard': preferGuard } } },
+-    rules: { 'local/prefer-guard': 'error' },
+-  },
+-  {
+-    name: 'maintainability/project-source',
+-    files: ['src/**/*.{ts,svelte}'],
+-    ignores: generatedSourceFiles,
+-    rules: {
+-      complexity: ['warn', 10],
+-      'func-style': ['error', 'expression', { allowArrowFunctions: true }],
+-      'max-depth': ['warn', 4],
+-      'max-lines-per-function': [
+-        'warn',
+-        {
+-          max: 80,
+-          skipBlankLines: true,
+-          skipComments: true,
+-        },
+-      ],
+-      'max-params': ['warn', 4],
+-      'no-console': ['error', { allow: ['warn', 'error'] }],
+-      'no-implicit-coercion': 'error',
+-      'no-warning-comments': [
+-        'warn',
+-        {
+-          terms: ['todo', 'fixme'],
+-          location: 'start',
+-        },
+-      ],
+-      'prefer-template': 'error',
+-    },
+-  },
+-  {
+-    name: 'correctness/svelte',
+-    files: ['src/**/*.svelte'],
+-    rules: {
+-      'svelte/no-target-blank': 'error',
+-      'svelte/prefer-const': 'error',
+-    },
+-  },
+-  {
+-    name: 'maintainability/svelte-project-source',
+-    files: ['src/**/*.svelte'],
+-    ignores: generatedSourceFiles,
+-    rules: {
+-      'svelte/max-lines-per-block': [
+-        'warn',
+-        {
+-          script: 200,
+-          template: 250,
+-          skipBlankLines: true,
+-          skipComments: true,
+-        },
+-      ],
+-    },
+-  },
+-);
++});
+--- a/package.json
++++ b/package.json
+@@ -34,7 +34,7 @@
+   },
+   "devDependencies": {
+     "@fontsource-variable/inter": "^5.3.0",
+-    "@gost-kit/eslint-config-svelte": "0.4.0",
++    "@gost-kit/eslint-config-svelte": "0.5.0",
+     "@gost-kit/prettier-config": "0.1.1",
+     "@internationalized/date": "^3.12.4",
+     "@lucide/svelte": "^1.47.0",
+@@ -48,10 +48,7 @@
+     "bits-ui": "^2.19.2",
+     "clsx": "^2.1.1",
+     "eslint": "^10.14.0",
+-    "eslint-import-resolver-typescript": "^4.4.5",
+-    "eslint-plugin-boundaries": "^7.0.0",
+-    "eslint-plugin-svelte": "3.24.0",
+-    "globals": "^17.12.0",
++    "eslint-plugin-boundaries": "7.0.0",
+     "jiti": "^2.7.0",
+     "jsdom": "^29.1.1",
+     "mode-watcher": "^1.1.0",
+@@ -66,7 +63,6 @@
+     "tailwind-variants": "^3.3.1",
+     "tw-animate-css": "^1.4.0",
+     "typescript": "^5.9.3",
+-    "typescript-eslint": "8.72.1",
+     "vite": "^8.3.0",
+     "vitest": "^5.0.0"
+   }
+--- a/scripts/eslint-rules/use-boundaries-fixture.js
++++ b/scripts/eslint-rules/use-boundaries-fixture.js
+@@ -2,7 +2,6 @@
+ import { tmpdir } from 'node:os';
+ import path from 'node:path';
+ import { ESLint } from 'eslint';
+-import tseslint from 'typescript-eslint';
+ import { afterAll, beforeAll } from 'vitest';
+ import config from '../../eslint.config.ts';
+ 
+@@ -47,20 +46,28 @@
+       overrideConfigFile: true,
+       overrideConfig: config
+         .filter(({ name }) => {
+-          return (
+-            name === 'architecture/feature-sliced-design' ||
+-            name === 'architecture/auth-v2-stand' ||
+-            name === 'architecture/shared-ui-store'
+-          );
++          return name?.startsWith('gost/fsd');
+         })
+         .map((architecture) => {
+           return {
+             ...architecture,
+-            languageOptions: { parser: tseslint.parser },
++            languageOptions: {
++              parser: config.find((layer) => {
++                return layer.languageOptions?.parser;
++              })?.languageOptions.parser,
++            },
+             settings: {
+               ...architecture.settings,
+               'boundaries/root-path': root,
+-              'import/resolver': { typescript: { project: tsconfig } },
++              'import/resolver': Object.fromEntries(
++                Object.keys(
++                  config.find((layer) => {
++                    return layer.settings?.['import/resolver'];
++                  }).settings['import/resolver'],
++                ).map((name) => {
++                  return [name, { project: tsconfig }];
++                }),
++              ),
+             },
+           };
+         }),
+--- a/scripts/eslint-rules/auth-boundaries.test.js
++++ b/scripts/eslint-rules/auth-boundaries.test.js
+@@ -4,6 +4,7 @@
+ const lint = useBoundariesFixture([
+   'src/app/routes.ts',
+   'src/features/auth/index.ts',
++  'src/features/auth-v2/session/index.ts',
+   'src/features/auth/login/index.ts',
+   'src/features/auth/login/domain/lib/validate-credentials.ts',
+   'src/features/auth/login/ui/index.ts',
+@@ -32,6 +33,17 @@
+ });
+ 
+ it.each([
++  [
++    'app/routes.ts',
++    '$features/auth/login',
++    ['no-restricted-imports', 'boundaries/dependencies'],
++  ],
++  ['app/routes.ts', '$features/auth-v2/session', ['boundaries/dependencies']],
++  [
++    'pages/one/index.ts',
++    '$features/auth/login',
++    ['no-restricted-imports', 'boundaries/dependencies'],
++  ],
+   [
+     'app/routes.ts',
+     '$features/auth/login/ui/pages/login-page-presenter',
+--- a/scripts/eslint-rules/store-boundaries.test.js
++++ b/scripts/eslint-rules/store-boundaries.test.js
+@@ -3,6 +3,10 @@
+ 
+ const lint = useBoundariesFixture([
+   'src/store/index.ts',
++  'src/app/routing/create-app-router.ts',
++  'src/app/mdw/create-sequence.ts',
++  'src/features/auth-v2/session/index.ts',
++  'src/features/auth-v2/session/domain/fc/reducer.ts',
+   'src/store/bootstrap.ts',
+   'src/store/context.ts',
+   'src/store/create-store.ts',
+@@ -102,6 +106,9 @@
+ });
+ 
+ it.each([
++  ['src/app/routing/create-app-router.ts', 'import "$store";'],
++  ['src/app/mdw/create-sequence.ts', 'import "$store";'],
++  ['src/features/auth-v2/session/domain/fc/reducer.ts', 'import "$store";'],
+   ['src/features/one/index.ts', 'import "../../store/context";'],
+   ['src/app/index.ts', 'import "../store/bootstrap";'],
+   ['src/app/App.svelte', 'import "../store/create-store";'],
+--- a/scripts/eslint-rules/prefer-guard.js
++++ /dev/null
+@@ -1,310 +0,0 @@
+-import path from 'node:path';
+-
+-const TYPEOF_GUARDS = {
+-  boolean: 'boolean',
+-  function: 'function',
+-  string: 'string',
+-  undefined: 'ulx',
+-};
+-
+-const findBinding = (sourceCode, node, name) => {
+-  let scope = sourceCode.getScope(node);
+-
+-  while (scope) {
+-    const binding = scope.set.get(name);
+-
+-    if (binding) {
+-      return binding;
+-    }
+-
+-    scope = scope.upper;
+-  }
+-
+-  return undefined;
+-};
+-
+-const isDeclared = (binding) => {
+-  return binding?.defs.length > 0;
+-};
+-
+-const isRuntimeDeclared = (binding) => {
+-  return binding?.defs.some((definition) => {
+-    return !definition.node.declare && !definition.parent?.declare;
+-  });
+-};
+-
+-const importSource = (filename) => {
+-  const sharedLib = `${path.sep}src${path.sep}shared${path.sep}lib${path.sep}`;
+-
+-  const sharedLibIndex = filename.lastIndexOf(sharedLib);
+-
+-  if (sharedLibIndex === -1) {
+-    return '$shared/lib';
+-  }
+-
+-  const guardPath = path.join(
+-    filename.slice(0, sharedLibIndex + sharedLib.length),
+-    'guard',
+-  );
+-
+-  const relative = path.relative(path.dirname(filename), guardPath);
+-
+-  const posix = relative.split(path.sep).join('/');
+-
+-  return posix.startsWith('.') ? posix : `./${posix}`;
+-};
+-
+-const isGuardImport = (binding, source) => {
+-  return binding?.defs.some((definition) => {
+-    return (
+-      definition.type === 'ImportBinding' &&
+-      definition.node.imported?.name === 'guard' &&
+-      definition.parent.source.value === source
+-    );
+-  });
+-};
+-
+-const insertionPoint = (sourceCode, filename) => {
+-  if (filename.endsWith('.svelte')) {
+-    const scripts = sourceCode.text.matchAll(/<script\b[^>]*>/g);
+-
+-    for (const script of scripts) {
+-      if (!/\bmodule\b|context\s*=\s*['"]module['"]/.test(script[0])) {
+-        return script.index + script[0].length;
+-      }
+-    }
+-
+-    return undefined;
+-  }
+-
+-  const firstStatement = sourceCode.ast.body[0];
+-
+-  const leadingComments = sourceCode.getAllComments().filter((comment) => {
+-    return comment.range[1] <= firstStatement.range[0];
+-  });
+-
+-  const lastComment = leadingComments.at(-1);
+-
+-  if (
+-    leadingComments.length > 0 &&
+-    sourceCode.text.slice(0, leadingComments[0].range[0]).trim() === '' &&
+-    (firstStatement.type === 'ImportDeclaration' ||
+-      /\n\s*\n/.test(
+-        sourceCode.text.slice(lastComment.range[1], firstStatement.range[0]),
+-      ))
+-  ) {
+-    return firstStatement.range[0];
+-  }
+-
+-  return 0;
+-};
+-
+-const namedImportPoint = (sourceCode, source, node) => {
+-  const statements = sourceCode.ast.body.flatMap((statement) => {
+-    if (statement.type === 'SvelteScriptElement') {
+-      return statement.range[0] <= node.range[0] &&
+-        node.range[1] <= statement.range[1]
+-        ? statement.body
+-        : [];
+-    }
+-
+-    return [statement];
+-  });
+-
+-  const declaration = statements.find((statement) => {
+-    return (
+-      statement.type === 'ImportDeclaration' &&
+-      statement.source.value === source &&
+-      statement.importKind !== 'type' &&
+-      statement.specifiers.some((specifier) => {
+-        return specifier.type === 'ImportSpecifier';
+-      })
+-    );
+-  });
+-
+-  if (!declaration) {
+-    return undefined;
+-  }
+-
+-  const brace = sourceCode.text.indexOf('{', declaration.range[0]);
+-
+-  return brace < declaration.range[1] ? brace + 1 : undefined;
+-};
+-
+-const argumentText = (sourceCode, node) => {
+-  const value = sourceCode.getText(node);
+-
+-  return node.type === 'SequenceExpression' ? `(${value})` : value;
+-};
+-
+-export const preferGuard = {
+-  meta: {
+-    type: 'suggestion',
+-    docs: {
+-      description: 'Use shared guard predicates for equivalent runtime checks.',
+-    },
+-    fixable: 'code',
+-    messages: {
+-      preferGuard: 'Use guard.{{name}} for this runtime check.',
+-      shadowedGuard:
+-        'Use guard.{{name}} here; the local guard binding prevents an automatic fix.',
+-    },
+-  },
+-  create(context) {
+-    const sourceCode = context.sourceCode;
+-
+-    const source = importSource(context.filename);
+-
+-    const report = (node, value, name, negated = false) => {
+-      const binding = findBinding(sourceCode, node, 'guard');
+-
+-      const imported = isGuardImport(binding, source);
+-
+-      const canImport =
+-        !binding && insertionPoint(sourceCode, context.filename) !== undefined;
+-
+-      context.report({
+-        node,
+-        messageId: binding && !imported ? 'shadowedGuard' : 'preferGuard',
+-        data: { name },
+-        fix:
+-          imported || canImport
+-            ? (fixer) => {
+-                const call = `guard.${name}(${argumentText(sourceCode, value)})`;
+-
+-                const replacement = negated ? `!${call}` : call;
+-
+-                const edits = [fixer.replaceText(node, replacement)];
+-
+-                if (!imported) {
+-                  const namedPoint = namedImportPoint(sourceCode, source, node);
+-
+-                  if (namedPoint !== undefined) {
+-                    edits.push(
+-                      fixer.insertTextAfterRange(
+-                        [namedPoint, namedPoint],
+-                        ' guard,',
+-                      ),
+-                    );
+-                  } else {
+-                    const point = insertionPoint(sourceCode, context.filename);
+-
+-                    const prefix = context.filename.endsWith('.svelte')
+-                      ? '\n  '
+-                      : '';
+-
+-                    const suffix = context.filename.endsWith('.svelte')
+-                      ? ''
+-                      : '\n';
+-
+-                    edits.push(
+-                      fixer.insertTextAfterRange(
+-                        [point, point],
+-                        `${prefix}import { guard } from '${source}';${suffix}`,
+-                      ),
+-                    );
+-                  }
+-                }
+-
+-                return edits;
+-              }
+-            : undefined,
+-      });
+-    };
+-
+-    return {
+-      BinaryExpression(node) {
+-        if (node.operator !== '===' && node.operator !== '!==') {
+-          return;
+-        }
+-
+-        const typeCheck = [node.left, node.right].find((side) => {
+-          return side.type === 'UnaryExpression' && side.operator === 'typeof';
+-        });
+-
+-        const typeName = typeCheck === node.left ? node.right : node.left;
+-
+-        if (
+-          typeCheck &&
+-          typeName.type === 'Literal' &&
+-          typeof typeName.value === 'string'
+-        ) {
+-          const name = TYPEOF_GUARDS[typeName.value];
+-
+-          if (!name) {
+-            return;
+-          }
+-
+-          const value = typeCheck.argument;
+-
+-          // typeof an undeclared identifier is safe; a function call is not.
+-          if (
+-            value.type === 'Identifier' &&
+-            !isRuntimeDeclared(findBinding(sourceCode, value, value.name))
+-          ) {
+-            return;
+-          }
+-
+-          report(node, value, name, node.operator === '!==');
+-
+-          return;
+-        }
+-
+-        const literal = [node.left, node.right].find((side) => {
+-          return (
+-            side.type === 'Literal' && [null, true, false].includes(side.value)
+-          );
+-        });
+-
+-        const value = literal === node.left ? node.right : node.left;
+-
+-        if (literal) {
+-          report(
+-            node,
+-            value,
+-            literal.value === null ? 'nlx' : String(literal.value),
+-            node.operator === '!==',
+-          );
+-
+-          return;
+-        }
+-
+-        const undefinedNode = [node.left, node.right].find((side) => {
+-          return side.type === 'Identifier' && side.name === 'undefined';
+-        });
+-
+-        if (
+-          undefinedNode &&
+-          !isDeclared(findBinding(sourceCode, undefinedNode, 'undefined'))
+-        ) {
+-          report(
+-            node,
+-            undefinedNode === node.left ? node.right : node.left,
+-            'ulx',
+-            node.operator === '!==',
+-          );
+-        }
+-      },
+-      CallExpression(node) {
+-        const callee = node.callee;
+-
+-        if (
+-          callee.type !== 'MemberExpression' ||
+-          callee.computed ||
+-          callee.optional ||
+-          callee.object.type !== 'Identifier' ||
+-          callee.object.name !== 'Array' ||
+-          callee.property.type !== 'Identifier' ||
+-          callee.property.name !== 'isArray' ||
+-          node.arguments.length !== 1 ||
+-          node.arguments[0].type === 'SpreadElement' ||
+-          isDeclared(findBinding(sourceCode, callee.object, 'Array'))
+-        ) {
+-          return;
+-        }
+-
+-        report(node, node.arguments[0], 'array');
+-      },
+-    };
+-  },
+-};
+--- a/scripts/eslint-rules/prefer-guard.d.ts
++++ /dev/null
+@@ -1,3 +0,0 @@
+-import type { Rule } from 'eslint';
+-
+-export const preferGuard: Rule.RuleModule;
+--- a/scripts/eslint-rules/prefer-guard.test.js
++++ /dev/null
+@@ -1,187 +0,0 @@
+-import { Linter, RuleTester } from 'eslint';
+-import svelte from 'eslint-plugin-svelte';
+-import tseslint from 'typescript-eslint';
+-import { expect, it } from 'vitest';
+-import { preferGuard } from './prefer-guard.js';
+-
+-const svelteParser = svelte.configs['flat/recommended'].find((config) => {
+-  return config.name === 'svelte:base:setup-for-svelte';
+-}).languageOptions.parser;
+-
+-const tester = new RuleTester({
+-  languageOptions: {
+-    parser: tseslint.parser,
+-    parserOptions: { ecmaVersion: 'latest' },
+-  },
+-});
+-
+-tester.run('prefer-guard', preferGuard, {
+-  valid: [
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "typeof MissingGlobal === 'undefined';",
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "declare const MissingGlobal: unknown; typeof MissingGlobal === 'undefined';",
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "const value: unknown = 1; typeof value === 'number'; typeof value === 'object'; value == null;",
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: 'const Array = { isArray: () => true }; Array.isArray([]);',
+-    },
+-  ],
+-  invalid: [
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "const value: unknown = 'x'; typeof value === 'string';",
+-      output:
+-        "import { guard } from '$shared/lib';\nconst value: unknown = 'x'; guard.string(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "import { guard } from '$shared/lib'; const value: unknown = 'x'; typeof value !== 'string';",
+-      output:
+-        "import { guard } from '$shared/lib'; const value: unknown = 'x'; !guard.string(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "import { cookies } from '$shared/lib'; const value: unknown = 'x'; typeof value === 'string';",
+-      output:
+-        "import { guard, cookies } from '$shared/lib'; const value: unknown = 'x'; guard.string(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: 'const value: unknown = []; Array.isArray(value);',
+-      output:
+-        "import { guard } from '$shared/lib';\nconst value: unknown = []; guard.array(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/shared/lib/cookies.ts',
+-      code: 'const value: unknown = null; value === null;',
+-      output:
+-        "import { guard } from './guard';\nconst value: unknown = null; guard.nlx(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/shared/lib/types/probe.ts',
+-      code: 'const value: unknown = null; value === null;',
+-      output:
+-        "import { guard } from '../guard';\nconst value: unknown = null; guard.nlx(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/shared/lib/deep/nested/probe.ts',
+-      code: 'const value: unknown = null; value === null;',
+-      output:
+-        "import { guard } from '../../guard';\nconst value: unknown = null; guard.nlx(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/shared/lib/cookies.ts',
+-      code: '/** Module header. */\n\nconst value: unknown = null; value === null;',
+-      output:
+-        "/** Module header. */\n\nimport { guard } from './guard';\nconst value: unknown = null; guard.nlx(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "/** Module header. */\nimport { other } from './other';\nconst value: unknown = null; value === null;",
+-      output:
+-        "/** Module header. */\nimport { guard } from '$shared/lib';\nimport { other } from './other';\nconst value: unknown = null; guard.nlx(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "/** Module header. */\nimport { other } from '$shared/lib';\nconst value: unknown = null; value === null;",
+-      output:
+-        "/** Module header. */\nimport { guard, other } from '$shared/lib';\nconst value: unknown = null; guard.nlx(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: '/** Describes value. */\nconst value: unknown = null; value === null;',
+-      output:
+-        "import { guard } from '$shared/lib';\n/** Describes value. */\nconst value: unknown = null; guard.nlx(value);",
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: 'const value: unknown = undefined; value !== undefined; value === false;',
+-      output:
+-        "import { guard } from '$shared/lib';\nconst value: unknown = undefined; !guard.ulx(value); value === false;",
+-      errors: [{ messageId: 'preferGuard' }, { messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/check.ts',
+-      code: "const guard = 1; const value: unknown = 'x'; typeof value === 'string';",
+-      output: null,
+-      errors: [{ messageId: 'shadowedGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/App.svelte',
+-      languageOptions: {
+-        parser: svelteParser,
+-        parserOptions: {
+-          parser: tseslint.parser,
+-          extraFileExtensions: ['.svelte'],
+-        },
+-      },
+-      code: '<script lang="ts">\n  const value: unknown = null;\n  const empty = value === null;\n</script>\n',
+-      output:
+-        '<script lang="ts">\n  import { guard } from \'$shared/lib\';\n  const value: unknown = null;\n  const empty = guard.nlx(value);\n</script>\n',
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-    {
+-      filename: '/repo/src/app/App.svelte',
+-      languageOptions: {
+-        parser: svelteParser,
+-        parserOptions: {
+-          parser: tseslint.parser,
+-          extraFileExtensions: ['.svelte'],
+-        },
+-      },
+-      code: '<script lang="ts">\n  import { cookies } from \'$shared/lib\';\n  const value: unknown = null;\n  const empty = value === null;\n</script>\n',
+-      output:
+-        '<script lang="ts">\n  import { guard, cookies } from \'$shared/lib\';\n  const value: unknown = null;\n  const empty = guard.nlx(value);\n</script>\n',
+-      errors: [{ messageId: 'preferGuard' }],
+-    },
+-  ],
+-});
+-
+-it('fixes multiple checks over successive passes without changing a clean file', () => {
+-  const linter = new Linter();
+-
+-  const config = {
+-    files: ['**/*.ts'],
+-    languageOptions: { parser: tseslint.parser },
+-    plugins: { local: { rules: { 'prefer-guard': preferGuard } } },
+-    rules: { 'local/prefer-guard': 'error' },
+-  };
+-
+-  const input =
+-    'const value: unknown = null; value === null; value !== undefined;';
+-
+-  const filename = `${process.cwd()}/src/app/check.ts`;
+-
+-  const first = linter.verifyAndFix(input, [config], { filename });
+-
+-  expect(first.messages).toEqual([]);
+-
+-  expect(first.output).toContain('guard.nlx(value)');
+-
+-  expect(first.output).toContain('!guard.ulx(value)');
+-
+-  const second = linter.verifyAndFix(first.output, [config], { filename });
+-
+-  expect(second.fixed).toBe(false);
+-
+-  expect(second.output).toBe(first.output);
+-});

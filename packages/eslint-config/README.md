@@ -260,3 +260,73 @@ formatting policy.
 
 For Svelte script support and generated-source exclusions, see the
 [Svelte config documentation](https://github.com/antonsmolko/gost-kit/tree/main/packages/eslint-config-svelte#statement-spacing).
+
+## Frontend and FSD profiles
+
+Existing calls keep the base policy. Opt into the frontend policy to get browser,
+Node tooling and Vitest environments, recommended typed correctness and source
+maintainability checks without importing upstream configs or registering plugins:
+
+```ts
+import { createConfig } from '@gost-kit/eslint-config';
+
+export default createConfig({
+  tsconfigRootDir: import.meta.dirname,
+  common: true,
+  profiles: ['frontend', 'fsd'],
+  project: {
+    generated: ['src/shared/ui/**'],
+    typescript: {
+      defaultProject: 'tsconfig.node.json',
+      allowDefaultProject: ['*.config.ts'],
+    },
+  },
+  fsd: {
+    stores: [
+      {
+        path: 'src/store',
+        components: ['src/features/**/*.svelte'],
+        middleware: ['src/features/**/*.mdw.ts'],
+        reducers: ['src/features/**/domain/fc/reducer.ts'],
+        reducerTests: ['src/features/**/domain/fc/reducer.test.ts'],
+        compositionRoots: ['src/app/bootstrap.ts'],
+      },
+    ],
+  },
+});
+```
+
+FSD is optional: use `profiles: ['frontend']` for applications with another
+architecture. Its boundaries peer is exactly `eslint-plugin-boundaries@7.0.0`;
+install it explicitly with strict peer managers. The config owns plugin
+registration and its runtime TypeScript resolver `4.4.5` and globals `17.12.0`.
+Do not register boundaries or append another recommended TS/Svelte config.
+
+`ProjectOptions` declares `source`, `browser`, `node`, `tests`, `generated`,
+`ignores`, `defaultExports`, `iteration`, `sequentialAsync`, `mutableCounters`,
+`typescript` and `guard` roles. Paths/globs are relative to `tsconfigRootDir`;
+source defaults to `src/**/*.{ts,svelte}`, tests to `src/**/*.test.ts` and
+`src/setupTests.ts`. Node defaults cover root JS/TS configs, e2e TS and scripts.
+Generated source keeps recommended checks but skips typed and authored rules.
+Generated shared UI keeps its import freedom except access to root stores and
+production-to-stand dependencies.
+
+`FsdOptions` declares a source `root` (default `src`), optional UI root `ui`,
+`rootFiles`, special `modules` with semantic roles and `stores`. Standard FSD
+layers use public `index.ts` entrypoints. Specific nested modules take precedence. Declared feature scopes are owned by
+their group/store by default; `public: true` exposes a standalone custom feature.
+Aliases are read from tsconfig. Relative imports within a module stay available;
+deep alias imports must use a public entry. Unknown source files are errors.
+Store consumer roles are optional; omitted roles grant no access. Middleware
+receives type-only public store imports; reducer tests can use `fc/state.ts`.
+Store paths for public/types/state/bootstrap files can override the conventions.
+`publicConsumers` is an explicit legacy public-context role; narrower FC roles
+retain their restrictions even if those globs overlap. Routing/middleware modules
+and scopes owned by another store do not inherit that legacy access.
+
+The frontend profile uses warnings for complexity (10), nesting (4), function
+length (80) and parameters (4), preserving the existing source policy. Other
+checks remain errors. No profile is added implicitly by `common: true`.
+
+See the [complete ASC Admin migration and verification](https://github.com/antonsmolko/gost-kit/tree/main/docs/migrations/85-asc-admin)
+for a full project config and the mapping of all former local blocks.

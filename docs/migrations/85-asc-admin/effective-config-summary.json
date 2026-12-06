@@ -1,0 +1,166 @@
+{
+  "consumerCommit": "8fcd1754635623deba5d51ecd0bbdeda8f74f8e3",
+  "configLines": {
+    "before": 741,
+    "after": 105
+  },
+  "effectiveConfigurations": [
+    {
+      "role": "typescript",
+      "file": "src/shared/lib/cookies.ts",
+      "baselineRuleEntries": 557,
+      "profileRuleEntries": 556,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "gost/prefer-guard",
+        "local/prefer-guard",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "component",
+      "file": "src/app/App.svelte",
+      "baselineRuleEntries": 570,
+      "profileRuleEntries": 569,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "gost/prefer-guard",
+        "local/prefer-guard",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "runeModule",
+      "file": "src/shared/lib/is-mobile.svelte.ts",
+      "baselineRuleEntries": 166,
+      "profileRuleEntries": 166,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "nodeTooling",
+      "file": "scripts/auth-audit.mjs",
+      "baselineRuleEntries": 573,
+      "profileRuleEntries": 573,
+      "changedRuleEntries": [],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "vitest",
+      "file": "src/features/auth-v2/session/domain/fc/reducer.test.ts",
+      "baselineRuleEntries": 556,
+      "profileRuleEntries": 556,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "e2e",
+      "file": "e2e/auth.spec.ts",
+      "baselineRuleEntries": 543,
+      "profileRuleEntries": 543,
+      "changedRuleEntries": [],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "composition",
+      "file": "e2e/auth-v2/app/bootstrap-auth-stand.ts",
+      "baselineRuleEntries": 547,
+      "profileRuleEntries": 547,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "middleware",
+      "file": "src/features/auth-v2/session/app/routing/middlewares/auth-guard/auth-guard.mdw.ts",
+      "baselineRuleEntries": 557,
+      "profileRuleEntries": 556,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "gost/prefer-guard",
+        "local/prefer-guard",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "reducer",
+      "file": "src/features/auth-v2/session/domain/fc/reducer.ts",
+      "baselineRuleEntries": 557,
+      "profileRuleEntries": 556,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "gost/prefer-guard",
+        "local/prefer-guard",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "reducerTest",
+      "file": "src/features/auth-v2/session/domain/fc/reducer.test.ts",
+      "baselineRuleEntries": 556,
+      "profileRuleEntries": 556,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "generatedUi",
+      "file": "src/shared/ui/button/button.svelte",
+      "baselineRuleEntries": 145,
+      "profileRuleEntries": 147,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "boundaries/no-unknown-files",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "generatedUtility",
+      "file": "src/shared/lib/utils.ts",
+      "baselineRuleEntries": 166,
+      "profileRuleEntries": 166,
+      "changedRuleEntries": [
+        "boundaries/dependencies",
+        "no-restricted-imports"
+      ],
+      "languageOptionsUnchanged": true
+    },
+    {
+      "role": "config",
+      "file": "eslint.config.ts",
+      "baselineRuleEntries": 543,
+      "profileRuleEntries": 543,
+      "changedRuleEntries": [],
+      "languageOptionsUnchanged": true
+    }
+  ],
+  "tarballs": [
+    {
+      "file": "gost-kit-eslint-config-0.5.0-reviewed.tgz",
+      "sha256": "76601691ebd6a7fb53517d5c48a1533285f20179208a71c229aeb9112869f123"
+    },
+    {
+      "file": "gost-kit-eslint-config-svelte-0.4.0-reviewed.tgz",
+      "sha256": "5de17b2ec28aa21ceab700d4886123986ee90d47e4f1e451d1abae5b28e1abd3"
+    },
+    {
+      "file": "gost-kit-eslint-plugin-0.5.0-reviewed.tgz",
+      "sha256": "1ebbc4acea29ccaa9a82aa27e05acc9a4e6a10bc51bab8163cb81f89ff2bf88b"
+    }
+  ]
+}

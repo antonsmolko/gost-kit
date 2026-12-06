@@ -161,10 +161,10 @@ consumers remove direct dependencies used solely to register configs/plugins.
 
 ## Guard behavior
 
-Extend the existing rule with equivalent function/undefined/Array.isArray cases,
+Extend the existing rule with opt-in (`checks: 'all'`) function/undefined/Array.isArray cases,
 shadowing/undeclared-global safeguards, and optional import source/implementation
 routing. Keep existing error/nil checks. Fixes must preserve TypeScript narrowing;
-unsafe cases remain diagnostics without fixes in the explicit frontend migration
+function/array checks and unsafe cases remain diagnostics without fixes in the explicit frontend migration
 scope. Do not copy unsafe local fixes or convert finite-number/URL checks.
 Guard self-implementation is excluded; sibling shared helpers import it relatively
 to avoid barrel cycles. Tests and generated files keep their baseline scope.
