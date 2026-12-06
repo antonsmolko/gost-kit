@@ -175,6 +175,13 @@ it('roots project scopes and the guard off-layer at tsconfigRootDir in a monorep
 
   await writeFile(implementation, code);
 
+  const ordinary = join(projectRoot, 'src/read.ts');
+
+  await writeFile(
+    ordinary,
+    "export const read = (value: unknown) => { return typeof value === 'string'; };",
+  );
+
   const instance = new ESLint({
     cwd: root,
     overrideConfigFile: true,
@@ -200,6 +207,28 @@ it('roots project scopes and the guard off-layer at tsconfigRootDir in a monorep
       return ruleId === 'gost/prefer-guard';
     }),
   ).toEqual([]);
+
+  const implementationConfig =
+    await instance.calculateConfigForFile(implementation);
+
+  expect(implementationConfig.rules['gost/prefer-guard'][0]).toBe(0);
+
+  const ordinaryConfig = await instance.calculateConfigForFile(ordinary);
+
+  expect(ordinaryConfig.rules['gost/prefer-guard'][0]).toBe(2);
+
+  const [ordinaryResult] = await instance.lintFiles([ordinary]);
+
+  expect(
+    ordinaryResult.fatalErrorCount,
+    JSON.stringify(ordinaryResult.messages),
+  ).toBe(0);
+
+  expect(
+    ordinaryResult.messages.filter(({ ruleId }) => {
+      return ruleId === 'gost/prefer-guard';
+    }),
+  ).toHaveLength(1);
 
   const outside = await instance.calculateConfigForFile(
     join(root, 'src/ordinary.ts'),
