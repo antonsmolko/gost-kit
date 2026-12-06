@@ -82,6 +82,8 @@ export default await createSvelteConfig({
     stores: [
       {
         path: 'src/store',
+        publicApi: 'index.ts',
+        bootstrap: 'bootstrap.ts',
         publicConsumers: [
           'src/{app,pages,widgets,features,entities}/**/*.{ts,svelte}',
         ],
@@ -93,6 +95,10 @@ export default await createSvelteConfig({
       },
       {
         path: 'src/store/auth-v2-stand',
+        publicApi: 'index.ts',
+        stateFactory: 'fc/state.ts',
+        fcTypes: 'fc/{action,effect,state}.ts',
+        bootstrap: 'bootstrap.ts',
         features: ['src/features/auth-v2/session'],
         components: ['e2e/auth-v2/**/*.svelte'],
         middleware: ['src/features/auth-v2/**/*.mdw.ts'],

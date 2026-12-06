@@ -169,11 +169,7 @@ export const createFrontendConfig = ({
     layers.push({
       name: 'gost/frontend/guard',
       files: source,
-      ignores: [
-        ...generated,
-        ...tests,
-        ...(project.guard ? [project.guard.implementation] : []),
-      ],
+      ignores: [...generated, ...tests],
       rules: {
         'gost/prefer-guard': [
           'error',

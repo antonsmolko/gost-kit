@@ -31,6 +31,11 @@ beforeAll(async () => {
     'src/store/fc/state.ts',
     'src/store/fc/action.ts',
     'src/store/fc/effect.ts',
+    'src/store/omitted-components/index.ts',
+    'src/store/omitted-assembly/index.ts',
+    'src/store/omitted-assembly/bootstrap.ts',
+    'src/store/omitted-assembly/fc/state.ts',
+    'src/store/omitted-assembly/fc/action.ts',
     'src/store/demo/index.ts',
     'src/store/demo/bootstrap.ts',
     'src/store/demo/fc/state.ts',
@@ -102,7 +107,19 @@ beforeAll(async () => {
         ],
         stores: [
           {
+            path: 'src/store/omitted-components',
+            components: ['src/features/users/View.ts'],
+          },
+          {
+            path: 'src/store/omitted-assembly',
+            compositionRoots: ['src/app/omitted.ts'],
+          },
+          {
             path: 'src/store',
+            publicApi: 'index.ts',
+            stateFactory: 'fc/state.ts',
+            fcTypes: 'fc/{action,effect,state}.ts',
+            bootstrap: 'bootstrap.ts',
             publicConsumers: ['src/features/users/**', 'src/app/**'],
             components: ['src/features/users/View.ts'],
             middleware: ['src/features/users/*.mdw.ts'],
@@ -112,6 +129,7 @@ beforeAll(async () => {
           },
           {
             path: 'src/store/demo',
+            bootstrap: 'bootstrap.ts',
             features: ['src/features/users/session'],
             sharedFactory: {
               file: 'private.ts',
@@ -172,6 +190,14 @@ test.each([
 
 test.each([
   ['src/features/users/read.ts', "import '../other';"],
+  ['src/features/users/View.ts', "import '$store/omitted-components';"],
+  ['src/app/omitted.ts', "import '$store/omitted-assembly';"],
+  ['src/app/omitted.ts', "import '$store/omitted-assembly/bootstrap';"],
+  ['src/app/omitted.ts', "import '$store/omitted-assembly/fc/state';"],
+  [
+    'src/app/omitted.ts',
+    "import type { RootStore } from '$store/omitted-assembly/fc/action';",
+  ],
   ['src/features/users/read.ts', "import '@/features/users/private';"],
   ['src/app/Screen.ts', "import '$features/users/session';"],
   ['src/pages/home/index.ts', "import '$features/users/session';"],
@@ -223,4 +249,151 @@ test('loads the resolver owned by the config package through an absolute key', a
   expect(keys).toHaveLength(1);
 
   expect(isAbsolute(keys[0])).toBe(true);
+});
+
+test('does not relax handwritten UI when only an unrelated schema is generated', async () => {
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: createConfig({
+      tsconfigRootDir: root,
+      profiles: ['fsd'],
+      project: { generated: ['src/shared/api/schema.d.ts'] },
+      fsd: { stores: [{ path: 'src/store' }] },
+    }),
+  });
+  const effective = await instance.calculateConfigForFile(
+    join(root, 'src/shared/ui/button/View.ts'),
+  );
+
+  expect(effective.rules['boundaries/dependencies'][1].default).toBe(
+    'disallow',
+  );
+
+  expect(effective.rules['boundaries/no-unknown-files'][0]).toBe(2);
+
+  expect(effective.rules['no-restricted-imports'][0]).toBe(2);
+});
+
+test.each(['missing', 'malformed'])(
+  'rejects a %s FSD tsconfig with its filename',
+  async (kind) => {
+    const projectRoot = join(root, kind);
+
+    await mkdir(projectRoot, { recursive: true });
+
+    if (kind === 'malformed') {
+      await writeFile(join(projectRoot, 'tsconfig.json'), '{');
+    }
+    expect(() => {
+      return createConfig({
+        tsconfigRootDir: projectRoot,
+        profiles: ['fsd'],
+      });
+    }).toThrow(/tsconfig.json/u);
+  },
+);
+
+test('selects an explicit source tsconfig for alias rules and resolver', async () => {
+  await writeFile(
+    join(root, 'tsconfig.source.json'),
+    JSON.stringify({
+      compilerOptions: {
+        baseUrl: '.',
+        paths: { '@source/*': ['src/*'] },
+      },
+      include: ['src/**/*.ts'],
+    }),
+  );
+
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: createConfig({
+      tsconfigRootDir: root,
+      profiles: ['fsd'],
+      fsd: { tsconfig: 'tsconfig.source.json' },
+    }),
+  });
+  const effective = await instance.calculateConfigForFile(
+    join(root, 'src/features/users/read.ts'),
+  );
+
+  expect(Object.values(effective.settings['import/resolver'])[0]).toEqual({
+    project: join(root, 'tsconfig.source.json'),
+  });
+
+  expect(JSON.stringify(effective.rules['no-restricted-imports'])).toContain(
+    '@source/',
+  );
+});
+
+test('requires a source tsconfig selection for a solution without aliases', async () => {
+  const projectRoot = join(root, 'solution');
+
+  await mkdir(projectRoot, { recursive: true });
+
+  await writeFile(
+    join(projectRoot, 'tsconfig.json'),
+    JSON.stringify({
+      files: [],
+      references: [{ path: './tsconfig.source.json' }],
+    }),
+  );
+
+  await writeFile(
+    join(projectRoot, 'tsconfig.source.json'),
+    JSON.stringify({
+      compilerOptions: { paths: { '@/*': ['src/*'] } },
+      include: ['src/**/*.ts'],
+    }),
+  );
+
+  expect(() => {
+    return createConfig({
+      tsconfigRootDir: projectRoot,
+      profiles: ['fsd'],
+    });
+  }).toThrow(/fsd.tsconfig/u);
+
+  expect(() => {
+    return createConfig({
+      tsconfigRootDir: projectRoot,
+      profiles: ['fsd'],
+      fsd: { tsconfig: 'tsconfig.source.json' },
+    });
+  }).not.toThrow();
+});
+
+test('keeps relative public-entry enforcement in a valid project without aliases', async () => {
+  await writeFile(
+    join(root, 'tsconfig.relative.json'),
+    JSON.stringify({
+      compilerOptions: { strict: true },
+      include: ['src/**/*.ts'],
+    }),
+  );
+
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: createConfig({
+      tsconfigRootDir: root,
+      profiles: ['fsd'],
+      fsd: { tsconfig: 'tsconfig.relative.json' },
+    }),
+  });
+  const file = join(root, 'src/features/users/read.ts');
+  const [result] = await instance.lintText(
+    "import '../../entities/user/private';",
+    { filePath: file },
+  );
+
+  expect(result.fatalErrorCount).toBe(0);
+
+  expect(
+    result.messages.map(({ ruleId }) => {
+      return ruleId;
+    }),
+  ).toContain('boundaries/dependencies');
 });

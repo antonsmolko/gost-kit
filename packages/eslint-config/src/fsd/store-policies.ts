@@ -25,7 +25,7 @@ export const fsdStorePolicies = (
     const role = (paths?: string[]) => {
       return paths?.length ? { file: { path: paths } } : undefined;
     };
-    const publicApi = target(store.publicApi ?? 'index.ts');
+    const publicApi = store.publicApi ? target(store.publicApi) : undefined;
 
     const excluded = modules
       .filter((candidate) => {
@@ -63,9 +63,11 @@ export const fsdStorePolicies = (
       ...createStoreBoundaryPolicies({
         store: target(),
         publicApi,
-        stateFactory: target(store.stateFactory ?? 'fc/state.ts'),
-        fcTypes: target(store.fcTypes ?? 'fc/{action,effect,state}.ts'),
-        bootstrap: target(store.bootstrap ?? 'bootstrap.ts'),
+        stateFactory: store.stateFactory
+          ? target(store.stateFactory)
+          : undefined,
+        fcTypes: store.fcTypes ? target(store.fcTypes) : undefined,
+        bootstrap: store.bootstrap ? target(store.bootstrap) : undefined,
         components: consumers.length ? consumers : undefined,
         middleware: role(store.middleware),
         reducers: role(store.reducers),

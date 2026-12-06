@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { fsdImportRestrictions } from './fsd/import-restrictions';
 import type { Linter } from 'eslint';
 import boundaries, { type DependenciesPolicy } from 'eslint-plugin-boundaries';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import type { ConfigOptions } from './types/config-options';
 import { fsdModules } from './fsd/modules';
 import { fsdElement } from './fsd/element';
@@ -16,6 +16,7 @@ export const createFsdConfig = ({
 }: ConfigOptions): Linter.Config[] => {
   const root = fsd.root ?? 'src';
   const modules = fsdModules(fsd);
+  const tsconfig = resolve(tsconfigRootDir, fsd.tsconfig ?? 'tsconfig.json');
   const stores = modules.filter((module) => {
     return module.role === 'store';
   });
@@ -30,6 +31,7 @@ export const createFsdConfig = ({
     fsd.stores?.flatMap((store) => {
       return store.features ?? [];
     }),
+    tsconfig,
   );
   const resolver = createRequire(import.meta.url).resolve(
     'eslint-import-resolver-typescript',
@@ -90,7 +92,7 @@ export const createFsdConfig = ({
       settings: {
         'boundaries/root-path': tsconfigRootDir,
         'import/resolver': {
-          [resolver]: { project: join(tsconfigRootDir, 'tsconfig.json') },
+          [resolver]: { project: tsconfig },
         },
         'boundaries/elements': modules.map((module) => {
           return {

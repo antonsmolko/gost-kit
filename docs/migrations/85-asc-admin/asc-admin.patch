@@ -205,7 +205,7 @@
        'src/**/*.test.ts',
        'e2e/auth.spec.ts',
        'scripts/**/*.{js,mjs}',
-@@ -116,625 +34,72 @@
+@@ -116,625 +34,78 @@
        'src/features/media/media-upload-task.ts',
        'src/shared/lib/cookies.ts',
      ],
@@ -283,6 +283,8 @@
 +    stores: [
 +      {
 +        path: 'src/store',
++        publicApi: 'index.ts',
++        bootstrap: 'bootstrap.ts',
 +        publicConsumers: [
 +          'src/{app,pages,widgets,features,entities}/**/*.{ts,svelte}',
 +        ],
@@ -299,6 +301,10 @@
 -    },
 +      {
 +        path: 'src/store/auth-v2-stand',
++        publicApi: 'index.ts',
++        stateFactory: 'fc/state.ts',
++        fcTypes: 'fc/{action,effect,state}.ts',
++        bootstrap: 'bootstrap.ts',
 +        features: ['src/features/auth-v2/session'],
 +        components: ['e2e/auth-v2/**/*.svelte'],
 +        middleware: ['src/features/auth-v2/**/*.mdw.ts'],
@@ -932,7 +938,7 @@
  import { afterAll, beforeAll } from 'vitest';
  import config from '../../eslint.config.ts';
  
-@@ -47,20 +46,28 @@
+@@ -47,20 +46,29 @@
        overrideConfigFile: true,
        overrideConfig: config
          .filter(({ name }) => {
@@ -947,6 +953,7 @@
            return {
              ...architecture,
 -            languageOptions: { parser: tseslint.parser },
++            basePath: root,
 +            languageOptions: {
 +              parser: config.find((layer) => {
 +                return layer.languageOptions?.parser;

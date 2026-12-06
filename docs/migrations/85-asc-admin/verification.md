@@ -6,7 +6,7 @@ The original live application checkout was not modified.
 
 ## Consumer result
 
-The complete config shrank from 741 to **105 lines** after ESLint and Prettier.
+The complete config shrank from 741 to **111 lines** after ESLint and Prettier.
 It exceeds the approximate 80-line target because it declares two stores, nested
 feature/routing/stand modules, and the existing narrow iteration/await exceptions.
 All remaining lines are project data and factory setup; there are no consumer
@@ -82,7 +82,7 @@ explicit keys above. No source payloads or environment secrets are captured.
 `npm run check` passed: build, tooling checks/tests, ESLint, formatting,
 package TypeScript checks, all workspace tests and the functional-core example.
 After the independent review fixes, workspace counts were common 354,
-eslint-config 163, eslint-config-svelte 62, eslint-plugin 439, prettier-config 3,
+eslint-config 177, eslint-config-svelte 63, eslint-plugin 439, prettier-config 3,
 svelte 11; the functional-core example passed 42 tests. The profile fixtures include authored typed runes, custom source roots and
 explicitly public custom features.
 
@@ -115,3 +115,25 @@ were fixed with regression tests:
 - The package owns resolver selection rather than relying on consumer hoisting.
 - Extended checks require frontend/all mode; existing common-only callers and
   excluded test scopes retain their previous checks.
+
+## PR #88 review follow-up
+
+Store target entrypoints are now explicit opt-ins, with tests for omitted public,
+state, type and bootstrap targets. The migration therefore adds six explicit
+entrypoint declarations. All profile layers use the project-root basePath; the
+consumer test harness rebases it alongside boundaries/resolver settings.
+The guard implementation has one final off-layer, cancelling the inherited
+common rule as well as frontend checks without a duplicate ignore.
+
+FSD accepts `fsd.tsconfig` and fails descriptively on missing/malformed configs
+or a solution root without a selected source project. Alias-free valid projects
+retain relative public-entry enforcement. The public framework-adapter seam is
+documented and tested directly, and the design explicitly reconciles #85's
+expanded opt-in scope with #80's earlier non-goal.
+
+Two proposed changes were not applied: the existing nested `files` array already
+intersects generated paths with UI paths, confirmed for an unrelated generated
+schema and handwritten UI. A TS-only authored `source` deliberately does not
+select Svelte-specific metrics; it still retains base Svelte correctness checks.
+Appending a global Svelte glob would expand the explicitly configured scope.
+Both cases have regression coverage.

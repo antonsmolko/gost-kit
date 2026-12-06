@@ -155,3 +155,55 @@ describe('frontend profile', () => {
     expect(effective.rules.complexity).toBeUndefined();
   });
 });
+
+it('roots project scopes and the guard off-layer at tsconfigRootDir in a monorepo', async () => {
+  const projectRoot = join(root, 'packages/app');
+
+  await mkdir(join(projectRoot, 'src/shared/lib'), { recursive: true });
+
+  await writeFile(
+    join(projectRoot, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: { strict: true },
+      include: ['src/**/*.ts'],
+    }),
+  );
+
+  const implementation = join(projectRoot, 'src/shared/lib/guard.ts');
+  const code =
+    "export const guard = { string: (value: unknown) => { return typeof value === 'string'; } };";
+
+  await writeFile(implementation, code);
+
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: createConfig({
+      tsconfigRootDir: projectRoot,
+      common: true,
+      profiles: ['frontend'],
+      project: {
+        source: ['**/*.ts'],
+        guard: {
+          source: '$shared/lib',
+          implementation: 'src/shared/lib/guard.ts',
+        },
+      },
+    }),
+  });
+  const [result] = await instance.lintFiles([implementation]);
+
+  expect(result.fatalErrorCount, JSON.stringify(result.messages)).toBe(0);
+
+  expect(
+    result.messages.filter(({ ruleId }) => {
+      return ruleId === 'gost/prefer-guard';
+    }),
+  ).toEqual([]);
+
+  const outside = await instance.calculateConfigForFile(
+    join(root, 'src/ordinary.ts'),
+  );
+
+  expect(outside?.rules?.['gost/prefer-guard']).toBeUndefined();
+});

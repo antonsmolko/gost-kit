@@ -228,6 +228,10 @@ export default await createSvelteConfig({
     stores: [
       {
         path: 'src/store',
+        publicApi: 'index.ts',
+        stateFactory: 'fc/state.ts',
+        fcTypes: 'fc/{action,effect,state}.ts',
+        bootstrap: 'bootstrap.ts',
         components: ['src/features/**/*.svelte'],
         middleware: ['src/features/**/*.mdw.ts'],
         reducers: ['src/features/**/domain/fc/reducer.ts'],
@@ -249,7 +253,11 @@ Do not register boundaries or append another recommended TS/Svelte config.
 `ignores`, `defaultExports`, `iteration`, `sequentialAsync`, `mutableCounters`,
 `typescript` and `guard` roles. Paths/globs are relative to `tsconfigRootDir`;
 source defaults to `src/**/*.{ts,svelte}`, tests to `src/**/*.test.ts` and
-`src/setupTests.ts`. Node defaults cover root JS/TS configs, e2e TS and scripts.
+`src/setupTests.ts`. Node defaults cover root JS/TS configs, e2e TS and scripts. Profile scopes are
+rooted at `tsconfigRootDir` even when ESLint runs from a monorepo parent.
+`source` is the complete authored-source scope: include `.svelte` in it when
+using Svelte (for example `client/**/*.{ts,svelte}`); TS-only patterns do not
+implicitly select components elsewhere.
 Generated source keeps recommended checks but skips typed and authored rules.
 Generated shared UI keeps its import freedom except access to root stores and
 production-to-stand dependencies.
@@ -258,11 +266,15 @@ production-to-stand dependencies.
 `rootFiles`, special `modules` with semantic roles and `stores`. Standard FSD
 layers use public `index.ts` entrypoints. Specific nested modules take precedence. Declared feature scopes are owned by
 their group/store by default; `public: true` exposes a standalone custom feature.
-Aliases are read from tsconfig. Relative imports within a module stay available;
+Aliases are read from tsconfig. Set `fsd.tsconfig` to a nonstandard source
+project file or the relevant project in a solution-style layout; the same path
+is used by alias policy and resolver. Missing or invalid configs throw an error
+with the filename and cause. Valid projects without aliases need no alias rule. Relative imports within a module stay available;
 deep alias imports must use a public entry. Unknown source files are errors.
 Store consumer roles are optional; omitted roles grant no access. Middleware
 receives type-only public store imports; reducer tests can use `fc/state.ts`.
-Store paths for public/types/state/bootstrap files can override the conventions.
+Public/types/state/bootstrap entrypoints are explicit opt-ins: omitting an
+entrypoint grants no corresponding access, even if a conventional file exists.
 `publicConsumers` is an explicit legacy public-context role; narrower FC roles
 retain their restrictions even if those globs overlap. Routing/middleware modules
 and scopes owned by another store do not inherit that legacy access.

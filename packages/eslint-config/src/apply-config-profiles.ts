@@ -14,13 +14,24 @@ export const applyConfigProfiles = (
     ? createFsdConfig(options)
     : [];
 
+  const scoped = (configs: Linter.Config[]) => {
+    return options.profiles?.length
+      ? configs.map((layer) => {
+          return {
+            ...layer,
+            basePath: options.tsconfigRootDir,
+          };
+        })
+      : configs;
+  };
+
   if (!options.profiles?.includes('frontend')) {
-    return [...layers, ...architecture];
+    return scoped([...layers, ...architecture]);
   }
 
   const generated = options.project?.generated ?? [];
 
-  return [
+  return scoped([
     ...ts.configs.recommendedTypeChecked,
     ...recommended,
     ...layers.map((layer) => {
@@ -33,5 +44,5 @@ export const applyConfigProfiles = (
     }),
     ...createFrontendConfig(options),
     ...architecture,
-  ];
+  ]);
 };

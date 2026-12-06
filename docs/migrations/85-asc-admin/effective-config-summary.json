@@ -2,7 +2,7 @@
   "consumerCommit": "8fcd1754635623deba5d51ecd0bbdeda8f74f8e3",
   "configLines": {
     "before": 741,
-    "after": 105
+    "after": 111
   },
   "effectiveConfigurations": [
     {
@@ -151,16 +151,16 @@
   ],
   "tarballs": [
     {
-      "file": "gost-kit-eslint-config-0.5.0-reviewed.tgz",
-      "sha256": "76601691ebd6a7fb53517d5c48a1533285f20179208a71c229aeb9112869f123"
-    },
-    {
-      "file": "gost-kit-eslint-config-svelte-0.4.0-reviewed.tgz",
-      "sha256": "5de17b2ec28aa21ceab700d4886123986ee90d47e4f1e451d1abae5b28e1abd3"
-    },
-    {
       "file": "gost-kit-eslint-plugin-0.5.0-reviewed.tgz",
       "sha256": "1ebbc4acea29ccaa9a82aa27e05acc9a4e6a10bc51bab8163cb81f89ff2bf88b"
+    },
+    {
+      "file": "gost-kit-eslint-config-0.5.0-r2.tgz",
+      "sha256": "d47218fd0c879fa3be9874e0a08c2c747546f8c64a88a14aaba483e48a550337"
+    },
+    {
+      "file": "gost-kit-eslint-config-svelte-0.4.0-r2.tgz",
+      "sha256": "848b309e64eecb2ff9d308c994956b1afdff14ed61323985589c1e0f81999ef4"
     }
   ]
 }

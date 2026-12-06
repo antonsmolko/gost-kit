@@ -1,5 +1,6 @@
 export type FsdStore = {
   path: string;
+  /** Explicit entrypoints only; omitted targets grant no corresponding access. */
   publicApi?: string;
   stateFactory?: string;
   fcTypes?: string;

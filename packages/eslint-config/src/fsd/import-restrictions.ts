@@ -13,23 +13,55 @@ export const fsdImportRestrictions = (
   sourceRoot: string,
   modules: ReturnType<typeof fsdModules>,
   owned: string[] = [],
+  tsconfig = join(root, 'tsconfig.json'),
 ) => {
-  const parsed = ts.getParsedCommandLineOfConfigFile(
-    join(root, 'tsconfig.json'),
-    {},
-    {
-      ...ts.sys,
-      onUnRecoverableConfigFileDiagnostic: () => {
-        return;
-      },
-    },
-  );
+  const failures: ts.Diagnostic[] = [];
+  const parseError = ts.readConfigFile(tsconfig, ts.sys.readFile).error;
+  const parsed = parseError
+    ? undefined
+    : ts.getParsedCommandLineOfConfigFile(
+        tsconfig,
+        {},
+        {
+          ...ts.sys,
+          onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+            failures.push(diagnostic);
+          },
+        },
+      );
 
-  return Object.entries(parsed?.options.paths ?? {}).flatMap(
+  // Alias declarations can be read before a new project has any source files.
+  const errors = [
+    ...(parseError ? [parseError] : []),
+    ...failures,
+    ...(parsed?.errors ?? []),
+  ].filter((diagnostic) => {
+    return diagnostic.code !== 18003;
+  });
+
+  if (!parsed || errors.length) {
+    const reason = errors
+      .map((diagnostic) => {
+        return ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+      })
+      .join('; ');
+
+    throw new TypeError(
+      `Invalid FSD tsconfig "${tsconfig}": ${reason || 'could not read configuration'}`,
+    );
+  }
+
+  if (parsed.projectReferences?.length && !parsed.options.paths) {
+    throw new TypeError(
+      `FSD tsconfig "${tsconfig}" references other projects; select their source config with fsd.tsconfig.`,
+    );
+  }
+
+  return Object.entries(parsed.options.paths ?? {}).flatMap(
     ([alias, paths]) => {
       const base =
-        parsed?.options.baseUrl ??
-        (typeof parsed?.options.pathsBasePath === 'string'
+        parsed.options.baseUrl ??
+        (typeof parsed.options.pathsBasePath === 'string'
           ? parsed.options.pathsBasePath
           : root);
       const destination = paths[0]

@@ -1192,3 +1192,24 @@ test('frontend correctness follows a custom source root including generated comp
 
   expect(outside.rules['svelte/no-target-blank']).toBeUndefined();
 });
+
+test('does not expand a TS-only source scope to unrelated Svelte components', async () => {
+  const instance = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({
+      tsconfigRootDir: root,
+      profiles: ['frontend'],
+      project: { source: ['client/**/*.ts'] },
+    }),
+  });
+  const component = await instance.calculateConfigForFile(
+    join(root, 'client/View.svelte'),
+  );
+
+  expect(component.rules['svelte/require-each-key'][0]).toBe(2);
+
+  expect(component.rules['svelte/max-lines-per-block']).toBeUndefined();
+
+  expect(component.rules['svelte/no-target-blank']).toBeUndefined();
+});

@@ -19,6 +19,18 @@ not per-rule options. `fsd` contains module ownership, public entrypoints, store
 roles, and application assembly paths. No `from/allow/disallow` matrix escapes to
 the consuming config.
 
+## Relationship to #80
+
+[The #80 design](2026-12-05-store-boundary-policy-design.md) deliberately rejected
+a complete FSD preset while solving only store-consumer permissions. Issue #85
+explicitly expands that scope to the entire local ASC Admin policy. This replaces
+that earlier non-goal only for the newly selected, opt-in `fsd` profile; it does
+not make the generic helper depend on FSD or automatically impose FSD on existing callers.
+The generic `createStoreBoundaryPolicies` continues accepting arbitrary selectors
+without layer assumptions. The optional profile adds standard FSD conventions
+and derives policies from the caller's module/store data. Store entrypoints are
+explicit opt-ins, retaining #80's rule that missing roles or targets grant nothing.
+
 ## Full proposed ASC Admin config
 
 This is the complete replacement, subject to fixture-driven implementation
@@ -70,21 +82,39 @@ export default await createSvelteConfig({
       'src/app/mdw/create-sequence.ts',
     ],
     mutableCounters: { 'scripts/auth-audit.mjs': ['counts'] },
-    guard: { source: '$shared/lib', implementation: 'src/shared/lib/guard.ts' },
+    guard: {
+      source: '$shared/lib',
+      implementation: 'src/shared/lib/guard.ts',
+    },
   },
   fsd: {
     rootFiles: ['src/{main.ts,setupTests.ts,vite-env.d.ts}'],
     modules: [
-      { path: 'src/features/auth', role: 'feature-group' },
-      { path: 'src/features/auth/login', role: 'features' },
-      { path: 'src/features/auth/login/ui', role: 'feature-ui' },
+      {
+        path: 'src/features/auth',
+        role: 'feature-group',
+      },
+      {
+        path: 'src/features/auth/login',
+        role: 'features',
+      },
+      {
+        path: 'src/features/auth/login/ui',
+        role: 'feature-ui',
+      },
       {
         path: 'src/features/auth-v2/session',
         role: 'features',
         routing: 'app/routing/index.ts',
       },
-      { path: 'src/app/mdw', role: 'middleware' },
-      { path: 'src/app/routing', role: 'routing' },
+      {
+        path: 'src/app/mdw',
+        role: 'middleware',
+      },
+      {
+        path: 'src/app/routing',
+        role: 'routing',
+      },
       {
         path: 'e2e/auth-v2',
         role: 'stand',
@@ -94,6 +124,8 @@ export default await createSvelteConfig({
     stores: [
       {
         path: 'src/store',
+        publicApi: 'index.ts',
+        bootstrap: 'bootstrap.ts',
         publicConsumers: [
           'src/{app,pages,widgets,features,entities}/**/*.{ts,svelte}',
         ],
@@ -105,6 +137,10 @@ export default await createSvelteConfig({
       },
       {
         path: 'src/store/auth-v2-stand',
+        publicApi: 'index.ts',
+        stateFactory: 'fc/state.ts',
+        fcTypes: 'fc/{action,effect,state}.ts',
+        bootstrap: 'bootstrap.ts',
         features: ['src/features/auth-v2/session'],
         components: ['e2e/auth-v2/**/*.svelte'],
         middleware: ['src/features/auth-v2/**/*.mdw.ts'],

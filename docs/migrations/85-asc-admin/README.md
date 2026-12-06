@@ -34,7 +34,7 @@ The library owns globals `17.12.0` and resolver `4.4.5` as runtime dependencies.
 Node 26 and jiti continue loading `eslint.config.ts` as before.
 
 The consumer boundary test harness reads the public config's parser and generated
-FSD fragments, rebasing fixture roots. Tests remain in ASC Admin; their helper
+FSD fragments, rebasing fixture basePath, boundaries roots and resolver projects. Tests remain in ASC Admin; their helper
 contains no policy implementation and imports no upstream config. The local
 `prefer-guard.js`, its declaration and its rule tests are removed; the plugin owns
 those checks and tests.
@@ -55,8 +55,8 @@ The baseline retains its numeric maintainability limits and warn/error levels.
   modules. It owns resolver setup, public barrels and deep-alias restrictions.
 - Store roles reuse `createStoreBoundaryPolicies`. The main store's explicit
   `publicConsumers` preserves its older public-context scope; the stand store
-  retains its narrower component/middleware/FC/test roles. Missing roles grant
-  nothing. Narrow roles do not inherit broad runtime permissions.
+  retains its narrower component/middleware/FC/test roles. Missing roles or entrypoints grant
+  nothing; the config explicitly opts into each public/types/state/bootstrap target. Narrow roles do not inherit broad runtime permissions.
 - Stand policy retains `checkUnknownLocals: true`. Source cannot import e2e or
   stand implementation, including imports of types.
 - The frontend guard configuration replaces `local/prefer-guard` with the
