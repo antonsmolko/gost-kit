@@ -40,3 +40,5 @@ export const plugin: ESLint.Plugin = {
       >[string],
   },
 };
+
+export type { PreferGuardOptions } from './types/prefer-guard-options';

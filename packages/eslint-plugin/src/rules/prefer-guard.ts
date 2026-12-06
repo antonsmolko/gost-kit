@@ -4,16 +4,24 @@ import {
   type TSESLint,
   type TSESTree,
 } from '@typescript-eslint/utils';
-import { commonImportSource, createCommonImport } from '../lib/common-import';
-import {
-  commonRuleSchema,
-  type CommonRuleOptions,
-} from '../lib/common-rule-options';
+import { createCommonImport } from '../lib/common-import';
+import { guardImportSource } from '../lib/guard-import-source';
+import type { PreferGuardOptions } from '../types/prefer-guard-options';
+
 import { findValueVariable } from '../lib/value-variable';
 
 type GuardCheck = {
   method:
-    'boolean' | 'string' | 'nlx' | 'ulx' | 'nil' | 'true' | 'false' | 'error';
+    | 'boolean'
+    | 'string'
+    | 'function'
+    | 'array'
+    | 'nlx'
+    | 'ulx'
+    | 'nil'
+    | 'true'
+    | 'false'
+    | 'error';
   value: TSESTree.Expression | TSESTree.PrivateIdentifier;
   negated: boolean;
 };
@@ -135,7 +143,10 @@ const checkOperand = (
     value.type === Node.UnaryExpression &&
     value.operator === 'typeof' &&
     candidate.type === Node.Literal &&
-    (candidate.value === 'string' || candidate.value === 'boolean')
+    (candidate.value === 'string' ||
+      candidate.value === 'boolean' ||
+      candidate.value === 'function' ||
+      candidate.value === 'undefined')
   ) {
     const argument = unwrap(value.argument);
 
@@ -144,7 +155,7 @@ const checkOperand = (
     }
 
     return {
-      method: candidate.value,
+      method: candidate.value === 'undefined' ? 'ulx' : candidate.value,
       value: value.argument,
       negated,
     };
@@ -258,24 +269,31 @@ const nilCheck = (
 };
 
 export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
-  CommonRuleOptions,
+  [PreferGuardOptions?],
   'preferGuard'
 >({
   meta: {
     type: 'suggestion',
     fixable: 'code',
-    schema: [...commonRuleSchema],
+    schema: [
+      {
+        type: 'object',
+        properties: {
+          commonRoot: { type: 'string' },
+          source: { type: 'string' },
+          implementation: { type: 'string' },
+          reportUnsafe: { type: 'boolean' },
+        },
+        additionalProperties: false,
+      },
+    ],
     messages: { preferGuard: 'Use guard.{{method}} from {{source}}.' },
   },
   defaultOptions: [{}],
   create(context, [options]) {
     const source = context.sourceCode;
     const importFor = createCommonImport(source, context.filename);
-    const path = commonImportSource(
-      context.filename,
-      options?.commonRoot,
-      'guard',
-    );
+    const path = guardImportSource(context.filename, options ?? {});
     const program = source.parserServices?.program;
     const compilerOptions = program?.getCompilerOptions();
     const strictNullChecks =
@@ -284,12 +302,14 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
     const combined = new WeakSet<TSESTree.Node>();
 
     const report = (node: TSESTree.Expression, check: GuardCheck) => {
+      const safe = preservesNarrowing(source, check);
+
       if (
         (!strictNullChecks &&
           (check.method === 'nlx' ||
             check.method === 'ulx' ||
             check.method === 'nil')) ||
-        !preservesNarrowing(source, check)
+        (!safe && !options?.reportUnsafe)
       ) {
         return;
       }
@@ -308,7 +328,7 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
           source: path,
         },
         fix:
-          source.getCommentsInside(node).length > 0
+          !safe || source.getCommentsInside(node).length > 0
             ? null
             : (fixer) => {
                 const binding = useImport(path, 'guard', 'value');
@@ -336,6 +356,31 @@ export const preferGuard = ESLintUtils.RuleCreator.withoutDocs<
     };
 
     return {
+      CallExpression(node) {
+        const { callee } = node;
+        const value = node.arguments[0];
+
+        if (
+          callee.type === Node.MemberExpression &&
+          !callee.computed &&
+          !callee.optional &&
+          callee.object.type === Node.Identifier &&
+          callee.object.name === 'Array' &&
+          callee.property.type === Node.Identifier &&
+          callee.property.name === 'isArray' &&
+          !findValueVariable(source.getScope(callee.object), 'Array')?.defs
+            .length &&
+          !node.optional &&
+          node.arguments.length === 1 &&
+          value.type !== Node.SpreadElement
+        ) {
+          report(node, {
+method: 'array',
+value,
+negated: false
+});
+        }
+      },
       LogicalExpression(node) {
         const check = nilCheck(source, node);
 
