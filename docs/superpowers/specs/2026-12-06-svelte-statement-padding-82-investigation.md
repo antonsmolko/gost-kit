@@ -100,7 +100,7 @@ Verification:
 
 - Public-factory regression tests first failed on the missing instance/module
   root fixes, then passed with the adapter.
-- 78 Svelte-config tests passed, including AST identity, script isolation,
+- 83 Svelte-config tests passed, including AST identity, script isolation,
   nested diagnostics, overrides, selectors, directives, CRLF and generated paths.
 - Full `npm run check` passed: builds, tooling, lint, formatting, package type
   checks, workspace tests and the functional-core example checks.
@@ -118,3 +118,21 @@ regression tests reproduced it before the private-view normalization was added;
 both passed afterward. The AST observer also checks reactive node identity and
 original type. The full check and packed consumer passed again after this fix.
 No other findings remained.
+
+## Published review follow-up
+
+The CRLF removal regression was reproduced at both root and nested statement
+boundaries. Generated edits now normalize CRLF, LF and lone CR to CRLF for CRLF
+sources. LF sources retain upstream behavior. Tests verify exact output and a
+stable second fix for both newline styles.
+
+The full-factory object-layout case exercises `gost/object-literal-newlines`
+(the rule's actual public ID) and statement padding in the same fix run, followed
+by shared Prettier formatting and another ESLint/Prettier pass. Existing padding
+fixtures already invoked Prettier; the new case closes the combined-rule gap.
+
+The adapter explicitly validates the two upstream scope listeners before wiring
+Svelte visitors and reports an incompatible Stylistic contract. Both missing
+listener cases are covered. The synthetic Program starts with an empty body,
+the presenter fixture's stray space is removed, and the changeset documents CRLF
+changes for root and existing function-body fixes.

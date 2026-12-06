@@ -957,7 +957,7 @@ test('presenter opt-in checks derived and template calculations without autofix'
   );
 
   const valid = await lint(
-    '<script lang="ts">import { namePresenter } from "./presenters";\n\n const name = "Ada"; const view = $derived(namePresenter(name));</script><p>{view}</p>',
+    '<script lang="ts">import { namePresenter } from "./presenters";\n\nconst name = "Ada"; const view = $derived(namePresenter(name));</script><p>{view}</p>',
     'PresenterReady.svelte',
     instance,
   );
@@ -1261,4 +1261,73 @@ test('script-root padding respects generated exclusions and application override
   expect(
     (await lint(source, 'src/PaddingOff.svelte', disabled)).output,
   ).toBeUndefined();
+});
+
+test('fixes object layout and script-root padding together and converges with Prettier', async () => {
+  const filename = 'PaddingObjects.svelte';
+  const source = [
+    '<script lang="ts">',
+    'const first = { one: 1, two: 2 };',
+    'const second = { value: 3 };',
+    'console.info(first);',
+    'console.info(second);',
+    '</script>',
+    '<p>{first.one}</p>',
+  ].join('\n');
+  const initial = await lint(source, filename);
+
+  expect(initial.messages).toContainEqual(
+    expect.objectContaining({
+      ruleId: '@stylistic/padding-line-between-statements',
+    }),
+  );
+
+  expect(initial.messages).toContainEqual(
+    expect.objectContaining({
+      ruleId: 'gost/object-literal-newlines',
+    }),
+  );
+
+  const fixer = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
+    fix: true,
+  });
+  const fixed = await lint(source, filename, fixer);
+
+  expect(fixed.messages).toEqual([]);
+
+  expect(fixed.output).toBe(
+    [
+      '<script lang="ts">',
+      'const first = {',
+      'one: 1,',
+      'two: 2',
+      '};',
+      'const second = { value: 3 };',
+      '',
+      'console.info(first);',
+      '',
+      'console.info(second);',
+      '</script>',
+      '<p>{first.one}</p>',
+    ].join('\n'),
+  );
+
+  const formatting = {
+    ...prettierConfig,
+    parser: 'svelte',
+    plugins: ['prettier-plugin-svelte'],
+  };
+  const formatted = await format(fixed.output ?? source, formatting);
+  const stable = await lint(formatted, filename, fixer);
+
+  expect(stable.messages).toEqual([]);
+
+  expect(stable.output).toBeUndefined();
+
+  expect(await format(formatted, formatting)).toBe(formatted);
+
+  compile(formatted, { filename });
 });

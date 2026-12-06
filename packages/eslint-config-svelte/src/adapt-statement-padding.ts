@@ -17,7 +17,7 @@ const withLineEndings = (context: Rule.RuleContext): Rule.RuleContext => {
   const normalize = (fix: Rule.Fix): Rule.Fix => {
     return {
       ...fix,
-      text: fix.text.replace(/\r?\n/g, '\r\n'),
+      text: fix.text.replace(/\r\n|\r|\n/g, '\r\n'),
     };
   };
 
@@ -61,6 +61,18 @@ const adaptRule = (rule: Rule.RuleModule): Rule.RuleModule => {
       // nodes. Only this rule receives isolated parent views; the shared AST and
       // SourceCode (including token ranges used by the upstream fixer) stay intact.
       const listeners = original as unknown as Record<string, Listener>;
+      const enterScript = listeners.BlockStatement;
+      const exitScript = listeners['BlockStatement:exit'];
+
+      if (
+        typeof enterScript !== 'function' ||
+        typeof exitScript !== 'function'
+      ) {
+        throw new TypeError(
+          'Svelte statement padding requires Stylistic BlockStatement scope listeners',
+        );
+      }
+
       const views = new WeakMap<Node, Node>();
       const view = (node: Node): Node => {
         if (node.parent?.type !== 'SvelteScriptElement') {
@@ -71,7 +83,7 @@ const adaptRule = (rule: Rule.RuleModule): Rule.RuleModule => {
           const parent = {
             ...context.sourceCode.ast,
             parent: null,
-            body: node.parent.body,
+            body: [] as AST.SvelteScriptElement['body'],
           };
 
           parent.body = node.parent.body.map((statement) => {
@@ -113,8 +125,8 @@ const adaptRule = (rule: Rule.RuleModule): Rule.RuleModule => {
         ...adapted,
         // A scope per script prevents pairs across instance/module boundaries.
         // Flush pending pairs only at the real Program:exit, once per file.
-        SvelteScriptElement: listeners.BlockStatement,
-        'SvelteScriptElement:exit': listeners['BlockStatement:exit'],
+        SvelteScriptElement: enterScript,
+        'SvelteScriptElement:exit': exitScript,
       };
     },
   };

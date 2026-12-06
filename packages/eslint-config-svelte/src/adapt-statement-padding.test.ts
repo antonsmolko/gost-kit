@@ -4,6 +4,7 @@ import * as parser from 'svelte-eslint-parser';
 import ts from 'typescript-eslint';
 import { compile } from 'svelte/compiler';
 import { createSvelteConfig } from './create-svelte-config';
+import { adaptStatementPadding } from './adapt-statement-padding';
 
 const ruleId = '@stylistic/padding-line-between-statements';
 const linter = new Linter();
@@ -257,3 +258,91 @@ test('keeps suppression attached to its original statement after fixing', () => 
     ),
   ).toEqual([]);
 });
+
+test.each([
+  ['LF', '\n'],
+  ['CRLF', '\r\n'],
+])(
+  'removes root and nested padding without changing %s line endings',
+  (_, newline) => {
+    const source = [
+      '<script>',
+      'const run = () => {',
+      'console.info(1);',
+      '',
+      'console.info(2);',
+      '};',
+      '',
+      'run();',
+      '</script>',
+    ].join(newline);
+    const expected = [
+      '<script>',
+      'const run = () => {',
+      'console.info(1);',
+      'console.info(2);',
+      '};',
+      'run();',
+      '</script>',
+    ].join(newline);
+    const never: Linter.Config = {
+      ...config,
+      rules: {
+        [ruleId]: [
+          'error',
+          {
+            blankLine: 'never',
+            prev: '*',
+            next: '*',
+          },
+        ],
+      },
+    };
+    const result = linter.verifyAndFix(source, never, {
+      filename: 'Fixture.svelte',
+    });
+
+    expect(result.output).toBe(expected);
+
+    expect(result.messages).toEqual([]);
+
+    expect(
+      linter.verifyAndFix(expected, never, { filename: 'Fixture.svelte' })
+        .fixed,
+    ).toBe(false);
+
+    compile(result.output, { filename: 'Fixture.svelte' });
+  },
+);
+
+test.each(['BlockStatement', 'BlockStatement:exit'])(
+  'reports incompatible Stylistic listeners when %s is missing',
+  (missing) => {
+    const layer = adaptStatementPadding({
+      files: ['**/*.svelte'],
+      languageOptions: { parser },
+      plugins: {
+        '@stylistic': {
+          rules: {
+            'padding-line-between-statements': {
+              create: () => {
+                return missing === 'BlockStatement'
+                  ? { 'BlockStatement:exit': () => {} }
+                  : { BlockStatement: () => {} };
+              },
+            },
+          },
+        },
+      },
+      rules: { [ruleId]: 'error' },
+    });
+
+    expect(() => {
+      return linter.verify('<script>console.info(1);</script>', layer, {
+        filename: 'Fixture.svelte',
+      });
+    }).toThrow(
+      'Svelte statement padding requires Stylistic BlockStatement scope listeners',
+    );
+  },
+);
