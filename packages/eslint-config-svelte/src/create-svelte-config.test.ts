@@ -1331,3 +1331,64 @@ test('fixes object layout and script-root padding together and converges with Pr
 
   compile(formatted, { filename });
 });
+
+test.each(['\n', '\r\n'])(
+  'composes base normalization with independent Svelte script scopes (%j)',
+  async (newline) => {
+    const source = [
+      '<script module lang="ts">',
+      'console.info(1);',
+      'console.info(2);',
+      '</script>',
+      '<script lang="ts">',
+      'const first = 1;',
+      'const second = 2;',
+      'const run = () => {',
+      'console.info(first);',
+      'console.info(second);',
+      '};',
+      'console.info(run);',
+      '</script>',
+      '<p>Keep</p>',
+    ].join(newline);
+    const expected = [
+      '<script module lang="ts">',
+      'console.info(1);',
+      '',
+      'console.info(2);',
+      '</script>',
+      '<script lang="ts">',
+      'const first = 1;',
+      'const second = 2;',
+      'const run = () => {',
+      'console.info(first);',
+      '',
+      'console.info(second);',
+      '};',
+      '',
+      'console.info(run);',
+      '</script>',
+      '<p>Keep</p>',
+    ].join(newline);
+    const instance = new ESLint({
+      cwd: root,
+      overrideConfigFile: true,
+      overrideConfig: await createSvelteConfig({ tsconfigRootDir: root }),
+      ruleFilter: ({ ruleId }) => {
+        return ruleId === '@stylistic/padding-line-between-statements';
+      },
+      fix: true,
+    });
+    const first = await lint(source, 'SharedEndings.svelte', instance);
+
+    expect(first.output).toBe(expected);
+
+    expect(first.messages).toEqual([]);
+
+    expect(
+      (await lint(expected, 'SharedEndings.svelte', instance)).output,
+    ).toBeUndefined();
+
+    compile(expected, { filename: 'SharedEndings.svelte' });
+  },
+);

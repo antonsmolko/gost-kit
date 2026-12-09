@@ -1,6 +1,6 @@
 import js from '@eslint/js';
 import { plugin } from '@gost-kit/eslint-plugin';
-import stylistic from '@stylistic/eslint-plugin';
+import { stylistic } from './statement-padding';
 import compatibility from 'eslint-config-prettier/flat';
 import { importX } from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';

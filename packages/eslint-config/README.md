@@ -230,9 +230,19 @@ import the application store. Existing non-store layer rules are unchanged.
 
 ## Statement spacing
 
+Statement-padding autofixes preserve CRLF in TypeScript and JavaScript when the
+source contains CRLF; otherwise they keep LF. In mixed files, only generated
+edits use CRLF: existing text, comments and template literal contents stay intact.
+
 The shared config registers Stylistic and enables
 `@stylistic/padding-line-between-statements` at error level. The application
 needs no local rule block or Stylistic plugin registration.
+
+The config owns a wrapped `@stylistic` plugin. When adding an upstream Stylistic
+preset, append `{ rules: stylistic.configs.recommended.rules }` rather than the
+whole preset: registering the original plugin again causes ESLint's
+`Cannot redefine plugin "@stylistic"` error. Rules-only options/severity overrides
+continue to work.
 
 Adjacent variable declarations may stay together. Blank lines separate them
 from executable statements, surround function declarations, and separate

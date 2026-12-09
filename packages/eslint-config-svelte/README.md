@@ -162,6 +162,10 @@ after the helper when they must prevail.
 
 ## Statement spacing
 
+Line-ending preservation comes from the shared config for TS, JS and Svelte.
+CRLF detection and fix-text normalization run in the base rule wrapper; the
+Svelte adapter only supplies script scopes and isolated statement views.
+
 `createSvelteConfig` inherits the shared statement-padding rule, plugin
 registration and autofix. The application does not need a local
 `@stylistic/padding-line-between-statements` block.
