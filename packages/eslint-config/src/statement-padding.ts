@@ -1,7 +1,7 @@
 import type { ESLint, Rule } from 'eslint';
 import original from '@stylistic/eslint-plugin';
 
-// Stylistic inserts LF even into CRLF files. Normalize only its generated edits;
+// The statement-padding rule inserts LF even into CRLF files. Normalize only its generated edits;
 // do not rewrite existing source or change fix ranges/comment placement.
 export const withLineEndings = (
   context: Rule.RuleContext,
@@ -49,6 +49,8 @@ const padding = original.rules['padding-line-between-statements'];
 // Keep the full rule module, replacing only its context-aware create function.
 export const stylistic: ESLint.Plugin = {
   ...original,
+  // Upstream presets register the original identity; compose their rules only.
+  configs: {},
   rules: {
     ...original.rules,
     'padding-line-between-statements': {

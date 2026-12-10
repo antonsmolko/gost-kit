@@ -233,6 +233,15 @@ import the application store. Existing non-store layer rules are unchanged.
 Statement-padding autofixes preserve CRLF in TypeScript and JavaScript when the
 source contains CRLF; otherwise they keep LF. In mixed files, only generated
 edits use CRLF: existing text, comments and template literal contents stay intact.
+This detection includes CRLF inside a literal. Such input is treated as mixed
+source even if its statement separators use LF; new edits use CRLF and existing
+LF remains. The wrapper does not convert mixed source to a uniform style, and
+CR-only files are outside this correction.
+
+Only `@stylistic/padding-line-between-statements` receives this fix-text wrapper.
+Other Stylistic rules retain their upstream newline behavior. Padding fixes add
+or remove blank lines; they do not re-indent statements when splitting inline
+code. Use the project's formatter for indentation.
 
 The shared config registers Stylistic and enables
 `@stylistic/padding-line-between-statements` at error level. The application
@@ -242,7 +251,8 @@ The config owns a wrapped `@stylistic` plugin. When adding an upstream Stylistic
 preset, append `{ rules: stylistic.configs.recommended.rules }` rather than the
 whole preset: registering the original plugin again causes ESLint's
 `Cannot redefine plugin "@stylistic"` error. Rules-only options/severity overrides
-continue to work.
+continue to work. The config-owned plugin exposes no upstream presets; take
+those rules from the original Stylistic import.
 
 Adjacent variable declarations may stay together. Blank lines separate them
 from executable statements, surround function declarations, and separate

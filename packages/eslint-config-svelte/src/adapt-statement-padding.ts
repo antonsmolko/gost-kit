@@ -15,6 +15,7 @@ const adaptRule = (rule: Rule.RuleModule): Rule.RuleModule => {
         return rule.create(context);
       }
 
+      // CRLF preservation belongs to the base policy; this layer adapts AST views.
       const original = rule.create(context);
 
       // ESLint's listener types describe ESTree; the Svelte parser adds its own

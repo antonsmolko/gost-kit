@@ -204,6 +204,9 @@ test('keeps the rule module metadata, options and one plugin identity', () => {
   const registrations = layers.flatMap((layer) => {
     return layer.plugins?.['@stylistic'] ?? [];
   });
+
+  expect(registrations.length).toBeGreaterThan(0);
+
   const plugin = registrations[0];
   const wrapped = plugin.rules?.['padding-line-between-statements'];
   const upstream = original.rules['padding-line-between-statements'];
@@ -309,4 +312,31 @@ test('composes upstream preset rules without registering its plugin again', asyn
   );
 
   expect(result.messages).toEqual([]);
+});
+
+test('owned Stylistic registration does not expose presets bound to the original plugin', () => {
+  const layers = createConfig({ tsconfigRootDir: root });
+  const plugin = layers.find((layer) => {
+    return layer.plugins?.['@stylistic'];
+  })?.plugins?.['@stylistic'];
+
+  expect(plugin).toBeDefined();
+
+  expect(Object.keys(plugin?.configs ?? {})).toEqual([]);
+
+  expect(original.configs.recommended.plugins?.['@stylistic']).toBe(original);
+});
+
+test('treats CRLF only inside a template as mixed source and leaves existing LF intact', async () => {
+  const source =
+    'const text = `first\r\nsecond`;\nconsole.info(text);\nconsole.info(2);\n';
+  const expected =
+    'const text = `first\r\nsecond`;\r\n\nconsole.info(text);\r\n\nconsole.info(2);\n';
+  const result = await lint(source, 'template-only-crlf.mjs');
+
+  expect(result.output).toBe(expected);
+
+  expect(
+    (await lint(expected, 'template-only-crlf.mjs')).output,
+  ).toBeUndefined();
 });

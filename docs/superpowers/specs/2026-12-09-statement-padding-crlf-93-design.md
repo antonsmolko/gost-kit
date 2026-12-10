@@ -23,7 +23,10 @@ Svelte-адаптера. Базовые JavaScript/TypeScript-конфиги р�
 Файл считается CRLF, если `sourceCode.text` содержит хотя бы один `\r\n`.
 В смешанном файле это определяет только endings новых fix edits; уже существующие
 LF/CRLF, включая содержимое literals, не переписываются. Никакой нормализации
-полного файла и изменений текста строк/templates.
+полного файла и изменений текста строк/templates. CRLF внутри literal тоже
+включает этот режим: вставки становятся CRLF, существующие LF остаются. Для таких
+смешанных входов единый стиль результата не обещается. CR-only, остальные правила
+Stylistic и исправление отступов после разрыва inline-code не входят в #93.
 
 Обе регистрации базового конфига — JavaScript и TypeScript — используют один объект
 плагина. `createSvelteConfig` получает этот же обёрнутый плагин через существующие
@@ -35,7 +38,9 @@ LF/CRLF, включая содержимое literals, не переписыва
 применение обёртки безопасно, что проверяется отдельным тестом.
 
 Названия factory/rule, options, severity, пользовательские overrides и exclusions
-остаются прежними. Обёртка сохраняет исходный rule module, заменяя только `create`:
+остаются прежними для rules-only overrides. Полный upstream preset повторно
+регистрирует исходный plugin object и несовместим с owned-объектом; для композиции
+берутся только его rules. Owned plugin не экспонирует upstream configs. Обёртка сохраняет исходный rule module, заменяя только `create`:
 `meta` (включая docs/schema/hasSuggestions и fixable) не меняется. Новые публичные
 экспорты и зависимости не нужны.
 
@@ -53,15 +58,20 @@ LF/CRLF, включая содержимое literals, не переписыва
 Регрессии через public factories для LF/CRLF, TS/JS и контрольного Svelte:
 группы переменных, соседние вызовы/await/function declarations, function bodies,
 comments/directives и multiline templates. Проверяются точный ожидаемый результат,
-неизменность literals/порядка statements, отсутствие новых смешанных endings,
+неизменность literals/порядка statements, сохранение однородных LF/CRLF endings,
 идемпотентность и options/overrides. Для Svelte сохраняются независимые module и
 instance scopes и исходный AST. Явно проверяются смешанные файлы, повторное
 применение обёртки, неизменность rule key/meta, suppression comments и поведение
 `--fix-dry-run` без записи файла.
 
 После исправления: полный `npm run check`, сборка tarball обоих конфигов и внешний
-consumer с их публичными factory. Patch changeset для двух конфигураций документирует
-исправление TS/JS и повторное использование обработки Svelte.
+consumer с их публичными factory. Minor changeset для базового конфига отражает несовместимость полной регистрации
+upstream preset. Для Svelte остаётся patch: внешний контракт сохраняется, используется
+общая обработка. Источники до versioning сохраняют существующие версии; Changesets
+повышает base до 0.7.0 и Svelte до 0.6.1, записывая в Svelte точную зависимость
+0.7.0. Это проверяется запуском `npm run version:packages` в отдельной копии и
+внешним consumer из её tarball. Неподдерживаемые принудительные overrides на старый
+base не обходят requirement совместимой пары пакетов.
 
 Работа ведётся на `feature/gost-kit-93-statement-padding-crlf` от актуального
 `origin/main`; префикс коммитов `[gost-kit-93]`. Итог — отдельный PR. Слияние и выпуск
