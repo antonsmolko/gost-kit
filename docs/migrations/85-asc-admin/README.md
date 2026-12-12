@@ -1,28 +1,34 @@
 # ASC Admin migration to library ESLint profiles
 
 Issue: [gost-kit #85](https://github.com/antonsmolko/gost-kit/issues/85).
-Consumer baseline: [ASC Admin PR #93](https://github.com/antonsmolko/asc-admin/pull/93),
+Historical migration baseline: [ASC Admin PR #93](https://github.com/antonsmolko/asc-admin/pull/93),
 commit `8fcd1754635623deba5d51ecd0bbdeda8f74f8e3` (now merged).
 
-The full replacement is [eslint.config.ts](eslint.config.ts). It contains only
+The historical replacement is [eslint.config.ts](eslint.config.ts). It contains only
 project paths, file roles and public entrypoints. Declared nested features remain owned by their group/store;
 `public: true` explicitly exposes a standalone custom feature. The library owns recommended
 configs, plugins, environments, metrics, generated policy, FSD rules and store
 permissions. No second consumer config module contains a rule matrix.
 
-## Install after release
+## Published delivery
 
-The library PR does not publish npm packages or change the live ASC Admin branch.
-The migration was applied and verified in a disposable copy of the actual consumer
-using packed public packages. The patch is prepared against the baseline above.
+The profiles are released and adopted in ASC Admin. [PR #94](https://github.com/antonsmolko/asc-admin/pull/94)
+removed its local policy; [PR #97](https://github.com/antonsmolko/asc-admin/pull/97)
+updated Svelte script-root support. The verified dev snapshot uses config/Svelte
+config/plugin 0.6.0. Its complete config is 115 lines of project data and factory
+setup. See the [published-consumer acceptance](acceptance.md) for the exact SHA,
+criterion reconciliation and current checks.
 
-1. Apply [asc-admin.patch](asc-admin.patch) on a consumer branch based on that
-   commit (or adapt it to a newer dev revision).
-2. Install the release containing profiles. The changeset proposes
-   `eslint-config-svelte@0.5.0`, `eslint-config@0.6.0`, `eslint-plugin@0.6.0`;
-   verify the final release numbers before updating.
+Do not reapply the historical patch to an already migrated ASC Admin checkout.
+For reproducing the original migration against the baseline above:
+
+1. Apply [asc-admin.patch](asc-admin.patch), adapting project data for newer trees.
+2. Install the published profiles. The original delivery used base 0.6.0 / Svelte
+   0.5.0 / plugin 0.6.0; ASC Admin later adopted Svelte 0.6.0. The newest CRLF
+   correction is base 0.7.0 / Svelte 0.6.1; do not confuse its publication with
+   the versions installed by the consumer checkpoint.
 3. Run `npm install --ignore-scripts` to regenerate the consumer lockfile. The
-   patch deliberately contains no lockfile with local tarball overrides.
+   historical patch deliberately contains no local tarball overrides.
 4. Run `npm run check`, `npm run lint`, `npm run format:check`, `npm test`,
    `npm run build`, and `npx playwright test --config playwright.auth-v2.config.ts`.
 
@@ -78,7 +84,8 @@ debt under its pre-existing suppression; no allow edge was added for it.
 
 ## Verification
 
-The validation report is [verification.md](verification.md). The check covers
+The pre-release validation report is [verification.md](verification.md); the
+delivered consumer is verified in [acceptance.md](acceptance.md). The check covers
 real ASC Admin files and npm tarballs, not imports of library source. Browser
 stand tests run in a real browser with mocked API responses; they are not a live
 ASC API/Keycloak integration test.

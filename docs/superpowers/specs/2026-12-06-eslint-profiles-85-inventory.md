@@ -1,7 +1,9 @@
 # Issue #85: ASC Admin ESLint baseline and migration inventory
 
-Status: baseline audited; implementation and consumer evidence are linked in
-[the migration report](../../migrations/85-asc-admin/verification.md).
+Status: implementation and published consumer adoption delivered;
+[acceptance](../../migrations/85-asc-admin/acceptance.md) reconciles the criteria.
+The [pre-release report](../../migrations/85-asc-admin/verification.md) preserves
+the original audit and comparisons.
 
 ## Source of truth
 
@@ -9,7 +11,7 @@ Status: baseline audited; implementation and consumer evidence are linked in
 - Consumer: <https://github.com/antonsmolko/asc-admin/pull/93>.
 - Audited consumer commit: `8fcd1754635623deba5d51ecd0bbdeda8f74f8e3`.
 - Library base: `dc2251c5d54428d006fe1dfe13fccf97af3bd002`.
-- Consumer `eslint.config.ts`: 741 lines, including final newline.
+- Consumer `eslint.config.ts`: 740 lines, including final newline.
 - Audit used an isolated Git archive of the consumer commit and its actual
   lockfile-installed packages. The live consumer worktree was not modified.
 
@@ -144,13 +146,15 @@ routing. No second local or package rule should implement the same policy.
 
 ## Delivery scope
 
-The agreed profile approach is implemented and validated on packed public
-packages in an isolated copy of the real consumer. See the migration report for
-the final config, comparisons, checks and review corrections. The consumer patch
-contains no local policy implementation; version pins/lockfile installation are
-completed after the library release.
+The agreed profile approach is implemented. The pre-release migration report
+preserves the original packed-package comparison and intentional policy deltas.
+Published adoption is delivered through ASC Admin PRs #94/#97; the
+[acceptance report](../../migrations/85-asc-admin/acceptance.md) records the current
+verified dev SHA, registry pins and repeated application gates. The migration
+patch is retained as a historical reproduction, not a pending app change.
 
-Before final validation, check whether PR #93 moved and record the actual tested
-consumer SHA. Report app gates and browser-stand evidence separately from mocked
-API tests. Publishing remains a later authorized release operation; opening the
-library PR alone does not update npm or the live application.
+For a future baseline reproduction, pin the chosen consumer SHA and report
+application gates separately from browser scenarios with mocked HTTP. The
+original library PR did not itself publish packages or update the live app;
+subsequent release and consumer delivery are now linked in the acceptance report.
+New publication or application upgrades remain separate owner-approved work.

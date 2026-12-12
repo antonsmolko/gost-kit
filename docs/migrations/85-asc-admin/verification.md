@@ -2,11 +2,14 @@
 
 Validated on 2026-12-06 against ASC Admin
 `8fcd1754635623deba5d51ecd0bbdeda8f74f8e3`, with Node 26.11.1.
-The original live application checkout was not modified.
+The original live application checkout was not modified. This is the historical
+pre-release report; [published consumer acceptance](acceptance.md) records the
+merged application snapshot and registry versions. Baseline line count was
+corrected from 741 to 740 by reading the pinned Git object.
 
 ## Consumer result
 
-The complete config shrank from 741 to **111 lines** after ESLint and Prettier.
+The complete config shrank from 740 to **111 lines** after ESLint and Prettier.
 It exceeds the approximate 80-line target because it declares two stores, nested
 feature/routing/stand modules, and the existing narrow iteration/await exceptions.
 All remaining lines are project data and factory setup; there are no consumer
@@ -93,10 +96,12 @@ silently resolve to the previous registry builds. None contains source, tests or
 test-only helpers. Public exports/declarations resolve in the consumer's Node
 TypeScript project, and the profile-owned resolver is selected by absolute path.
 
-These **local pre-release tarballs retain the current manifest versions**
-(0.5.0/0.4.0/0.5.0); they are not claims about the existing registry contents at
-those versions. The changeset proposes new minor versions. npm publication and
-updating the live consumer lockfile follow the library release.
+These **local pre-release tarballs retained the then-current manifest versions**
+(0.5.0/0.4.0/0.5.0); they were not claims about registry contents at those
+versions. Their associated minor changesets were consumed by
+[release #89](https://github.com/antonsmolko/gost-kit/pull/89). Publication and
+consumer adoption have since completed; [acceptance.md](acceptance.md) records
+the delivered app pins and the separately published later CRLF release.
 
 ## Review corrections
 
