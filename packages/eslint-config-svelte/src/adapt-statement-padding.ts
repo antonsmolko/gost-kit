@@ -7,46 +7,6 @@ type Listener = (node: Node) => void;
 const ruleName = 'padding-line-between-statements';
 const plugins = new WeakMap<ESLint.Plugin, ESLint.Plugin>();
 
-// Stylistic inserts LF even into CRLF files. Normalize only its generated edits;
-// do not rewrite existing source or change fix ranges/comment placement.
-const withLineEndings = (context: Rule.RuleContext): Rule.RuleContext => {
-  if (!context.sourceCode.text.includes('\r\n')) {
-    return context;
-  }
-
-  const normalize = (fix: Rule.Fix): Rule.Fix => {
-    return {
-      ...fix,
-      text: fix.text.replace(/\r\n|\r|\n/g, '\r\n'),
-    };
-  };
-
-  return Object.create(context, {
-    report: {
-      value: (descriptor: Rule.ReportDescriptor) => {
-        const { fix, ...report } = descriptor;
-
-        context.report({
-          ...report,
-          fix:
-            fix &&
-            ((fixer) => {
-              const edits = fix(fixer);
-
-              if (!edits) {
-                return edits;
-              }
-
-              return 'text' in edits
-                ? normalize(edits)
-                : Array.from(edits, normalize);
-            }),
-        });
-      },
-    },
-  });
-};
-
 const adaptRule = (rule: Rule.RuleModule): Rule.RuleModule => {
   return {
     ...rule,
@@ -55,7 +15,8 @@ const adaptRule = (rule: Rule.RuleModule): Rule.RuleModule => {
         return rule.create(context);
       }
 
-      const original = rule.create(withLineEndings(context));
+      // CRLF preservation belongs to the base policy; this layer adapts AST views.
+      const original = rule.create(context);
 
       // ESLint's listener types describe ESTree; the Svelte parser adds its own
       // nodes. Only this rule receives isolated parent views; the shared AST and
