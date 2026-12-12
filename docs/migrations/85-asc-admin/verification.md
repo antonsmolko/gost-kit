@@ -96,10 +96,12 @@ silently resolve to the previous registry builds. None contains source, tests or
 test-only helpers. Public exports/declarations resolve in the consumer's Node
 TypeScript project, and the profile-owned resolver is selected by absolute path.
 
-These **local pre-release tarballs retain the current manifest versions**
-(0.5.0/0.4.0/0.5.0); they are not claims about the existing registry contents at
-those versions. The changeset proposes new minor versions. npm publication and
-updating the live consumer lockfile follow the library release.
+These **local pre-release tarballs retained the then-current manifest versions**
+(0.5.0/0.4.0/0.5.0); they were not claims about registry contents at those
+versions. Their associated minor changesets were consumed by
+[release #89](https://github.com/antonsmolko/gost-kit/pull/89). Publication and
+consumer adoption have since completed; [acceptance.md](acceptance.md) records
+the delivered app pins and the separately published later CRLF release.
 
 ## Review corrections
 

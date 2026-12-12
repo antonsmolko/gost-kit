@@ -14,9 +14,11 @@ implementation of the ESLint policy.
 - The current `dev` snapshot checked for this report is **dbf430358a40d33464e6c862293be3b980dd66d2**.
   It matches PR #97's tree. [Its verify/e2e CI passed](https://github.com/antonsmolko/asc-admin/actions/runs/47700776347).
 
-The snapshot's package manifest, lockfile and installed registry packages use
-`eslint-config-svelte@0.6.0`, `eslint-config@0.6.0` and `eslint-plugin@0.6.0`.
-They are npm installations, not workspace links or file/tarball overrides.
+The app manifest directly pins `eslint-config-svelte@0.6.0`. Its lockfile
+resolves `eslint-config@0.6.0` and `eslint-plugin@0.6.0` transitively through
+exact package dependency pins: Svelte config → base config → plugin. The installed
+registry versions match this chain; there are no workspace links or local
+file/tarball overrides.
 `eslint-plugin-boundaries@7.0.0` remains the peer supplied by the consumer.
 
 The later [CRLF release #95](https://github.com/antonsmolko/gost-kit/pull/95)
