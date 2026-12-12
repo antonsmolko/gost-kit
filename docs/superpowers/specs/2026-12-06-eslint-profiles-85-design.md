@@ -228,3 +228,14 @@ pre-existing disable rather than broadening the policy.
 Add minor changesets for new opt-in profiles and plugin behavior, migration docs,
 and a PR explaining actual delivered scope and any remaining integration limits.
 No merge or publication is authorized by the request to reach a PR.
+
+## Published consumer acceptance — 2026-12-12
+
+The consumer follow-up is delivered through ASC Admin PRs #94/#97. Verified dev
+`dbf430358a40d33464e6c862293be3b980dd66d2` uses published config/Svelte-config/plugin
+0.6.0 and a 115-line declarative config. The [acceptance report](../../migrations/85-asc-admin/acceptance.md)
+reconciles all original criteria and records repeated application gates. The
+pre-release migration's 111-line recipe and effective comparison remain historical
+evidence; the original config baseline is corrected to 740 physical lines.
+No runtime/API or architectural-policy changes are introduced by this checkpoint.
+The later base 0.7.0 / Svelte 0.6.1 release is not claimed as installed in this app.

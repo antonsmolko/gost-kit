@@ -2,11 +2,14 @@
 
 Validated on 2026-12-06 against ASC Admin
 `8fcd1754635623deba5d51ecd0bbdeda8f74f8e3`, with Node 26.11.1.
-The original live application checkout was not modified.
+The original live application checkout was not modified. This is the historical
+pre-release report; [published consumer acceptance](acceptance.md) records the
+merged application snapshot and registry versions. Baseline line count was
+corrected from 741 to 740 by reading the pinned Git object.
 
 ## Consumer result
 
-The complete config shrank from 741 to **111 lines** after ESLint and Prettier.
+The complete config shrank from 740 to **111 lines** after ESLint and Prettier.
 It exceeds the approximate 80-line target because it declares two stores, nested
 feature/routing/stand modules, and the existing narrow iteration/await exceptions.
 All remaining lines are project data and factory setup; there are no consumer
