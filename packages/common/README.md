@@ -782,6 +782,47 @@ placeholders as literal message text. Passing an `Error` writes the original
 object directly, retaining its stack and cause. Optional context is passed
 without copying and is omitted when not supplied.
 
+### Reporting an operation failure
+
+Use `reportError` when the log needs an operation label and selected diagnostic
+fields rather than a raw exception:
+
+```ts
+import { reportError, type ReportErrorParams } from '@gost-kit/common';
+
+const reportRedirectFailure = (cause: unknown): void => {
+  const params: ReportErrorParams = {
+    module: 'routing/create-router-conditions',
+    stage: 'redirect',
+    message: 'Failed to redirect',
+    cause,
+    metadata: { route: 'login' },
+  };
+
+  reportError(params);
+};
+```
+
+Each call formats the operation once through `formatLog` and calls `logger.error`
+once. `module` and `message` are required; `stage`, `cause` and `metadata` are
+optional. With no cause (`undefined`), only metadata is passed as context.
+Otherwise context contains a `cause` category: built-in TypeError/URIError are
+recognized, other Error instances use a generic category and arbitrary thrown
+values (including null) use an unknown category. Treat these labels as diagnostic
+text, not an error-dispatch API. The category replaces a caller's metadata key
+named `cause`. Inputs are not mutated.
+
+The raw exception, its name/message/stack and nested causes are not forwarded.
+Metadata accepts string, number and boolean values chosen by the caller; it is
+not recursively filtered or redacted. Keep credentials, request/state objects and
+other sensitive data out of both metadata and the operation message.
+
+After installing a release containing this helper, replace the local
+`reportError` and `ReportErrorParams` copies with imports from `@gost-kit/common`.
+Consumers can then remove factory/bootstrap parameters used only to forward this
+helper. Keep application-specific `reportStoreError` and monitoring policies in
+the application; store `onError` defaults and dispatch behavior are unchanged.
+
 ### Log message formatting
 
 `formatLog` builds a message independently of the log level or output:
