@@ -1,5 +1,14 @@
 # @gost-kit/common
 
+## 0.10.0
+
+### Minor Changes
+
+- dd6bcae: Export reportError and ReportErrorParams for formatted error reporting with
+  explicit diagnostic metadata and a cause category instead of raw exceptions.
+
+  Add guard.typeError and guard.uriError for built-in error instance checks.
+
 ## 0.9.0
 
 ### Minor Changes
