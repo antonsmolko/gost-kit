@@ -786,35 +786,46 @@ without copying and is omitted when not supplied.
 
 ### Reporting an operation failure
 
-Use `reportError` when the log needs an operation label and selected diagnostic
-fields rather than a raw exception:
+A redirect can fail while building the path or inside a third-party router.
+When one `catch` handles both, keep the default cause category and log the
+known route name. The destination URL may contain tokens.
 
 ```ts
-import { reportError, type ReportErrorParams } from '@gost-kit/common';
+import { reportError } from '@gost-kit/common';
 
-const reportRedirectFailure = (cause: unknown): void => {
-  const params: ReportErrorParams = {
-    module: 'routing/create-router-conditions',
-    stage: 'redirect',
-    message: 'Failed to redirect',
-    cause,
-    metadata: { route: 'login' },
-  };
+const redirectToUser = async (
+  resolveUserPath: () => string,
+  replace: (path: string) => Promise<void>,
+) => {
+  try {
+    const destination = resolveUserPath();
 
-  reportError(params);
+    await replace(destination);
+  } catch (cause) {
+    reportError({
+      module: 'routing/create-router-conditions',
+      message: 'Failed to redirect',
+      cause,
+      metadata: { route: 'user' },
+    });
+  }
 };
 ```
 
-Each call formats the operation once through `formatLog` and calls `logger.error`
-once. `module` and `message` are required; `stage`, `cause` and `metadata` are
+For a generic Error, this logs `[routing/create-router-conditions] Failed to redirect`
+with `{ route: 'user', cause: 'Error' }`. Checking `instanceof Error` alone
+cannot tell you whether the message, stack or nested causes contain secrets.
+
+`reportError` accepts `ReportErrorParams`, formats the operation once through
+`formatLog` and calls `logger.error` once. `module` and `message` are required; `stage`, `cause` and `metadata` are
 optional. With no cause (`undefined`), only metadata is passed as context.
-Otherwise context contains a `cause` category: built-in TypeError/URIError are
+By default, a supplied cause produces a `cause` category: built-in TypeError/URIError are
 recognized, other Error instances use a generic category and arbitrary thrown
 values (including null) use an unknown category. Treat these labels as diagnostic
 text, not an error-dispatch API. The category replaces a caller's metadata key
 named `cause`. Inputs are not mutated.
 
-The raw exception, its name/message/stack and nested causes are not forwarded.
+By default, the raw exception, its name/message/stack and nested causes are omitted.
 Metadata accepts string, number and boolean values chosen by the caller; it is
 not recursively filtered or redacted. Keep credentials, request/state objects and
 other sensitive data out of both metadata and the operation message.
@@ -824,6 +835,45 @@ After installing a release containing this helper, replace the local
 Consumers can then remove factory/bootstrap parameters used only to forward this
 helper. Keep application-specific `reportStoreError` and monitoring policies in
 the application; store `onError` defaults and dispatch behavior are unchanged.
+
+#### Preserving a diagnostic error
+
+Existing 0.10.0 calls need no changes. For an exception caught from a router or
+HTTP client, keep the default. A URL may contain tokens and a nested cause may
+include a response body.
+
+Use `preserveCause: true` only when the application has checked the entire
+diagnostic chain, including custom fields, messages and stacks.
+
+```ts
+import { reportError } from '@gost-kit/common';
+
+const cause = new Error('[routing/resolve-route-path] Invalid parameter "id"');
+
+reportError({
+  module: 'routing/create-router-conditions',
+  message: 'Failed to redirect',
+  cause,
+  preserveCause: true,
+  metadata: { route: 'user' },
+});
+```
+
+Only the boolean `true` enables this option. JavaScript values such as `"true"`
+and `1` keep the default behavior.
+
+With this option, a cause that passes `instanceof Error` in the current realm
+is preserved as `error.cause` on a new Error with the formatted operation
+message and its own stack. Metadata passes through unchanged, including any
+`metadata.cause` field. The console can access the entire chain without redaction.
+
+An Error passed directly from another JavaScript realm, such as an iframe,
+can fail this check. Even with `preserveCause: true`, the logger then receives
+the operation message and `{ cause: 'unknown' }` alongside any selected metadata.
+The original error and its stack are omitted. Other values that fail the check
+also keep the default category behavior.
+An absent cause still produces a message with optional metadata. Neither mode
+changes store reporting or installs an application error handler.
 
 ### Log message formatting
 

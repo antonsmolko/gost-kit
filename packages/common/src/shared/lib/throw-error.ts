@@ -1,6 +1,6 @@
-import { formatLog } from './format-log';
 import type { ThrowErrorParams } from '../../types/throw-error-params';
+import { formatError } from './format-error';
 
-export const throwError = ({ cause, ...params }: ThrowErrorParams): never => {
-  throw new Error(formatLog(params), { cause });
+export const throwError = (params: ThrowErrorParams): never => {
+  throw formatError(params);
 };
