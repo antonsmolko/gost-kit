@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { guard, logger, reportError } from '../..';
+import { guard, logger, reportError, throwError } from '../..';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -278,4 +278,129 @@ test('reports the operation alone when there is no cause to preserve', () => {
   });
 
   expect(output).toHaveBeenCalledExactlyOnceWith('[auth] Failed', undefined);
+});
+
+const captureFailure = (message: string, cause?: unknown): Error => {
+  try {
+    return throwError({
+      module: 'resolver',
+      message,
+      cause,
+    });
+  } catch (error) {
+    if (guard.error(error)) {
+      return error;
+    }
+
+    throw error;
+  }
+};
+
+test('shows both the operation and the original throwError chain by default', () => {
+  const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const original = captureFailure('Invalid parameter "id"');
+  const cause = captureFailure('Cannot build route', original);
+  const metadata = { route: 'user' };
+
+  reportError({
+    module: 'routing',
+    message: 'Redirect failed',
+    cause,
+    metadata,
+  });
+
+  expect(output).toHaveBeenCalledTimes(1);
+
+  const [error, context] = output.mock.calls[0];
+
+  expect(error).toBeInstanceOf(Error);
+
+  expect(error.message).toBe('[routing] Redirect failed');
+
+  expect(error.cause).toBe(cause);
+
+  expect(error.cause.cause).toBe(original);
+
+  expect(original.message).toBe('[resolver] Invalid parameter "id"');
+
+  expect(original.stack).toContain('captureFailure');
+
+  expect(context).toBe(metadata);
+});
+
+test.each([new Error('SECRET'), { token: 'SECRET' }, null])(
+  'keeps a mixed chain out of the logger (case %#)',
+  (external) => {
+    const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const cause = captureFailure('Outer', captureFailure('Inner', external));
+
+    reportError({
+      module: 'test',
+      message: 'Failed',
+      cause,
+    });
+
+    expect(output).toHaveBeenCalledExactlyOnceWith('[test] Failed', {
+      cause: 'Error',
+    });
+  },
+);
+
+test('rejects a replaced cause even when it points back to the same error', () => {
+  const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+  const cause = captureFailure('Error');
+
+  cause.cause = cause;
+
+  reportError({
+    module: 'test',
+    message: 'Failed',
+    cause,
+  });
+
+  expect(output).toHaveBeenCalledExactlyOnceWith('[test] Failed', {
+    cause: 'Error',
+  });
+});
+
+test('allows callers to suppress diagnostics from throwError', () => {
+  const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+
+  reportError({
+    module: 'test',
+    message: 'Failed',
+    cause: captureFailure('SECRET'),
+    preserveCause: false,
+  });
+
+  expect(output).toHaveBeenCalledExactlyOnceWith('[test] Failed', {
+    cause: 'Error',
+  });
+});
+
+test('does not expose extra fields or replaced messages on throwError instances', () => {
+  const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+  const changed = captureFailure('Original');
+  const extended = captureFailure('Original');
+
+  changed.message = 'SECRET';
+
+  Object.assign(extended, { request: { body: 'SECRET' } });
+
+  reportError({
+    module: 'test',
+    message: 'Failed',
+    cause: changed,
+  });
+
+  reportError({
+    module: 'test',
+    message: 'Failed',
+    cause: extended,
+  });
+
+  expect(output.mock.calls).toEqual([
+    ['[test] Failed', { cause: 'Error' }],
+    ['[test] Failed', { cause: 'Error' }],
+  ]);
 });

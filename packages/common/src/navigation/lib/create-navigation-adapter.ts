@@ -44,7 +44,7 @@ export const createNavigationAdapter = <const TRoutes extends RouteRegistry>({
       throwError({
         module: 'navigation',
         stage: 'router',
-        message: `Unknown navigation target: ${effect.target}`,
+        message: 'Unknown navigation target',
       });
     }
 

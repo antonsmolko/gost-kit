@@ -15,7 +15,7 @@ export const navigateDocument = ({
     throwError({
       module: 'navigation',
       stage: 'document',
-      message: `Document navigation URL is not allowed: ${url}`,
+      message: 'Document navigation URL is not allowed',
     });
   }
 

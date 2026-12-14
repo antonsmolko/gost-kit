@@ -240,7 +240,7 @@ test('unknown runtime target is rejected instead of consulting the prototype', a
       type: 'NavigateEffect',
       target: '__proto__',
     }),
-  ).rejects.toThrow('Unknown navigation target');
+  ).rejects.toThrow(/^\[navigation\] \[router\] Unknown navigation target$/);
 
   expect(router.push).not.toHaveBeenCalled();
 });
@@ -291,10 +291,10 @@ test('document allowlist failures include module and stage', async () => {
     adapter({
       type: 'NavigateEffect',
       mode: 'document',
-      target: '/api/auth/login',
+      target: '/api/auth/login?token=SECRET',
     }),
   ).rejects.toThrow(
-    '[navigation] [document] Document navigation URL is not allowed: https://admin.example.test/api/auth/login',
+    /^\[navigation\] \[document\] Document navigation URL is not allowed$/,
   );
 });
 
