@@ -7,8 +7,17 @@ import { causeCategory } from './cause-category';
 export const reportError = ({
   cause,
   metadata,
+  preserveCause,
   ...params
 }: ReportErrorParams): void => {
+  const message = formatLog(params);
+
+  if (guard.true(preserveCause) && guard.error(cause)) {
+    logger.error(new Error(message, { cause }), metadata);
+
+    return;
+  }
+
   const details = guard.ulx(cause)
     ? metadata
     : {
@@ -16,5 +25,5 @@ export const reportError = ({
         cause: causeCategory(cause),
       };
 
-  logger.error(formatLog(params), details);
+  logger.error(message, details);
 };
