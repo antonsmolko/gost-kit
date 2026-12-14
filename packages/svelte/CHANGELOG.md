@@ -1,5 +1,12 @@
 # @gost-kit/svelte
 
+## 0.3.7
+
+### Patch Changes
+
+- Updated dependencies [1363440]
+  - @gost-kit/common@0.11.0
+
 ## 0.3.6
 
 ### Patch Changes
