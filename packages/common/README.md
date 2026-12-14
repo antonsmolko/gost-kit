@@ -62,7 +62,9 @@ and object helpers are also exported.
 
 A guard checks the condition it names. Collection guards do not validate their
 elements; validate the full contract before using external data. `guard.number`
-excludes NaN and Infinity. `safeRun.sync` and `safeRun.async` preserve thrown
+excludes NaN and Infinity. `guard.typeError` and `guard.uriError` recognize
+built-in error instances, including subclasses, rather than matching `name`.
+`safeRun.sync` and `safeRun.async` preserve thrown
 Error instances and wrap other values in Error with the original value as cause.
 
 ## Find validation errors by path

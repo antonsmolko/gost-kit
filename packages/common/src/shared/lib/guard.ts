@@ -82,6 +82,12 @@ export const guard = {
   error: (value: unknown): value is Error => {
     return value instanceof Error;
   },
+  typeError: (value: unknown): value is TypeError => {
+    return value instanceof TypeError;
+  },
+  uriError: (value: unknown): value is URIError => {
+    return value instanceof URIError;
+  },
   HTMLElement: (value: unknown): value is HTMLElement => {
     return typeof HTMLElement !== 'undefined' && value instanceof HTMLElement;
   },

@@ -221,3 +221,50 @@ describe('guard for objects and collections', () => {
     expect(guard.optional.array({})).toBe(false);
   });
 });
+
+describe('guard for error subtypes', () => {
+  it.each([
+    {
+      value: new TypeError('failure'),
+      typeError: true,
+      uriError: false,
+    },
+    {
+      value: new URIError('failure'),
+      typeError: false,
+      uriError: true,
+    },
+    {
+      value: new Error('failure'),
+      typeError: false,
+      uriError: false,
+    },
+    {
+      value: { name: 'TypeError' },
+      typeError: false,
+      uriError: false,
+    },
+    {
+      value: { name: 'URIError' },
+      typeError: false,
+      uriError: false,
+    },
+    {
+      value: null,
+      typeError: false,
+      uriError: false,
+    },
+    {
+      value: undefined,
+      typeError: false,
+      uriError: false,
+    },
+  ])(
+    'recognizes instances rather than error names: $value',
+    ({ value, typeError, uriError }) => {
+      expect(guard.typeError(value)).toBe(typeError);
+
+      expect(guard.uriError(value)).toBe(uriError);
+    },
+  );
+});
