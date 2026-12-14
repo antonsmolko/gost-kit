@@ -859,10 +859,13 @@ reportError({
 });
 ```
 
+Only the boolean `true` enables this option. JavaScript values such as `"true"`
+and `1` keep the default behavior.
+
 With this option, a cause that passes `instanceof Error` in the current realm
 is preserved as `error.cause` on a new Error with the formatted operation
-message and its own stack. Metadata stays separate. The entire chain is accessible to the
-console without redaction.
+message and its own stack. Metadata passes through unchanged, including any
+`metadata.cause` field. The console can access the entire chain without redaction.
 
 An Error passed directly from another JavaScript realm, such as an iframe,
 can fail this check. Even with `preserveCause: true`, the logger then receives

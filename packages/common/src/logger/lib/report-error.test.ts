@@ -189,6 +189,55 @@ test.each([undefined, { route: 'user' }])(
   },
 );
 
+test('passes the native chain and caller metadata through to console.error', () => {
+  const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const original = new Error('Invalid parameter');
+  const cause = new TypeError('Invalid route', { cause: original });
+  const metadata = Object.freeze({ cause: 'route validation' });
+
+  reportError({
+    module: 'routing',
+    message: 'Redirect failed',
+    cause,
+    preserveCause: true,
+    metadata,
+  });
+
+  expect(output).toHaveBeenCalledTimes(1);
+
+  const [error, context] = output.mock.calls[0];
+
+  expect(error).toBeInstanceOf(Error);
+
+  expect(guard.error(error) && error.cause).toBe(cause);
+
+  expect(cause.cause).toBe(original);
+
+  expect(context).toBe(metadata);
+});
+
+test.each([false, 'true', 1])(
+  'keeps the category for preserveCause=%j',
+  (preserveCause) => {
+    const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+
+    // Reflect.apply exercises JavaScript callers without weakening the public type.
+    Reflect.apply(reportError, undefined, [
+      {
+        module: 'auth',
+        message: 'Failed',
+        cause: new Error('SECRET'),
+        metadata: { cause: 'caller category' },
+        preserveCause,
+      },
+    ]);
+
+    expect(output).toHaveBeenCalledExactlyOnceWith('[auth] Failed', {
+      cause: 'Error',
+    });
+  },
+);
+
 test('keeps unreviewed exceptions out of the logger even with nested response details', () => {
   const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
   const cause = new Error('/login?token=SECRET', { cause: { body: 'SECRET' } });
