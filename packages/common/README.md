@@ -859,10 +859,16 @@ reportError({
 });
 ```
 
-With this option and an Error instance, the logger receives a new Error with
-the formatted operation message, its own stack and the original error as
-`error.cause`. Metadata stays separate. The entire chain is accessible to the
-console without redaction. Non-Error values keep the default category behavior.
+With this option, a cause that passes `instanceof Error` in the current realm
+is preserved as `error.cause` on a new Error with the formatted operation
+message and its own stack. Metadata stays separate. The entire chain is accessible to the
+console without redaction.
+
+An Error passed directly from another JavaScript realm, such as an iframe,
+can fail this check. Even with `preserveCause: true`, the logger then receives
+the operation message and `{ cause: 'unknown' }` alongside any selected metadata.
+The original error and its stack are omitted. Other values that fail the check
+also keep the default category behavior.
 An absent cause still produces a message with optional metadata. Neither mode
 changes store reporting or installs an application error handler.
 
