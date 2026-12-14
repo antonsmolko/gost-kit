@@ -786,27 +786,38 @@ without copying and is omitted when not supplied.
 
 ### Reporting an operation failure
 
-Use `reportError` when the log needs an operation label and selected diagnostic
-fields rather than a raw exception:
+A redirect can fail while building the path or inside a third-party router.
+When one `catch` handles both, keep the default cause category and log the
+known route name. The destination URL may contain tokens.
 
 ```ts
-import { reportError, type ReportErrorParams } from '@gost-kit/common';
+import { reportError } from '@gost-kit/common';
 
-const reportRedirectFailure = (cause: unknown): void => {
-  const params: ReportErrorParams = {
-    module: 'routing/create-router-conditions',
-    stage: 'redirect',
-    message: 'Failed to redirect',
-    cause,
-    metadata: { route: 'login' },
-  };
+const redirectToUser = async (
+  resolveUserPath: () => string,
+  replace: (path: string) => Promise<void>,
+) => {
+  try {
+    const destination = resolveUserPath();
 
-  reportError(params);
+    await replace(destination);
+  } catch (cause) {
+    reportError({
+      module: 'routing/create-router-conditions',
+      message: 'Failed to redirect',
+      cause,
+      metadata: { route: 'user' },
+    });
+  }
 };
 ```
 
-Each call formats the operation once through `formatLog` and calls `logger.error`
-once. `module` and `message` are required; `stage`, `cause` and `metadata` are
+For a generic Error, this logs `[routing/create-router-conditions] Failed to redirect`
+with `{ route: 'user', cause: 'Error' }`. Checking `instanceof Error` alone
+cannot tell you whether the message, stack or nested causes contain secrets.
+
+`reportError` accepts `ReportErrorParams`, formats the operation once through
+`formatLog` and calls `logger.error` once. `module` and `message` are required; `stage`, `cause` and `metadata` are
 optional. With no cause (`undefined`), only metadata is passed as context.
 By default, a supplied cause produces a `cause` category: built-in TypeError/URIError are
 recognized, other Error instances use a generic category and arbitrary thrown
