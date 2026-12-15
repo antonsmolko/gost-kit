@@ -31,3 +31,36 @@ test('preserves the original cause', () => {
     expect((error as Error).cause).toBe(cause);
   }
 });
+
+test('preserves the intended error when stack formatting fails', () => {
+  const original = Error.prepareStackTrace;
+  const cause = new Error('Original');
+  let attempted = false;
+  let thrown: unknown;
+
+  try {
+    Error.prepareStackTrace = () => {
+      attempted = true;
+      throw new Error('Stack formatting failed');
+    };
+
+    throwError({
+      module: 'navigation',
+      message: 'Failed',
+      cause,
+    });
+  } catch (error) {
+    thrown = error;
+  } finally {
+    Error.prepareStackTrace = original;
+  }
+
+  expect(attempted).toBe(true);
+
+  expect(thrown).toBeInstanceOf(Error);
+
+  expect(thrown).toMatchObject({
+    message: '[navigation] Failed',
+    cause,
+  });
+});

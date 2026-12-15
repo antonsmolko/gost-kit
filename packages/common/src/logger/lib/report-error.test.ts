@@ -404,3 +404,54 @@ test('does not expose extra fields or replaced messages on throwError instances'
     ['[test] Failed', { cause: 'Error' }],
   ]);
 });
+
+test('keeps hidden fields, symbol keys and rewritten stacks out of automatic reports', () => {
+  const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+  const hidden = captureFailure('Original');
+  const symbol = captureFailure('Original');
+  const rewritten = captureFailure('Original');
+
+  Object.defineProperty(hidden, 'request', { value: 'SECRET' });
+
+  Object.assign(symbol, { [Symbol('request')]: 'SECRET' });
+
+  rewritten.stack = 'SECRET';
+
+  [hidden, symbol, rewritten].forEach((cause) => {
+    reportError({
+      module: 'test',
+      message: 'Failed',
+      cause,
+    });
+
+    expect(output).toHaveBeenLastCalledWith('[test] Failed', {
+      cause: 'Error',
+    });
+  });
+});
+
+test.each(['cause', 'message', 'stack'])(
+  'does not execute a replacement %s getter',
+  (key) => {
+    const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const inner = captureFailure('Original');
+    const cause = captureFailure('Outer', inner);
+    const get = vi.fn(() => {
+      throw new Error('getter invoked');
+    });
+
+    Object.defineProperty(inner, key, { get });
+
+    reportError({
+      module: 'test',
+      message: 'Failed',
+      cause,
+    });
+
+    expect(get).not.toHaveBeenCalled();
+
+    expect(output).toHaveBeenCalledExactlyOnceWith('[test] Failed', {
+      cause: 'Error',
+    });
+  },
+);
