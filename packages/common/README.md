@@ -787,8 +787,8 @@ without copying and is omitted when not supplied.
 ### Reporting an operation failure
 
 A redirect can fail while building the path or inside a third-party router.
-When one `catch` handles both, keep the default cause category and log the
-known route name. The destination URL may contain tokens.
+When one `catch` handles both, pass the cause and the known route name.
+Keep the destination URL out of the message and metadata because it can contain tokens.
 
 ```ts
 import { reportError } from '@gost-kit/common';
@@ -812,23 +812,40 @@ const redirectToUser = async (
 };
 ```
 
-For a generic Error, this logs `[routing/create-router-conditions] Failed to redirect`
-with `{ route: 'user', cause: 'Error' }`. Checking `instanceof Error` alone
-cannot tell you whether the message, stack or nested causes contain secrets.
+If `resolveUserPath` calls `throwError` with a diagnostic message, one call
+to `console.error` carries both errors and their native stacks. The console
+controls the presentation. For example, expanding the cause can show
 
-`reportError` accepts `ReportErrorParams`, formats the operation once through
-`formatLog` and calls `logger.error` once. `module` and `message` are required; `stage`, `cause` and `metadata` are
-optional. With no cause (`undefined`), only metadata is passed as context.
-By default, a supplied cause produces a `cause` category: built-in TypeError/URIError are
-recognized, other Error instances use a generic category and arbitrary thrown
-values (including null) use an unknown category. Treat these labels as diagnostic
-text, not an error-dispatch API. The category replaces a caller's metadata key
-named `cause`. Inputs are not mutated.
+```text
+Error: [routing/create-router-conditions] Failed to redirect
+  Caused by: Error: [routing/resolve-route-path] Invalid parameter "id"
+```
 
-By default, the raw exception, its name/message/stack and nested causes are omitted.
-Metadata accepts string, number and boolean values chosen by the caller; it is
-not recursively filtered or redacted. Keep credentials, request/state objects and
-other sensitive data out of both metadata and the operation message.
+If the third-party `replace` throws an ordinary Error, the same handler logs
+`[routing/create-router-conditions] Failed to redirect` and
+`{ route: 'user', cause: 'Error' }`.
+
+`reportError` calls `logger.error` once. The required fields are `module` and
+`message`. The optional fields are `stage`, `cause`, `metadata` and `preserveCause`.
+
+| preserveCause | Behavior for a supplied cause                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| omitted       | Preserve a chain created entirely by this instance of `throwError`. Other causes use categories. |
+| false         | Use categories even for `throwError` diagnostics.                                                |
+| true          | Preserve any local Error and its entire chain. Review all nested values first.                   |
+
+With no cause, the logger receives the formatted message and optional metadata.
+In category mode, TypeError and URIError have distinct labels, other Errors use
+`Error`, and arbitrary values including null use `unknown`. The category replaces
+any `metadata.cause` field. Inputs remain unchanged.
+
+**Migration from 0.11.0.** Review existing `throwError` messages and stacks
+before upgrading. They may now reach the console. Use `preserveCause: false`
+where the original diagnostics cannot be shared. A cause from another copy
+of the package or a chain containing an HTTP response falls back to categories.
+The library tracks the original links and messages, but does not redact data.
+Keep secrets out of diagnostic text, stacks and metadata. Do not attach request
+objects or additional properties to errors intended for logging.
 
 After installing a release containing this helper, replace the local
 `reportError` and `ReportErrorParams` copies with imports from `@gost-kit/common`.
@@ -838,8 +855,7 @@ the application; store `onError` defaults and dispatch behavior are unchanged.
 
 #### Preserving a diagnostic error
 
-Existing 0.10.0 calls need no changes. For an exception caught from a router or
-HTTP client, keep the default. A URL may contain tokens and a nested cause may
+For an exception caught from a third-party router or HTTP client, keep the default. A URL may contain tokens and a nested cause may
 include a response body.
 
 Use `preserveCause: true` only when the application has checked the entire
@@ -860,7 +876,7 @@ reportError({
 ```
 
 Only the boolean `true` enables this option. JavaScript values such as `"true"`
-and `1` keep the default behavior.
+and `1` use categories.
 
 With this option, a cause that passes `instanceof Error` in the current realm
 is preserved as `error.cause` on a new Error with the formatted operation
@@ -871,7 +887,7 @@ An Error passed directly from another JavaScript realm, such as an iframe,
 can fail this check. Even with `preserveCause: true`, the logger then receives
 the operation message and `{ cause: 'unknown' }` alongside any selected metadata.
 The original error and its stack are omitted. Other values that fail the check
-also keep the default category behavior.
+also use categories.
 An absent cause still produces a message with optional metadata. Neither mode
 changes store reporting or installs an application error handler.
 
