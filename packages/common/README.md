@@ -301,6 +301,54 @@ a write adapter can already have side effects when it throws. Without onError,
 the console reporter is used. Narrow StoreError by kind before accessing action
 or effect. Reset does not cancel requests or suppress late dispatches.
 
+## Persistence adapters
+
+Supply one adapter and a unique key per persisted scope in the Svelte
+store's `persist` option. Custom adapters implement three methods. Each
+method can also return a promise. Use `null` for a missing key.
+
+```ts
+import type { PersistStorage } from '@gost-kit/common';
+
+const entries = new Map<string, string>();
+const memory: PersistStorage = {
+  get: (key) => entries.get(key) ?? null,
+  set: (key, value) => {
+    entries.set(key, value);
+  },
+  remove: (key) => {
+    entries.delete(key);
+  },
+};
+```
+
+`localStorageAdapter` uses browser local storage for the current origin.
+Access can be blocked or exceed quota. `cookieStorage` uses
+`document.cookie` with URL encoding, a one-year lifetime, `Path=/` and
+`SameSite=Lax`. Keep cookies small. They are readable by scripts and sent
+with matching requests. Keep secrets out of both adapters. Use a separate
+adapter per request on the server.
+
+Select primitive fields or whole homogeneous arrays using relative paths
+such as `status.open` (up to eight segments). Use plain JSON data with
+stable keys. All selected fields must exist in the initial state. Invalid
+paths or duplicate keys on the same adapter fail at setup.
+
+Each key holds JSON such as
+`{"version":"1234abcd","data":{"status":{"open":true}}}`. The fingerprint
+uses sorted paths, their initial types and the optional numeric `version`.
+Changing defaults within a type leaves the fingerprint stable. Bump
+`version` when meaning changes. Incompatible records are ignored without
+migration. Reads and writes check selected data even when versions match.
+
+An initial `null` or `[]` cannot describe future values or array elements.
+By default only null or an empty array respectively can round-trip.
+Supply a synchronous `validate(data)` on the scope to check those fields
+explicitly. It receives only the selected nested data and must accept
+valid defaults as well as updates. For example, for `fields: ['tags']`
+with an empty array default, use
+`validate: ({ tags }) => Array.isArray(tags) && tags.every(tag => typeof tag === 'string')`.
+
 ## API requests
 
 `createApiClient` wraps openapi-fetch with one response/error policy. Supply an

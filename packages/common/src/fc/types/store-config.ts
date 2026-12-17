@@ -1,3 +1,4 @@
+import type { PersistConfig } from '../../persistence';
 import type { AnyFn } from '../../types';
 import type { Effector } from './effector';
 import type { StoreError } from './store-error';
@@ -9,6 +10,7 @@ export type StoreConfig<
   TAction extends Trigger,
   TEffect extends Trigger,
 > = {
+  readonly persist?: PersistConfig<TState>;
   initState: AnyFn<[], TState>;
   reducer: Reducer<TState, TAction, TEffect>;
   effector: Effector<TAction, TEffect>;

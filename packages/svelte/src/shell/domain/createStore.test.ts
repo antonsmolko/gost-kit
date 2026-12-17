@@ -1,5 +1,5 @@
 import { flushSync } from 'svelte';
-import type { StoreConfig } from '@gost-kit/common';
+import type { PersistStorage, StoreConfig } from '@gost-kit/common';
 import { describe, expect, test, vi } from 'vitest';
 import { createStore } from './createStore.svelte';
 import { observe } from './__tests__/observe.svelte';
@@ -585,4 +585,229 @@ test('allows an already pending effect to dispatch against the reset state', asy
   expect(store.state.counter).toBe(1);
 
   expect(settled).toBe(true);
+});
+
+describe('selective persistence', () => {
+  const initState = () => {
+    return {
+      sidebar: {
+        status: {
+          open: false,
+          loading: false,
+        },
+      },
+      user: { page: 1 },
+    };
+  };
+
+  type State = ReturnType<typeof initState>;
+  type Action = { type: 'Update'; payload: State };
+
+  const setup = (storage: PersistStorage, onError = vi.fn()) => {
+    return createStore<State, Action, never>({
+      initState,
+      reducer: (_, action) => {
+        return {
+          state: action.payload,
+          effects: [],
+        };
+      },
+      effector: async () => {},
+      persist: {
+        sidebar: {
+          storage,
+          key: 'app:sidebar',
+          fields: ['status.open'],
+          onError,
+        },
+        user: {
+          storage,
+          key: 'app:user',
+          fields: ['page'],
+          onError,
+        },
+      },
+    });
+  };
+  const memory = () => {
+    const data = new Map([['foreign', 'keep']]);
+    const storage: PersistStorage = {
+      get: (key) => {
+        return data.get(key) ?? null;
+      },
+      set: (key, value) => {
+        data.set(key, value);
+      },
+      remove: (key) => {
+        data.delete(key);
+      },
+    };
+
+    return {
+      storage,
+      data,
+    };
+  };
+  const changed = {
+    sidebar: {
+      status: {
+        open: true,
+        loading: true,
+      },
+    },
+    user: { page: 3 },
+  };
+
+  test('round trips selected fields and ignores extra data, including nested siblings', async () => {
+    const { storage, data } = memory();
+    const first = setup(storage);
+
+    await first.dispatch('root/Update', changed);
+
+    await first.persistence?.flush();
+
+    const saved = JSON.parse(data.get('app:sidebar') ?? 'null');
+
+    expect(saved).toEqual({
+      version: expect.any(String),
+      data: { status: { open: true } },
+    });
+
+    saved.data.status.loading = true;
+
+    saved.data.other = 1;
+
+    data.set('app:sidebar', JSON.stringify(saved));
+
+    const store = setup(storage);
+
+    await store.persistence?.ready;
+
+    expect(store.state).toEqual({
+      sidebar: {
+        status: {
+          open: true,
+          loading: false,
+        },
+      },
+      user: { page: 3 },
+    });
+
+    store.reset({ excluded: ['sidebar'] });
+
+    await store.persistence?.flush();
+
+    const next = setup(storage);
+
+    await next.persistence?.ready;
+
+    expect(next.state.user.page).toBe(1);
+
+    expect(next.state.sidebar.status.open).toBe(true);
+
+    await next.persistence?.remove('sidebar');
+
+    expect(data.has('app:sidebar')).toBe(false);
+
+    expect(next.state.sidebar.status.open).toBe(true);
+
+    expect(data.get('foreign')).toBe('keep');
+  });
+
+  test('ignores a stale version for one key without discarding other scopes', async () => {
+    const { storage, data } = memory();
+    const first = setup(storage);
+
+    await first.dispatch('root/Update', changed);
+
+    await first.persistence?.flush();
+
+    const saved = JSON.parse(data.get('app:sidebar') ?? 'null');
+
+    data.set(
+      'app:sidebar',
+      JSON.stringify({
+        ...saved,
+        version: 'old',
+      }),
+    );
+
+    const store = setup(storage);
+
+    await store.persistence?.ready;
+
+    expect(store.state.sidebar).toEqual(initState().sidebar);
+
+    expect(store.state.user.page).toBe(3);
+  });
+
+  test('late reads preserve edits in the same scope and merge unrelated updates', async () => {
+    const { storage, data } = memory();
+    const first = setup(storage);
+
+    await first.dispatch('root/Update', changed);
+
+    await first.persistence?.flush();
+
+    const pending = Promise.withResolvers<void>();
+    const store = setup({
+      ...storage,
+      get: async (key) => {
+        const value = data.get(key);
+
+        await pending.promise;
+
+        return value ?? null;
+      },
+    });
+
+    await store.dispatch('root/Update', {
+      sidebar: {
+        status: {
+          open: false,
+          loading: true,
+        },
+      },
+      user: { page: 7 },
+    });
+
+    pending.resolve();
+
+    await store.persistence?.ready;
+
+    expect(store.state).toEqual({
+      sidebar: {
+        status: {
+          open: true,
+          loading: true,
+        },
+      },
+      user: { page: 7 },
+    });
+
+    await store.persistence?.flush();
+
+    expect(JSON.parse(data.get('app:user') ?? 'null').data.page).toBe(7);
+  });
+
+  test('reset before hydration wins even if state still equals defaults', async () => {
+    const { storage } = memory();
+    const first = setup(storage);
+
+    await first.dispatch('root/Update', changed);
+
+    await first.persistence?.flush();
+
+    const second = setup(storage);
+
+    second.reset();
+
+    await second.persistence?.flush();
+
+    const third = setup(storage);
+
+    await third.persistence?.ready;
+
+    expect(third.state).toEqual(initState());
+  });
 });
