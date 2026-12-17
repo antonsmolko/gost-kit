@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { cookieStorage } from './cookie-storage';
+import { createCookieStorage } from './create-cookie-storage';
+
+const cookieStorage = createCookieStorage();
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -62,5 +64,44 @@ test('reports browser rejection', () => {
 
   expect(() => {
     return cookieStorage.set('app', 'data');
-  }).toThrow();
+  }).toThrow(/Cookie write was not applied/);
+});
+
+test.each([
+  [undefined, 'Max-Age=31536000'],
+  [3600, 'Max-Age=3600'],
+  [null, null],
+] as const)(
+  'uses the configured lifetime %s and always expires on removal',
+  async (maxAge, expected) => {
+    let cookie = '';
+    let lifetime;
+
+    vi.stubGlobal('document', {
+      get cookie() {
+        return cookie;
+      },
+      set cookie(line: string) {
+        lifetime = line.match(/Max-Age=\d+/)?.[0] ?? null;
+
+        cookie = lifetime === 'Max-Age=0' ? '' : line.split(';')[0];
+      },
+    });
+
+    const storage = createCookieStorage({ maxAge });
+
+    await storage.set('app', 'data');
+
+    expect(lifetime).toBe(expected);
+
+    await storage.remove('app');
+
+    expect(lifetime).toBe('Max-Age=0');
+  },
+);
+
+test.each([0, -1, 0.1, NaN])('rejects invalid maxAge %s', (maxAge) => {
+  expect(() => {
+    return createCookieStorage({ maxAge });
+  }).toThrow(/maxAge/);
 });

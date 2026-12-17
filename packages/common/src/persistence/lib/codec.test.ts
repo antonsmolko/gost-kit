@@ -10,64 +10,64 @@ const defaults = {
   page: 1,
 };
 const fields = ['page', 'status.open'];
-const version = (initial: unknown, paths = fields, revision?: number) => {
-  const codec = createCodec(initial, {
-    fields: paths,
-    version: revision,
+
+test('defaults to version 1 and ignores records from other versions', () => {
+  const first = createCodec(defaults, { fields });
+  const second = createCodec(defaults, {
+    fields,
+    version: 2,
+  });
+  const updated = {
+    ...defaults,
+    page: 5,
+  };
+  const raw = first.encode(updated);
+
+  expect(JSON.parse(raw).version).toBe(1);
+
+  expect(first.restore(raw, defaults)).toEqual(updated);
+
+  expect(second.restore(raw, defaults)).toBe(defaults);
+
+  expect(JSON.parse(second.encode(updated)).version).toBe(2);
+
+  expect(second.restore(second.encode(updated), defaults)).toEqual(updated);
+});
+
+test('rejects a version that JSON would serialize as null', () => {
+  expect(() => {
+    return createCodec(defaults, {
+      fields,
+      version: NaN,
+    });
+  }).toThrow(/version/);
+});
+
+test('changing selected fields does not change the stored version', () => {
+  const codec = createCodec(defaults, { fields: ['page'] });
+  const raw = createCodec(defaults, { fields }).encode({
+    page: 9,
+    status: { open: true },
   });
 
-  return JSON.parse(codec.encode(initial)).version as string;
-};
+  expect(codec.restore(raw, defaults)).toEqual({
+    ...defaults,
+    page: 9,
+  });
+});
 
-test('versions depend on selected paths, inferred types and optional revision only', () => {
-  const original = version(defaults);
+test('rejects invalid defaults and validates array items on restore', () => {
+  const options = { fields: ['items'] };
 
-  expect(
-    version(
-      {
-        status: {
-          open: true,
-          other: 'outside',
-        },
-        page: 5,
-      },
-      fields.toReversed(),
-    ),
-  ).toBe(original);
+  expect(() => {
+    return createCodec({ items: [1, 'two'] }, options);
+  }).toThrow();
 
-  const fewer = version(defaults, ['page']);
+  const codec = createCodec({ items: [1] }, options);
 
-  expect(fewer).not.toBe(original);
-
-  expect(version(defaults, ['page', 'status.loading'])).not.toBe(original);
-
-  expect(
-    version({
-      ...defaults,
-      page: '1',
-    }),
-  ).not.toBe(original);
-
-  expect(version(defaults, fields, 2)).not.toBe(original);
-
-  expect(version(defaults, fields, 2)).not.toBe(
-    version(
-      {
-        ...defaults,
-        page: '1',
-      },
-      fields,
-      2,
-    ),
-  );
-
-  expect(version({ items: [1] }, ['items'])).toBe(
-    version({ items: [7, 8] }, ['items']),
-  );
-
-  expect(version({ items: [1] }, ['items'])).not.toBe(
-    version({ items: ['1'] }, ['items']),
-  );
+  expect(() => {
+    return codec.restore('{"version":1,"data":{"items":["wrong"]}}', defaults);
+  }).toThrow();
 });
 
 test('rejects invalid data atomically even with the correct version', () => {

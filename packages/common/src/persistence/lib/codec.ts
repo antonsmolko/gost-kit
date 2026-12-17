@@ -1,69 +1,41 @@
 import { guard } from '../../shared';
-import type { AnyFn, Rec } from '../../types';
-import { project, readField, replaceField } from './fields';
-import { matches, shape } from './shape';
-
-const hash = (text: string) => {
-  // FNV-1a over UTF-16 code units. This is a schema fingerprint only.
-  let result = 2166136261;
-
-  for (let index = 0; index < text.length; index += 1) {
-    result = Math.imul(result ^ text.charCodeAt(index), 16777619);
-  }
-
-  return (result >>> 0).toString(16).padStart(8, '0');
-};
-
-type Options = {
-  fields: readonly string[];
-  version?: number;
-  validate?: AnyFn<[data: Rec], boolean>;
-};
+import type { Rec } from '../../types';
+import type { CodecOptions } from '../types/codec-options';
+import { fieldsChanged } from './fields-changed';
+import { matchesShape } from './matches-shape';
+import { projectFields } from './project-fields';
+import { readField } from './read-field';
+import { replaceField } from './replace-field';
+import { resolvePaths } from './resolve-paths';
 
 export const createCodec = (
   initial: unknown,
-  { fields, version: revision, validate }: Options,
+  { fields, version = 1, validate }: CodecOptions,
 ) => {
-  const paths = [...new Set(fields)].sort().map((field) => {
-    return field.split('.');
-  });
-  const forbidden = new Set(['', '__proto__', 'constructor', 'prototype']);
+  const paths = resolvePaths(initial, fields);
+  const defaults = projectFields(initial, paths);
 
-  if (
-    !paths.length ||
-    paths.some((path) => {
-      return (
-        path.length > 8 ||
-        path.some((key) => {
-          return forbidden.has(key);
-        })
-      );
-    })
-  ) {
-    throw new TypeError('Invalid persistence fields');
+  if (!guard.number(version)) {
+    throw new TypeError('Persistence version must be a finite number');
   }
 
-  paths.forEach((path) => {
-    const field = readField(initial, path);
-
-    if (guard.record(field) && !guard.array(field)) {
-      throw new TypeError('Select individual persisted fields');
-    }
-  });
-
-  const defaults = project(initial, paths);
-  const version = hash(JSON.stringify([revision, paths, shape(defaults)]));
+  if (!matchesShape(defaults, defaults, false)) {
+    throw new TypeError(
+      'Persisted defaults require JSON values and uniform arrays',
+    );
+  }
 
   const check = (data: Rec) => {
     if (
-      !matches(defaults, data, !!validate) ||
+      !matchesShape(defaults, data, !!validate) ||
       (validate && !guard.true(validate(data)))
     ) {
       throw new TypeError('Invalid persisted data');
     }
   };
+
   const encode = (scope: unknown) => {
-    const data = project(scope, paths);
+    const data = projectFields(scope, paths);
 
     check(data);
 
@@ -72,6 +44,7 @@ export const createCodec = (
       data,
     });
   };
+
   const restore = (raw: string, current: unknown) => {
     const entry: unknown = JSON.parse(raw);
 
@@ -79,7 +52,7 @@ export const createCodec = (
       return current;
     }
 
-    const data = project(entry.data, paths);
+    const data = projectFields(entry.data, paths);
 
     check(data);
 
@@ -87,18 +60,12 @@ export const createCodec = (
       return replaceField(scope, path, readField(data, path));
     }, current);
   };
-  const changed = (before: unknown, after: unknown) => {
-    return (
-      before !== after &&
-      paths.some((path) => {
-        return !Object.is(readField(before, path), readField(after, path));
-      })
-    );
-  };
 
   return {
     encode,
     restore,
-    changed,
+    changed: (before: unknown, after: unknown) => {
+      return fieldsChanged(before, after, paths);
+    },
   };
 };

@@ -25,11 +25,13 @@ const changed = {
 const setup = (storage: PersistStorage, onError = vi.fn()) => {
   let state = initial;
   const persist: PersistConfig<typeof initial> = {
-    sidebar: {
-      key: 'app/sidebar',
-      storage,
-      fields: ['status.open'],
-      onError,
+    storage,
+    scopes: {
+      sidebar: {
+        key: 'app/sidebar',
+        fields: ['status.open'],
+        onError,
+      },
     },
   };
   const instance = createPersistence({
@@ -85,6 +87,42 @@ test('queues writes and deletion after an outstanding write without touching oth
   await removal;
 
   expect(calls).toEqual(['app/sidebartrue', 'app/sidebarfalse', 'app/sidebar']);
+});
+
+test('removing a key during hydration prevents a late restore', async () => {
+  const pending = Promise.withResolvers<string>();
+  const remove = vi.fn();
+  const set = vi.fn();
+  const source = setup({
+    get: () => {
+      return null;
+    },
+    set,
+    remove,
+  });
+
+  source.save(initial, changed);
+
+  await source.control.flush();
+
+  const { control, read } = setup({
+    get: () => {
+      return pending.promise;
+    },
+    set,
+    remove,
+  });
+  const removal = control.remove('sidebar');
+
+  pending.resolve(set.mock.calls[0][1]);
+
+  await removal;
+
+  expect(read()).toBe(initial);
+
+  expect(remove).toHaveBeenCalledWith('app/sidebar');
+
+  expect(set).toHaveBeenCalledTimes(1);
 });
 
 test('reports read, write and remove failures without poisoning the queue', async () => {
@@ -146,4 +184,102 @@ test('limits field paths to the configured scope', () => {
   >();
 
   expectTypeOf<PersistField<string>>().toBeNever();
+});
+
+test('uses the scope name by default and prefixes custom keys on the selected adapter', async () => {
+  const storage = {
+    get: vi.fn().mockReturnValue(null),
+    set: vi.fn(),
+    remove: vi.fn(),
+  };
+  const alternate = {
+    get: vi.fn().mockReturnValue(null),
+    set: vi.fn(),
+    remove: vi.fn(),
+  };
+  const state = {
+    ...initial,
+    staff: { page: 1 },
+  };
+  const { control, save } = createPersistence<typeof state>({
+    persist: {
+      storage,
+      prefix: 'admin',
+      scopes: {
+        sidebar: { fields: ['status.open'] },
+        staff: {
+          storage: alternate,
+          key: 'page',
+          fields: ['page'],
+        },
+      },
+    },
+    readState: () => {
+      return state;
+    },
+    writeState: vi.fn(),
+  });
+
+  await control.ready;
+
+  save(state, {
+    ...changed,
+    staff: { page: 2 },
+  });
+
+  await control.flush();
+
+  await control.remove('staff');
+
+  expect(storage.get).toHaveBeenCalledExactlyOnceWith('admin:sidebar');
+
+  expect(storage.set).toHaveBeenCalledExactlyOnceWith(
+    'admin:sidebar',
+    expect.any(String),
+  );
+
+  expect(alternate.get).toHaveBeenCalledExactlyOnceWith('admin:page');
+
+  expect(alternate.set).toHaveBeenCalledExactlyOnceWith(
+    'admin:page',
+    expect.any(String),
+  );
+
+  expect(alternate.remove).toHaveBeenCalledExactlyOnceWith('admin:page');
+
+  expect(storage.remove).not.toHaveBeenCalled();
+});
+
+test('rejects a custom key matching another scope before reading storage', () => {
+  const storage = {
+    get: vi.fn(),
+    set: vi.fn(),
+    remove: vi.fn(),
+  };
+  const state = {
+    ...initial,
+    staff: { page: 1 },
+  };
+
+  expect(() => {
+    return createPersistence<typeof state>({
+      persist: {
+        storage,
+        scopes: {
+          sidebar: { fields: ['status.open'] },
+          staff: {
+            storage,
+            key: 'sidebar',
+            fields: ['page'],
+          },
+        },
+      },
+      readState: () => {
+        return state;
+      },
+      writeState: vi.fn(),
+    });
+  }).toThrow(/share a storage key/);
+
+  expect(storage.get).not.toHaveBeenCalled();
 });

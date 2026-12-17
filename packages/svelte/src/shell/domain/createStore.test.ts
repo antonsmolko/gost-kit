@@ -614,17 +614,17 @@ describe('selective persistence', () => {
       },
       effector: async () => {},
       persist: {
-        sidebar: {
-          storage,
-          key: 'app:sidebar',
-          fields: ['status.open'],
-          onError,
-        },
-        user: {
-          storage,
-          key: 'app:user',
-          fields: ['page'],
-          onError,
+        storage,
+        prefix: 'app',
+        scopes: {
+          sidebar: {
+            fields: ['status.open'],
+            onError,
+          },
+          user: {
+            fields: ['page'],
+            onError,
+          },
         },
       },
     });
@@ -669,7 +669,7 @@ describe('selective persistence', () => {
     const saved = JSON.parse(data.get('app:sidebar') ?? 'null');
 
     expect(saved).toEqual({
-      version: expect.any(String),
+      version: 1,
       data: { status: { open: true } },
     });
 
@@ -728,7 +728,7 @@ describe('selective persistence', () => {
       'app:sidebar',
       JSON.stringify({
         ...saved,
-        version: 'old',
+        version: 2,
       }),
     );
 

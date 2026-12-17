@@ -112,7 +112,7 @@ again.
 ## Persist selected fields
 
 ```ts
-import { localStorageAdapter } from '@gost-kit/common';
+import { createCookieStorage } from '@gost-kit/common';
 import { createStore } from '@gost-kit/svelte';
 
 const initState = () => ({
@@ -126,10 +126,10 @@ const store = createStore<
 >({
   initState,
   persist: {
-    sidebar: {
-      storage: localStorageAdapter,
-      key: 'admin:sidebar',
-      fields: ['status.open'],
+    storage: createCookieStorage(),
+    prefix: 'admin',
+    scopes: {
+      sidebar: { fields: ['status.open'] },
     },
   },
   reducer: ({ sidebar: { status } }) => ({
@@ -143,6 +143,15 @@ await store.persistence?.ready;
 await store.dispatch('root/Toggle');
 await store.persistence?.flush();
 ```
+
+The example stores the selected field under `admin:sidebar`. Each scope
+inherits the shared adapter and defaults to its own name as the key.
+Override `storage` or `key` inside a scope as needed. The optional prefix
+also applies to custom keys. For example, `key: 'panel'` becomes
+`admin:panel`. Use the original scope name with `remove` and `reset`.
+
+Each scope defaults to version `1`. Set `version: 2` alongside `fields`
+to ignore previous records for that scope after an incompatible change.
 
 The store starts with factory defaults and reads each key once. Await
 `ready` before rendering if the first frame must include saved values.

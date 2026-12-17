@@ -303,8 +303,8 @@ or effect. Reset does not cancel requests or suppress late dispatches.
 
 ## Persistence adapters
 
-Supply one adapter and a unique key per persisted scope in the Svelte
-store's `persist` option. Custom adapters implement three methods. Each
+Supply a shared adapter in `persist.storage` and select fields in
+`persist.scopes`. Custom adapters implement three methods. Each
 method can also return a promise. Use `null` for a missing key.
 
 ```ts
@@ -323,23 +323,46 @@ const memory: PersistStorage = {
 ```
 
 `localStorageAdapter` uses browser local storage for the current origin.
-Access can be blocked or exceed quota. `cookieStorage` uses
+Access can be blocked or exceed quota. `createCookieStorage()` uses
 `document.cookie` with URL encoding, a one-year lifetime, `Path=/` and
-`SameSite=Lax`. Keep cookies small. They are readable by scripts and sent
+`SameSite=Lax`. Pass `{ maxAge: 3600 }` for one hour or `{ maxAge: null }`
+for a session cookie. Keep cookies small. They are readable by scripts and sent
 with matching requests. Keep secrets out of both adapters. Use a separate
 adapter per request on the server.
 
 Select primitive fields or whole homogeneous arrays using relative paths
 such as `status.open` (up to eight segments). Use plain JSON data with
 stable keys. All selected fields must exist in the initial state. Invalid
-paths or duplicate keys on the same adapter fail at setup.
+paths or duplicate keys on the same adapter instance fail at setup.
+Reuse an adapter instance for scopes sharing a storage namespace.
+
+```ts
+import { createCookieStorage, localStorageAdapter } from '@gost-kit/common';
+
+const persist = {
+  storage: createCookieStorage(),
+  prefix: 'admin',
+  scopes: {
+    sidebar: { fields: ['status.open'] },
+    staff: {
+      storage: localStorageAdapter,
+      key: 'pagination',
+      version: 2,
+      fields: ['pagination.page'],
+    },
+  },
+} as const;
+```
+
+This saves `admin:sidebar` in a cookie and `admin:pagination` in local storage.
+Without a prefix the keys would be `sidebar` and `pagination`.
 
 Each key holds JSON such as
-`{"version":"1234abcd","data":{"status":{"open":true}}}`. The fingerprint
-uses sorted paths, their initial types and the optional numeric `version`.
-Changing defaults within a type leaves the fingerprint stable. Bump
-`version` when meaning changes. Incompatible records are ignored without
-migration. Reads and writes check selected data even when versions match.
+`{"version":1,"data":{"status":{"open":true}}}`. Each scope defaults to
+version `1`. Set `version` explicitly when a change to the fields or their
+meaning makes previous records incompatible. Changing `fields` alone
+does not bump the version. A version mismatch leaves the scope at its
+defaults without migration. Reads and writes still validate selected data.
 
 An initial `null` or `[]` cannot describe future values or array elements.
 By default only null or an empty array respectively can round-trip.

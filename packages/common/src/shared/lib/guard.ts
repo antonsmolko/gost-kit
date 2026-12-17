@@ -64,6 +64,15 @@ export const guard = {
       typeof value === 'object' && !guard.nlx(value) && !guard.array(value)
     );
   },
+  recordPlain: (value: unknown): value is Rec => {
+    if (!guard.record(value)) {
+      return false;
+    }
+
+    const prototype: unknown = Object.getPrototypeOf(value);
+
+    return prototype === Object.prototype || guard.nlx(prototype);
+  },
   recordEmpty: (value: unknown): value is Rec<never> => {
     return guard.record(value) && Object.keys(value).length === 0;
   },
