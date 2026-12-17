@@ -330,7 +330,7 @@ for a session cookie. Keep cookies small. They are readable by scripts and sent
 with matching requests. Keep secrets out of both adapters. Use a separate
 adapter per request on the server.
 
-Select primitive fields or whole homogeneous arrays using relative paths
+Select primitive fields or whole arrays using relative paths
 such as `status.open` (up to eight segments). Use plain JSON data with
 stable keys. All selected fields must exist in the initial state. Invalid
 paths or duplicate keys on the same adapter instance fail at setup.
@@ -364,13 +364,32 @@ meaning makes previous records incompatible. Changing `fields` alone
 does not bump the version. A version mismatch leaves the scope at its
 defaults without migration. Reads and writes still validate selected data.
 
-An initial `null` or `[]` cannot describe future values or array elements.
-By default only null or an empty array respectively can round-trip.
-Supply a synchronous `validate(data)` on the scope to check those fields
-explicitly. It receives only the selected nested data and must accept
-valid defaults as well as updates. For example, for `fields: ['tags']`
-with an empty array default, use
-`validate: ({ tags }) => Array.isArray(tags) && tags.every(tag => typeof tag === 'string')`.
+The store checks each selected field against its initial primitive type.
+For arrays it checks only that the value is an array, even if the default
+is empty. An initial `null` accepts only null unless a validator is present.
+Use a synchronous `validate` to check array items, nullable values or
+business constraints. It runs after field checks on reads and writes.
+
+Use `define.persistScope` for autocomplete inside `validate`. It infers the
+nested keys from literal paths. Leaf values remain `unknown` until checked.
+The store configuration checks the paths against the scope's state type.
+
+```ts
+import { define, guard } from '@gost-kit/common';
+
+const staff = define.persistScope({
+  fields: ['pagination.page', 'tags'],
+  validate: ({ pagination, tags }) => {
+    return (
+      guard.positiveSafeInteger(pagination.page) &&
+      guard.array(tags) &&
+      tags.every(guard.string)
+    );
+  },
+});
+
+// Use staff in persist.scopes alongside other scopes.
+```
 
 ## API requests
 

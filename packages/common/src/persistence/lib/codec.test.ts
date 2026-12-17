@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createCodec } from './codec';
 import { guard } from '../../shared/lib/guard';
 
@@ -56,18 +56,47 @@ test('changing selected fields does not change the stored version', () => {
   });
 });
 
-test('rejects invalid defaults and validates array items on restore', () => {
-  const options = { fields: ['items'] };
+test('checks arrays as fields and delegates item checks to validate', () => {
+  const initial = { items: [] };
+  const fields = ['items'];
+  const codec = createCodec(initial, { fields });
+  const raw = codec.encode({ items: ['one'] });
+
+  expect(codec.restore(raw, initial)).toEqual({ items: ['one'] });
 
   expect(() => {
-    return createCodec({ items: [1, 'two'] }, options);
+    return codec.encode({ items: 'one' });
   }).toThrow();
 
-  const codec = createCodec({ items: [1] }, options);
+  const numbers = createCodec(initial, {
+    fields,
+    validate: ({ items }) => {
+      return guard.array(items) && items.every(guard.number);
+    },
+  });
 
   expect(() => {
-    return codec.restore('{"version":1,"data":{"items":["wrong"]}}', defaults);
+    return numbers.restore(raw, initial);
   }).toThrow();
+});
+
+test('rejects incorrect primitive types before calling validate', () => {
+  const validate = vi.fn(() => {
+    return true;
+  });
+  const codec = createCodec(defaults, {
+    fields,
+    validate,
+  });
+
+  expect(() => {
+    return codec.restore(
+      '{"version":1,"data":{"status":{"open":"false"},"page":1}}',
+      defaults,
+    );
+  }).toThrow();
+
+  expect(validate).not.toHaveBeenCalled();
 });
 
 test('rejects invalid data atomically even with the correct version', () => {
@@ -159,14 +188,8 @@ test('requires a validator to widen unknown defaults', () => {
   }).toThrow();
 });
 
-test('rejects unsafe and missing paths', () => {
-  [
-    '__proto__.polluted',
-    'constructor.name',
-    'status',
-    'status.missing',
-    'status..open',
-  ].forEach((field) => {
+test('rejects whole objects and missing fields during projection', () => {
+  ['status', 'status.missing'].forEach((field) => {
     expect(() => {
       return createCodec(defaults, { fields: [field] });
     }).toThrow();

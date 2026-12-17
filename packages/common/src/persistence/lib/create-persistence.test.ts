@@ -184,6 +184,10 @@ test('limits field paths to the configured scope', () => {
   >();
 
   expectTypeOf<PersistField<string>>().toBeNever();
+
+  expectTypeOf<
+    NonNullable<PersistConfig<typeof initial>['scopes']['sidebar']>['fields']
+  >().toEqualTypeOf<readonly ('status.open' | 'status.loading')[]>();
 });
 
 test('uses the scope name by default and prefixes custom keys on the selected adapter', async () => {

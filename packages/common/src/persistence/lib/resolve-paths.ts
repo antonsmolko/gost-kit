@@ -1,33 +1,23 @@
-import { guard } from '../../shared';
-import { readField } from './read-field';
+const forbidden = new Set(['', '__proto__', 'constructor', 'prototype']);
+const maxDepth = 8;
 
-export const resolvePaths = (initial: unknown, fields: readonly string[]) => {
-  const paths = [...new Set(fields)].map((field) => {
-    return field.split('.');
-  });
-  const forbidden = new Set(['', '__proto__', 'constructor', 'prototype']);
-
-  if (
-    !paths.length ||
-    paths.some((path) => {
-      return (
-        path.length > 8 ||
-        path.some((key) => {
-          return forbidden.has(key);
-        })
-      );
-    })
-  ) {
-    throw new TypeError('Invalid persistence fields');
+export const resolvePaths = (fields: readonly string[]) => {
+  if (!fields.length) {
+    throw new TypeError('Select at least one persisted field');
   }
 
-  paths.forEach((path) => {
-    const field = readField(initial, path);
+  return [...new Set(fields)].map((field) => {
+    const path = field.split('.');
 
-    if (guard.record(field) && !guard.array(field)) {
-      throw new TypeError('Select individual persisted fields');
+    if (
+      path.length > maxDepth ||
+      path.some((key) => {
+        return forbidden.has(key);
+      })
+    ) {
+      throw new TypeError('Invalid persistence field: ' + field);
     }
-  });
 
-  return paths;
+    return path;
+  });
 };

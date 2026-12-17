@@ -1,4 +1,5 @@
 import { define as apiDefine } from '../../api/lib/define';
+import { define as persistenceDefine } from '../../persistence/lib/define';
 import { guard } from '../../shared';
 import type { Fn, Rec } from '../../types';
 import type { Trigger } from '../types/trigger';
@@ -8,6 +9,7 @@ import type { CheckedReducerHandlers } from '../types/checked-reducer-handlers';
 
 export const define = {
   ...apiDefine,
+  ...persistenceDefine,
   state: <
     TState extends Rec,
     TStateOptions extends Partial<TState> = Partial<TState>,

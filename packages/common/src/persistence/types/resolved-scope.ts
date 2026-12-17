@@ -1,11 +1,8 @@
-import type { AnyFn } from '../../types';
-import type { CodecOptions } from './codec-options';
-import type { PersistError } from './persist-error';
+import type { PersistScope } from './persist-scope';
 import type { PersistStorage } from './persist-storage';
 
-export type ResolvedScope<TScope extends string> = CodecOptions & {
+export type ResolvedScope<TScope extends string> = PersistScope<string> & {
   scope: TScope;
   storage: PersistStorage;
   key: string;
-  onError?: AnyFn<[failure: PersistError], void>;
 };

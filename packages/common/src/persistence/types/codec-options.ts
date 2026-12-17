@@ -1,7 +1,6 @@
-import type { AnyFn, Rec } from '../../types';
+import type { PersistScope } from './persist-scope';
 
-export type CodecOptions = {
-  fields: readonly string[];
-  version?: number;
-  validate?: AnyFn<[data: Rec], boolean>;
-};
+export type CodecOptions = Pick<
+  PersistScope<string>,
+  'fields' | 'version' | 'validate'
+>;
