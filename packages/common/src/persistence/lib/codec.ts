@@ -1,9 +1,10 @@
-import { guard } from '../../shared';
+import { guard, throwTypeError } from '../../shared';
 import type { CodecOptions } from '../types/codec-options';
 import { fieldsChanged } from './fields-changed';
 import { createProjection } from './create-projection';
-import { readField } from './read-field';
-import { replaceField } from './replace-field';
+import { encode } from './encode';
+import { restore } from './restore';
+import { select } from './select';
 import { resolvePaths } from './resolve-paths';
 
 export const createCodec = (
@@ -11,48 +12,41 @@ export const createCodec = (
   { fields, version = 1, validate }: CodecOptions,
 ) => {
   const paths = resolvePaths(fields);
-  const project = createProjection(initial, paths, !!validate);
+  const project = createProjection(initial, paths);
 
   if (!guard.number(version)) {
-    throw new TypeError('Persistence version must be a finite number');
+    throwTypeError({
+      module: 'persistence',
+      stage: 'configure',
+      message: 'Persistence version must be a finite number',
+    });
   }
 
-  const select = (scope: unknown) => {
-    const data = project(scope);
-
-    if (validate && !guard.true(validate(data))) {
-      throw new TypeError('Invalid persisted data');
-    }
-
-    return data;
-  };
-
-  const encode = (scope: unknown) => {
-    const data = select(scope);
-
-    return JSON.stringify({
-      version,
-      data,
+  const selectFields = (scope: unknown) => {
+    return select({
+      scope,
+      project,
+      validate,
     });
   };
 
-  const restore = (raw: string, current: unknown) => {
-    const entry: unknown = JSON.parse(raw);
-
-    if (!guard.record(entry) || entry.version !== version) {
-      return current;
-    }
-
-    const data = select(entry.data);
-
-    return paths.reduce<unknown>((scope, path) => {
-      return replaceField(scope, path, readField(data, path));
-    }, current);
-  };
-
   return {
-    encode,
-    restore,
+    encode: (scope: unknown) => {
+      return encode({
+        scope,
+        version,
+        select: selectFields,
+      });
+    },
+    restore: (raw: string, current: unknown) => {
+      return restore({
+        raw,
+        current,
+        version,
+        paths,
+        select: selectFields,
+      });
+    },
     changed: (before: unknown, after: unknown) => {
       return fieldsChanged(before, after, paths);
     },

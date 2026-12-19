@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import type { Rec } from '../../types';
 import { createCodec } from './codec';
 import { guard } from '../../shared/lib/guard';
 
@@ -10,6 +11,23 @@ const defaults = {
   page: 1,
 };
 const fields = ['page', 'status.open'];
+
+test('checks the initial path once across writes and reads', () => {
+  const page = vi.fn(() => {
+    return 1;
+  });
+  const initial = {
+    get page() {
+      return page();
+    },
+  };
+  const codec = createCodec(initial, { fields: ['page'] });
+  const raw = codec.encode({ page: 2 });
+
+  expect(codec.restore(raw, { page: 1 })).toEqual({ page: 2 });
+
+  expect(page).toHaveBeenCalledTimes(1);
+});
 
 test('defaults to version 1 and ignores records from other versions', () => {
   const first = createCodec(defaults, { fields });
@@ -35,12 +53,18 @@ test('defaults to version 1 and ignores records from other versions', () => {
 });
 
 test('rejects a version that JSON would serialize as null', () => {
-  expect(() => {
+  const configure = () => {
     return createCodec(defaults, {
       fields,
       version: NaN,
     });
-  }).toThrow(/version/);
+  };
+
+  expect(configure).toThrow(TypeError);
+
+  expect(configure).toThrow(
+    '[persistence] [configure] Persistence version must be a finite number',
+  );
 });
 
 test('changing selected fields does not change the stored version', () => {
@@ -56,47 +80,56 @@ test('changing selected fields does not change the stored version', () => {
   });
 });
 
-test('checks arrays as fields and delegates item checks to validate', () => {
-  const initial = { items: [] };
-  const fields = ['items'];
-  const codec = createCodec(initial, { fields });
-  const raw = codec.encode({ items: ['one'] });
+test.each([
+  {
+    initial: 1,
+    next: null,
+  },
+  {
+    initial: null,
+    next: 1,
+  },
+  {
+    initial: false,
+    next: 'false',
+  },
+  {
+    initial: [],
+    next: null,
+  },
+])(
+  'round trips $next without inferring a type from $initial',
+  ({ initial, next }) => {
+    const state = { value: initial };
+    const codec = createCodec(state, { fields: ['value'] });
+    const raw = codec.encode({ value: next });
 
-  expect(codec.restore(raw, initial)).toEqual({ items: ['one'] });
+    expect(codec.restore(raw, state)).toEqual({ value: next });
+  },
+);
 
-  expect(() => {
-    return codec.encode({ items: 'one' });
-  }).toThrow();
-
-  const numbers = createCodec(initial, {
-    fields,
-    validate: ({ items }) => {
-      return guard.array(items) && items.every(guard.number);
-    },
+test('validate controls the value contract on writes and reads', () => {
+  const initial = { userId: 1 };
+  const validate = vi.fn(({ userId }: Rec) => {
+    return guard.nlx(userId) || guard.number(userId);
   });
-
-  expect(() => {
-    return numbers.restore(raw, initial);
-  }).toThrow();
-});
-
-test('rejects incorrect primitive types before calling validate', () => {
-  const validate = vi.fn(() => {
-    return true;
-  });
-  const codec = createCodec(defaults, {
-    fields,
+  const codec = createCodec(initial, {
+    fields: ['userId'],
     validate,
   });
+  const raw = codec.encode({ userId: null });
+
+  expect(codec.restore(raw, initial)).toEqual({ userId: null });
 
   expect(() => {
-    return codec.restore(
-      '{"version":1,"data":{"status":{"open":"false"},"page":1}}',
-      defaults,
-    );
-  }).toThrow();
+    return codec.encode({ userId: '123' });
+  }).toThrow(/Invalid persisted data/);
 
-  expect(validate).not.toHaveBeenCalled();
+  expect(() => {
+    return codec.restore('{"version":1,"data":{"userId":"123"}}', initial);
+  }).toThrow(/Invalid persisted data/);
+
+  expect(validate).toHaveBeenCalledTimes(4);
 });
 
 test('rejects invalid data atomically even with the correct version', () => {
@@ -120,12 +153,12 @@ test('rejects invalid data atomically even with the correct version', () => {
   [
     { page: 2 },
     {
-      page: '2',
-      status: { open: true },
+      page: 2,
+      status: null,
     },
     {
-      status: { open: null },
       page: 2,
+      status: { open: { extra: true } },
     },
     null,
   ].forEach((data) => {
@@ -144,47 +177,6 @@ test('rejects invalid data atomically even with the correct version', () => {
 
   expect(() => {
     return codec.restore('{', defaults);
-  }).toThrow();
-});
-
-test('requires a validator to widen unknown defaults', () => {
-  const initial = {
-    items: [],
-    name: null,
-  };
-  const options = { fields: ['items', 'name'] };
-  const values = {
-    items: ['a'],
-    name: 'Ada',
-  };
-  const codec = createCodec(initial, options);
-
-  expect(() => {
-    return codec.encode(values);
-  }).toThrow();
-
-  const checked = createCodec(initial, {
-    ...options,
-    validate: (data) => {
-      return (
-        guard.array(data.items) &&
-        data.items.every((item) => {
-          return guard.string(item);
-        }) &&
-        guard.string(data.name)
-      );
-    },
-  });
-  const raw = checked.encode(values);
-
-  expect(checked.restore(raw, initial)).toEqual(values);
-
-  expect(() => {
-    return checked.restore(raw.replace('"a"', '42'), initial);
-  }).toThrow();
-
-  expect(() => {
-    return codec.restore(raw, initial);
   }).toThrow();
 });
 

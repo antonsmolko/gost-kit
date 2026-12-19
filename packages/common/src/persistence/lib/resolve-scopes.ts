@@ -1,55 +1,31 @@
 import { guard } from '../../shared';
-import type { PersistenceOptions } from '../types/persistence-options';
-import type { PersistStorage } from '../types/persist-storage';
+import type { PersistConfig } from '../types/persist-config';
 import type { ResolvedScope } from '../types/resolved-scope';
 
 export const resolveScopes = <TState>({
-  persist,
-  readState,
-}: PersistenceOptions<TState>) => {
-  const { storage, prefix, scopes } = persist;
-  const initial = readState();
+  storage,
+  prefix,
+  scopes,
+}: PersistConfig<TState>): ResolvedScope<keyof TState & string>[] => {
   const names = Object.keys(scopes) as (keyof TState & string)[];
-  const keys = new Map<PersistStorage, Set<string>>();
-  const resolved: ResolvedScope<keyof TState & string>[] = [];
 
-  names.forEach((scope) => {
+  return names.flatMap((scope) => {
     const config = scopes[scope];
 
     if (!config) {
-      return;
+      return [];
     }
 
-    const adapter = config.storage ?? storage;
     const name = config.key ?? scope;
 
-    if (
-      !adapter ||
-      !guard.stringFilled(name) ||
-      !guard.record(initial) ||
-      !Object.hasOwn(initial, scope)
-    ) {
-      throw new TypeError('Persistence requires a scope, storage and a key');
-    }
+    // A prefix must not turn a blank key into a valid one.
+    const key = prefix && guard.stringFilled(name) ? `${prefix}:${name}` : name;
 
-    const key = prefix ? prefix + ':' + name : name;
-    const used = keys.get(adapter) ?? new Set<string>();
-
-    if (used.has(key)) {
-      throw new TypeError('Persistence scopes cannot share a storage key');
-    }
-
-    used.add(key);
-
-    keys.set(adapter, used);
-
-    resolved.push({
+    return {
       ...config,
       scope,
-      storage: adapter,
+      storage: config.storage ?? storage,
       key,
-    });
+    };
   });
-
-  return resolved;
 };

@@ -163,7 +163,9 @@ Dispatch queues a snapshot when a selected value changes. Writes run in
 order per key. `flush()` waits for reads and already queued operations.
 Storage failures go to the scope's `onError({ operation, key, error })`
 (default `console.error`). They do not reject dispatch, ready or flush.
-Missing, malformed or incompatible records leave defaults in place.
+Missing records, invalid JSON, missing fields and version mismatches leave
+defaults in place. Add a scope-level `validate` to check value types on
+reads and writes. Defaults do not determine the allowed types.
 
 `store.reset()` queues fresh factory values even during a pending read.
 `store.reset({ excluded: ['sidebar'] })` leaves that scope's persistence

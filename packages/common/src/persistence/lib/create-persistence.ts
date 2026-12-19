@@ -1,3 +1,4 @@
+import { throwTypeError } from '../../shared';
 import type { Persistence } from '../types/persistence';
 import type { PersistenceOptions } from '../types/persistence-options';
 import { createSections } from './create-sections';
@@ -25,7 +26,11 @@ export const createPersistence = <TState>(
       const section = sections.get(scope);
 
       if (!section) {
-        throw new TypeError('Unknown persistence scope');
+        return throwTypeError({
+          module: 'persistence',
+          stage: 'remove',
+          message: `Unknown persistence scope: ${scope}`,
+        });
       }
       await section.remove();
     },

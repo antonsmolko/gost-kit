@@ -322,8 +322,13 @@ const memory: PersistStorage = {
 };
 ```
 
-`localStorageAdapter` uses browser local storage for the current origin.
-Access can be blocked or exceed quota. `createCookieStorage()` uses
+`createLocalStorage()` accesses browser storage for the current origin on
+each operation. The factory can run during SSR. Calling a method without
+browser storage throws a formatted error. Access and quota errors retain
+the browser exception in `cause`. When used with persistence, failures go
+to the scope's `onError`.
+
+`createCookieStorage()` uses
 `document.cookie` with URL encoding, a one-year lifetime, `Path=/` and
 `SameSite=Lax`. Pass `{ maxAge: 3600 }` for one hour or `{ maxAge: null }`
 for a session cookie. Keep cookies small. They are readable by scripts and sent
@@ -337,7 +342,7 @@ paths or duplicate keys on the same adapter instance fail at setup.
 Reuse an adapter instance for scopes sharing a storage namespace.
 
 ```ts
-import { createCookieStorage, localStorageAdapter } from '@gost-kit/common';
+import { createCookieStorage, createLocalStorage } from '@gost-kit/common';
 
 const persist = {
   storage: createCookieStorage(),
@@ -345,7 +350,7 @@ const persist = {
   scopes: {
     sidebar: { fields: ['status.open'] },
     staff: {
-      storage: localStorageAdapter,
+      storage: createLocalStorage(),
       key: 'pagination',
       version: 2,
       fields: ['pagination.page'],
@@ -362,13 +367,16 @@ Each key holds JSON such as
 version `1`. Set `version` explicitly when a change to the fields or their
 meaning makes previous records incompatible. Changing `fields` alone
 does not bump the version. A version mismatch leaves the scope at its
-defaults without migration. Reads and writes still validate selected data.
+defaults without migration.
 
-The store checks each selected field against its initial primitive type.
-For arrays it checks only that the value is an array, even if the default
-is empty. An initial `null` accepts only null unless a validator is present.
-Use a synchronous `validate` to check array items, nullable values or
-business constraints. It runs after field checks on reads and writes.
+The store checks that selected paths exist and excludes unselected fields.
+It does not infer value types from defaults. For example, a numeric default
+can round-trip through `null`. Without a validator a stored string such as
+`"false"` also passes through unchanged.
+
+Use a synchronous `validate` to enforce value types and business rules
+on both writes and reads. For a nullable numeric ID, use
+`validate: ({ userId }) => guard.nlx(userId) || guard.number(userId)`.
 
 Use `define.persistScope` for autocomplete inside `validate`. It infers the
 nested keys from literal paths. Leaf values remain `unknown` until checked.
@@ -918,11 +926,11 @@ If the third-party `replace` throws an ordinary Error, the same handler logs
 `reportError` calls `logger.error` once. The required fields are `module` and
 `message`. The optional fields are `stage`, `cause`, `metadata` and `preserveCause`.
 
-| preserveCause | Behavior for a supplied cause                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| omitted       | Preserve a chain created entirely by this instance of `throwError`. Other causes use categories. |
-| false         | Use categories even for `throwError` diagnostics.                                                |
-| true          | Preserve any local Error and its entire chain. Review all nested values first.                   |
+| preserveCause | Behavior for a supplied cause                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| omitted       | Preserve chains created entirely by this package instance using `throwError` or `throwTypeError`. Other causes use categories. |
+| false         | Use categories for diagnostics from either helper.                                                                             |
+| true          | Preserve any local Error and its entire chain. Review all nested values first.                                                 |
 
 With no cause, the logger receives the formatted message and optional metadata.
 In category mode, TypeError and URIError have distinct labels, other Errors use
@@ -1005,5 +1013,6 @@ performs no output or sensitive-data masking.
 
 `throwError({ module, stage, message, cause? })` throws a standard `Error` whose
 message is built with `formatLog`. The optional `cause` retains the original
-exception. The helper does not log; store failures follow the configured
-`onError` reporting path. Navigation uses it for consistent failure messages.
+exception. Use `throwTypeError` with the same arguments to throw a native
+`TypeError` for invalid input. Both helpers leave logging to the caller.
+Store failures follow the configured `onError` reporting path.

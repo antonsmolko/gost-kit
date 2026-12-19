@@ -1,14 +1,16 @@
 import type { PersistenceOptions } from '../types/persistence-options';
-import type { PersistenceSection } from '../types/persistence-section';
 import { createSection } from './create-section';
 import { resolveScopes } from './resolve-scopes';
+import { validateScopes } from './validate-scopes';
 
 export const createSections = <TState>(options: PersistenceOptions<TState>) => {
-  const sections = new Map<keyof TState & string, PersistenceSection<TState>>();
+  const scopes = resolveScopes(options.persist);
 
-  resolveScopes(options).forEach((config) => {
-    sections.set(config.scope, createSection(config, options));
-  });
+  validateScopes(scopes, options.readState());
 
-  return sections;
+  return new Map(
+    scopes.map((config) => {
+      return [config.scope, createSection(config, options)] as const;
+    }),
+  );
 };

@@ -11,7 +11,9 @@ export const createSection = <TState, TScope extends keyof TState & string>(
   { readState, writeState }: PersistenceOptions<TState>,
 ): PersistenceSection<TState> => {
   const { scope, storage, key, onError } = config;
-  const codec = createCodec(readState()[scope], config);
+  const state = readState();
+  const scopeState = state[scope];
+  const codec = createCodec(scopeState, config);
 
   // A local edit or removal takes precedence over a pending read.
   let edited = false;
@@ -35,12 +37,13 @@ export const createSection = <TState, TScope extends keyof TState & string>(
         return;
       }
 
-      const state = readState();
-      const restored = codec.restore(raw, state[scope]);
+      const currentState = readState();
+      const currentScope = currentState[scope];
+      const restored = codec.restore(raw, currentScope);
 
-      if (restored !== state[scope]) {
+      if (restored !== currentScope) {
         writeState({
-          ...state,
+          ...currentState,
           [scope]: restored,
         });
       }

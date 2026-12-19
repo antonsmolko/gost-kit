@@ -8,10 +8,11 @@ export const writeCookie = (
   seconds: Nlx<number>,
 ) => {
   const lifetime = guard.nlx(seconds) ? '' : `; Max-Age=${seconds}`;
+  const expectedValue = seconds === 0 ? null : value;
 
   document.cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; Path=/${lifetime}; SameSite=Lax`;
 
-  if (readCookie(key) !== (seconds === 0 ? null : value)) {
+  if (readCookie(key) !== expectedValue) {
     throwError({
       module: 'cookies',
       stage: 'write',

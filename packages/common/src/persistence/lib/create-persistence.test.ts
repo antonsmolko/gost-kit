@@ -1,6 +1,7 @@
 import { expect, expectTypeOf, test, vi } from 'vitest';
 import {
   createCookieStorage,
+  createLocalStorage,
   createPersistence,
   type PersistStorage,
   type PersistConfig,
@@ -191,90 +192,32 @@ test('limits field paths to the configured scope', () => {
   >().toEqualTypeOf<readonly ('status.open' | 'status.loading')[]>();
 });
 
-test('uses the scope name by default and prefixes custom keys on the selected adapter', async () => {
-  const storage = {
-    get: vi.fn().mockReturnValue(null),
-    set: vi.fn(),
-    remove: vi.fn(),
-  };
-  const alternate = {
-    get: vi.fn().mockReturnValue(null),
-    set: vi.fn(),
-    remove: vi.fn(),
-  };
-  const state = {
-    ...initial,
-    staff: { page: 1 },
-  };
-  const { control, save } = createPersistence<typeof state>({
-    persist: {
-      storage,
-      prefix: 'admin',
-      scopes: {
-        sidebar: { fields: ['status.open'] },
-        staff: {
-          storage: alternate,
-          key: 'page',
-          fields: ['page'],
-        },
-      },
-    },
-    readState: () => {
-      return state;
-    },
-    writeState: vi.fn(),
-  });
-
-  await control.ready;
-
-  save(state, {
-    ...changed,
-    staff: { page: 2 },
-  });
-
-  await control.flush();
-
-  await control.remove('staff');
-
-  expect(storage.get).toHaveBeenCalledExactlyOnceWith('admin:sidebar');
-
-  expect(storage.set).toHaveBeenCalledExactlyOnceWith(
-    'admin:sidebar',
-    expect.any(String),
-  );
-
-  expect(alternate.get).toHaveBeenCalledExactlyOnceWith('admin:page');
-
-  expect(alternate.set).toHaveBeenCalledExactlyOnceWith(
-    'admin:page',
-    expect.any(String),
-  );
-
-  expect(alternate.remove).toHaveBeenCalledExactlyOnceWith('admin:page');
-
-  expect(storage.remove).not.toHaveBeenCalled();
-});
-
-test('rejects a custom key matching another scope before reading storage', () => {
-  const storage = {
-    get: vi.fn(),
-    set: vi.fn(),
-    remove: vi.fn(),
-  };
-  const state = {
-    ...initial,
-    staff: { page: 1 },
-  };
-
-  expect(() => {
-    return createPersistence<typeof state>({
+test.each(['page', 'sidebar'])(
+  'prefixes a custom key %s independently on another adapter',
+  async (key) => {
+    const storage = {
+      get: vi.fn().mockReturnValue(null),
+      set: vi.fn(),
+      remove: vi.fn(),
+    };
+    const alternate = {
+      get: vi.fn().mockReturnValue(null),
+      set: vi.fn(),
+      remove: vi.fn(),
+    };
+    const state = {
+      ...initial,
+      staff: { page: 1 },
+    };
+    const { control, save } = createPersistence<typeof state>({
       persist: {
         storage,
+        prefix: 'admin',
         scopes: {
           sidebar: { fields: ['status.open'] },
           staff: {
-            storage,
-            key: 'sidebar',
+            storage: alternate,
+            key,
             fields: ['page'],
           },
         },
@@ -284,11 +227,102 @@ test('rejects a custom key matching another scope before reading storage', () =>
       },
       writeState: vi.fn(),
     });
-  }).toThrow(/share a storage key/);
 
-  expect(storage.get).not.toHaveBeenCalled();
+    await control.ready;
+
+    save(state, {
+      ...changed,
+      staff: { page: 2 },
+    });
+
+    await control.flush();
+
+    await control.remove('staff');
+
+    expect(storage.get).toHaveBeenCalledExactlyOnceWith('admin:sidebar');
+
+    expect(storage.set).toHaveBeenCalledExactlyOnceWith(
+      'admin:sidebar',
+      expect.any(String),
+    );
+
+    expect(alternate.get).toHaveBeenCalledExactlyOnceWith(`admin:${key}`);
+
+    expect(alternate.set).toHaveBeenCalledExactlyOnceWith(
+      `admin:${key}`,
+      expect.any(String),
+    );
+
+    expect(alternate.remove).toHaveBeenCalledExactlyOnceWith(`admin:${key}`);
+
+    expect(storage.remove).not.toHaveBeenCalled();
+  },
+);
+
+test.each([
+  ['sidebar', /share a storage key/],
+  ['  ', /storage and a key/],
+] as const)(
+  'rejects invalid key "%s" before reading storage',
+  (key, message) => {
+    const storage = {
+      get: vi.fn(),
+      set: vi.fn(),
+      remove: vi.fn(),
+    };
+    const state = {
+      ...initial,
+      staff: { page: 1 },
+    };
+
+    expect(() => {
+      return createPersistence<typeof state>({
+        persist: {
+          storage,
+          prefix: 'admin',
+          scopes: {
+            sidebar: { fields: ['status.open'] },
+            staff: {
+              storage,
+              key,
+              fields: ['page'],
+            },
+          },
+        },
+        readState: () => {
+          return state;
+        },
+        writeState: vi.fn(),
+      });
+    }).toThrow(message);
+
+    expect(storage.get).not.toHaveBeenCalled();
+  },
+);
+
+test('accepts both browser adapters without accessing the browser during setup', () => {
+  expectTypeOf(createCookieStorage()).toMatchTypeOf<PersistStorage>();
+
+  expectTypeOf(createLocalStorage()).toMatchTypeOf<PersistStorage>();
 });
 
-test('accepts the cookie adapter without accessing the browser during setup', () => {
-  expectTypeOf(createCookieStorage()).toMatchTypeOf<PersistStorage>();
+test('identifies the missing scope when removal is requested without persistence', async () => {
+  const { control } = createPersistence<typeof initial>({
+    persist: {
+      storage: {
+        get: vi.fn(),
+        set: vi.fn(),
+        remove: vi.fn(),
+      },
+      scopes: {},
+    },
+    readState: () => {
+      return initial;
+    },
+    writeState: vi.fn(),
+  });
+
+  await expect(control.remove('sidebar')).rejects.toThrow(
+    '[persistence] [remove] Unknown persistence scope: sidebar',
+  );
 });
