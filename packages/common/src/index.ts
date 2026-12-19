@@ -49,3 +49,6 @@ export * from './fc';
 export * from './api';
 export * from './navigation';
 export * from './app';
+export * from './persistence';
+export * from './cookies';
+export * from './local-storage';

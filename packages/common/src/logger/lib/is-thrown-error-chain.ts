@@ -6,7 +6,10 @@ const diagnosticKeys = new Set<PropertyKey>(['message', 'cause', 'stack']);
 const isOriginalError = (error: Error) => {
   const original = thrownErrors.get(error);
 
-  if (guard.ulx(original) || Object.getPrototypeOf(error) !== Error.prototype) {
+  if (
+    guard.ulx(original) ||
+    Object.getPrototypeOf(error) !== original.prototype
+  ) {
     return false;
   }
 

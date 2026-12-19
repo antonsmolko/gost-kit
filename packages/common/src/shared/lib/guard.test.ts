@@ -106,6 +106,26 @@ describe('guard for values and collections', () => {
 });
 
 describe('guard for objects and collections', () => {
+  it('accepts plain records and dictionaries without a prototype', () => {
+    expect(guard.recordPlain({ value: 1 })).toBe(true);
+
+    expect(guard.recordPlain(Object.create(null))).toBe(true);
+  });
+
+  it('excludes instances and custom prototypes from plain records', () => {
+    const date = new Date();
+
+    expect(guard.record(date)).toBe(true);
+
+    expect(guard.recordPlain(date)).toBe(false);
+
+    expect(guard.recordPlain(Object.create({ inherited: true }))).toBe(false);
+
+    expect(guard.recordPlain([])).toBe(false);
+
+    expect(guard.recordPlain(null)).toBe(false);
+  });
+
   it('classifies records and collections', () => {
     expect(guard.record({ value: 1 })).toBe(true);
 

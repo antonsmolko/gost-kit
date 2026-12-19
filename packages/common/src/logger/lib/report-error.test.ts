@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { guard, logger, reportError, throwError } from '../..';
+import { guard, logger, reportError, throwError, throwTypeError } from '../..';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -280,9 +280,13 @@ test('reports the operation alone when there is no cause to preserve', () => {
   expect(output).toHaveBeenCalledExactlyOnceWith('[auth] Failed', undefined);
 });
 
-const captureFailure = (message: string, cause?: unknown): Error => {
+const captureFailure = (
+  message: string,
+  cause?: unknown,
+  fail = throwError,
+): Error => {
   try {
-    return throwError({
+    return fail({
       module: 'resolver',
       message,
       cause,
@@ -455,3 +459,44 @@ test.each(['cause', 'message', 'stack'])(
     });
   },
 );
+
+test('preserves a TypeError and its original diagnostic cause', () => {
+  const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+  const original = captureFailure('Invalid parameter');
+  const cause = captureFailure('Invalid route', original, throwTypeError);
+
+  expect(cause).toBeInstanceOf(TypeError);
+
+  expect(cause.message).toBe('[resolver] Invalid route');
+
+  expect(cause.stack).toContain('captureFailure');
+
+  expect(cause.cause).toBe(original);
+
+  reportError({
+    module: 'test',
+    message: 'Failed',
+    cause,
+  });
+
+  expect(output.mock.calls[0][0]).toBeInstanceOf(Error);
+
+  expect((output.mock.calls[0][0] as Error).cause).toBe(cause);
+});
+
+test('rejects a diagnostic whose prototype was changed to another supported type', () => {
+  const output = vi.spyOn(logger, 'error').mockImplementation(() => {});
+  const cause = captureFailure('Original');
+
+  Object.setPrototypeOf(cause, TypeError.prototype);
+
+  reportError({
+    module: 'test',
+    message: 'Failed',
+    cause,
+  });
+
+  expect(output).toHaveBeenCalledExactlyOnceWith('[test] Failed', {
+    cause: 'TypeError',
+  });
+});

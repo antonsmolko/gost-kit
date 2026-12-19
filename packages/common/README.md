@@ -301,6 +301,108 @@ a write adapter can already have side effects when it throws. Without onError,
 the console reporter is used. Narrow StoreError by kind before accessing action
 or effect. Reset does not cancel requests or suppress late dispatches.
 
+## Persistence adapters
+
+Supply a shared adapter in `persist.storage` and select fields in
+`persist.scopes`. Custom adapters implement three methods. Each
+method can also return a promise. Use `null` for a missing key.
+
+```ts
+import type { PersistStorage } from '@gost-kit/common';
+
+const entries = new Map<string, string>();
+const memory: PersistStorage = {
+  get: (key) => entries.get(key) ?? null,
+  set: (key, value) => {
+    entries.set(key, value);
+  },
+  remove: (key) => {
+    entries.delete(key);
+  },
+};
+```
+
+`createLocalStorage()` accesses browser storage for the current origin on
+each operation. The factory can run during SSR. Calling a method without
+browser storage throws a formatted error. Access and quota errors retain
+the browser exception in `cause`. When used with persistence, failures go
+to the scope's `onError`.
+
+`createCookieStorage()` uses
+`document.cookie` with URL encoding, a one-year lifetime, `Path=/` and
+`SameSite=Lax`. Pass `{ maxAge: 3600 }` for one hour or `{ maxAge: null }`
+for a session cookie. Keep cookies small. They are readable by scripts and sent
+with matching requests. Keep secrets out of both adapters. Both factories are safe
+to call during SSR. Cookie operations require a browser document and throw
+a formatted error when it is unavailable. Persistence routes that error to
+the scope's `onError`. For server-side cookies, supply a custom adapter that
+reads the current request's `Cookie` header and writes `Set-Cookie` headers
+on the response.
+
+Select primitive fields or whole arrays using relative paths
+such as `status.open` (up to eight segments). Use plain JSON data with
+stable keys. All selected fields must exist in the initial state. Invalid
+paths or duplicate keys on the same adapter instance fail at setup.
+Reuse an adapter instance for scopes sharing a storage namespace.
+
+```ts
+import { createCookieStorage, createLocalStorage } from '@gost-kit/common';
+
+const persist = {
+  storage: createCookieStorage(),
+  prefix: 'admin',
+  scopes: {
+    sidebar: { fields: ['status.open'] },
+    staff: {
+      storage: createLocalStorage(),
+      key: 'pagination',
+      version: 2,
+      fields: ['pagination.page'],
+    },
+  },
+} as const;
+```
+
+This saves `admin:sidebar` in a cookie and `admin:pagination` in local storage.
+Without a prefix the keys would be `sidebar` and `pagination`.
+
+Each key holds JSON such as
+`{"version":1,"data":{"status":{"open":true}}}`. Each scope defaults to
+version `1`. Set `version` explicitly when a change to the fields or their
+meaning makes previous records incompatible. Changing `fields` alone
+does not bump the version. A version mismatch leaves the scope at its
+defaults without migration.
+
+The store checks that selected paths exist and excludes unselected fields.
+It does not infer value types from defaults. For example, a numeric default
+can round-trip through `null`. Without a validator a stored string such as
+`"false"` also passes through unchanged.
+
+Use a synchronous `validate` to enforce value types and business rules
+on both writes and reads. For a nullable numeric ID, use
+`validate: ({ userId }) => guard.nlx(userId) || guard.number(userId)`.
+
+Use `define.persistScope` for autocomplete inside `validate`. It infers the
+nested keys from literal paths. Leaf values remain `unknown` until checked.
+The store configuration checks the paths against the scope's state type.
+
+```ts
+import { define, guard } from '@gost-kit/common';
+
+const staff = define.persistScope({
+  fields: ['pagination.page', 'tags'],
+  validate: ({ pagination, tags }) => {
+    return (
+      guard.positiveSafeInteger(pagination.page) &&
+      guard.array(tags) &&
+      tags.every(guard.string)
+    );
+  },
+});
+
+// Use staff in persist.scopes alongside other scopes.
+```
+
 ## API requests
 
 `createApiClient` wraps openapi-fetch with one response/error policy. Supply an
@@ -828,11 +930,11 @@ If the third-party `replace` throws an ordinary Error, the same handler logs
 `reportError` calls `logger.error` once. The required fields are `module` and
 `message`. The optional fields are `stage`, `cause`, `metadata` and `preserveCause`.
 
-| preserveCause | Behavior for a supplied cause                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| omitted       | Preserve a chain created entirely by this instance of `throwError`. Other causes use categories. |
-| false         | Use categories even for `throwError` diagnostics.                                                |
-| true          | Preserve any local Error and its entire chain. Review all nested values first.                   |
+| preserveCause | Behavior for a supplied cause                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| omitted       | Preserve chains created entirely by this package instance using `throwError` or `throwTypeError`. Other causes use categories. |
+| false         | Use categories for diagnostics from either helper.                                                                             |
+| true          | Preserve any local Error and its entire chain. Review all nested values first.                                                 |
 
 With no cause, the logger receives the formatted message and optional metadata.
 In category mode, TypeError and URIError have distinct labels, other Errors use
@@ -915,5 +1017,6 @@ performs no output or sensitive-data masking.
 
 `throwError({ module, stage, message, cause? })` throws a standard `Error` whose
 message is built with `formatLog`. The optional `cause` retains the original
-exception. The helper does not log; store failures follow the configured
-`onError` reporting path. Navigation uses it for consistent failure messages.
+exception. Use `throwTypeError` with the same arguments to throw a native
+`TypeError` for invalid input. Both helpers leave logging to the caller.
+Store failures follow the configured `onError` reporting path.

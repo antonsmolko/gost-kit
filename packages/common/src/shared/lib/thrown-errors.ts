@@ -4,6 +4,7 @@ import type { Ulx } from '../../types/ulx';
 export const thrownErrors = new WeakMap<
   Error,
   {
+    prototype: Error;
     message: string;
     cause: unknown;
     stack: Ulx<string>;

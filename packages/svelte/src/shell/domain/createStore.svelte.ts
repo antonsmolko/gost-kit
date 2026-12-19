@@ -1,6 +1,8 @@
 import {
   createDispatch,
   createReset,
+  createPersistence,
+  type Reset,
   type Store,
   type StoreConfig,
   type Trigger,
@@ -11,6 +13,7 @@ export const createStore = <
   TAction extends Trigger,
   TEffect extends Trigger,
 >({
+  persist,
   initState,
   reducer,
   effector,
@@ -26,19 +29,43 @@ export const createStore = <
     state = next;
   };
 
+  const persistence = persist
+    ? createPersistence<TState>({
+        persist,
+        readState,
+        writeState,
+      })
+    : undefined;
+  const commit = (next: TState, excluded?: readonly PropertyKey[]) => {
+    const previous = state;
+
+    writeState(next);
+
+    persistence?.save(previous, next, excluded);
+  };
   const dispatch = createDispatch<TState, TAction, TEffect>({
     readState,
-    writeState,
+    writeState: persistence ? commit : writeState,
     reducer,
     effector,
     onError,
   });
-  const reset = createReset({
+  const resetConfig = {
     initState,
     readState,
     writeState,
     onError,
-  });
+  };
+  const reset: Reset<TState> = persistence
+    ? (options) => {
+        createReset<TState>({
+          ...resetConfig,
+          writeState: (next) => {
+            return commit(next, options?.excluded ?? []);
+          },
+        })(options);
+      }
+    : createReset<TState>(resetConfig);
 
   return {
     get state() {
@@ -46,5 +73,6 @@ export const createStore = <
     },
     dispatch,
     reset,
+    ...(persistence && { persistence: persistence.control }),
   };
 };

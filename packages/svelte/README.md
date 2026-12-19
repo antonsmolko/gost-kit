@@ -109,6 +109,77 @@ during creation, before a store exists. Reset does not cancel effects or ignore
 late responses: a later dispatch reads the post-reset state and may populate it
 again.
 
+## Persist selected fields
+
+```ts
+import { createCookieStorage, define, guard } from '@gost-kit/common';
+import { createStore } from '@gost-kit/svelte';
+
+const initState = () => ({
+  sidebar: { status: { open: false, loading: false } },
+});
+
+const store = createStore<
+  ReturnType<typeof initState>,
+  { type: 'Toggle' },
+  never
+>({
+  initState,
+  persist: {
+    storage: createCookieStorage(),
+    prefix: 'admin',
+    scopes: {
+      sidebar: define.persistScope({
+        fields: ['status.open'],
+        validate: ({ status }) => guard.boolean(status.open),
+      }),
+    },
+  },
+  reducer: ({ sidebar: { status } }) => ({
+    state: { sidebar: { status: { ...status, open: !status.open } } },
+    effects: [],
+  }),
+  effector: async () => {},
+});
+
+await store.persistence?.ready;
+await store.dispatch('root/Toggle');
+await store.persistence?.flush();
+```
+
+The example stores the selected field under `admin:sidebar`. Each scope
+inherits the shared adapter and defaults to its own name as the key.
+Override `storage` or `key` inside a scope as needed. The optional prefix
+also applies to custom keys. For example, `key: 'panel'` becomes
+`admin:panel`. Use the original scope name with `remove` and `reset`.
+
+Each scope defaults to version `1`. Set `version: 2` alongside `fields`
+to ignore previous records for that scope after an incompatible change.
+
+The store starts with factory defaults and reads each key once. Await
+`ready` before rendering if the first frame must include saved values.
+Even synchronous adapters restore asynchronously. A read merges only
+`status.open` into the current state, leaving `loading` untouched. An edit
+to any selected field before the read finishes wins for that whole key.
+
+Dispatch queues a snapshot when a selected value changes. Writes run in
+order per key. `flush()` waits for reads and already queued operations.
+Storage failures go to the scope's `onError({ operation, key, error })`
+(default `console.error`). They do not reject dispatch, ready or flush.
+Missing records, invalid JSON, missing fields and version mismatches leave
+defaults in place. Add a scope-level `validate` to check value types on
+reads and writes. Defaults do not determine the allowed types.
+
+`store.reset()` queues fresh factory values even during a pending read.
+`store.reset({ excluded: ['sidebar'] })` leaves that scope's persistence
+untouched. To delete only the saved entry, use
+`await store.persistence?.remove('sidebar')`. This preserves in-memory
+state and cancels restoration of that entry. A later edit or reset can
+save it again. Without `persist` the store has no persistence controller.
+
+See [@gost-kit/common](https://www.npmjs.com/package/@gost-kit/common)
+for path limits, validation, versioning and storage adapters.
+
 ## Feature selectors
 
 Select a feature before computing its presentation:
