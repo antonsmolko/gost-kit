@@ -3,7 +3,9 @@ import { createSection } from './create-section';
 import { resolveScopes } from './resolve-scopes';
 import { validateScopes } from './validate-scopes';
 
-export const createSections = <TState>(options: PersistenceOptions<TState>) => {
+export const createSectionMap = <TState>(
+  options: PersistenceOptions<TState>,
+) => {
   const scopes = resolveScopes(options.persist);
 
   validateScopes(scopes, options.readState());

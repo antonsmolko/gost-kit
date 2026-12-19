@@ -16,10 +16,10 @@ test('reads, writes and removes one localStorage key', () => {
         return data.get(key) ?? null;
       },
       setItem: (key: string, value: string) => {
-        return data.set(key, value);
+        data.set(key, value);
       },
       removeItem: (key: string) => {
-        return data.delete(key);
+        data.delete(key);
       },
     },
   });

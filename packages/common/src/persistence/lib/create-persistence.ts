@@ -1,12 +1,12 @@
 import { throwTypeError } from '../../shared';
 import type { Persistence } from '../types/persistence';
 import type { PersistenceOptions } from '../types/persistence-options';
-import { createSections } from './create-sections';
+import { createSectionMap } from './create-section-map';
 
 export const createPersistence = <TState>(
   options: PersistenceOptions<TState>,
 ) => {
-  const sections = createSections(options);
+  const sections = createSectionMap(options);
   const all = [...sections.values()];
 
   const control: Persistence<TState> = {
