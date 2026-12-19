@@ -43,8 +43,8 @@
     "svelte-eslint-parser": "1.10.1",
     "typescript-eslint": "8.72.1",
     "svelte": "5.57.2",
-    "@gost-kit/common": "0.12.0",
-    "@gost-kit/svelte": "0.3.8",
+    "@gost-kit/common": "0.13.0",
+    "@gost-kit/svelte": "0.4.0",
     "@typescript-eslint/rule-tester": "8.72.1"
   },
   "dependencies": {

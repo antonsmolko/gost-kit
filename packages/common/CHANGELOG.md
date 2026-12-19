@@ -1,5 +1,13 @@
 # @gost-kit/common
 
+## 0.13.0
+
+### Minor Changes
+
+- 667bdd5: Persist selected store fields with explicit per-scope versions, asynchronous restoration and ordered writes. Use the local storage or cookie adapter, or supply a custom storage implementation.
+
+  Use `throwTypeError` to preserve the error type, formatted message and cause chain when reporting invalid input.
+
 ## 0.12.0
 
 ### Minor Changes
