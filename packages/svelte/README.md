@@ -159,16 +159,21 @@ to ignore previous records for that scope after an incompatible change.
 The store starts with factory defaults and reads each key once. Await
 `ready` before rendering if the first frame must include saved values.
 Even synchronous adapters restore asynchronously. A read merges only
-`status.open` into the current state, leaving `loading` untouched. An edit
-to any selected field before the read finishes wins for that whole key.
+`status.open` into the current state, leaving `loading` untouched. If dispatch
+changes a selected value before the read finishes, the store skips restoration
+for that entire key. Setting `open` to its current value or changing only
+`loading` still allows the saved `open` value to be restored.
 
 Dispatch queues a snapshot when a selected value changes. Writes run in
 order per key. `flush()` waits for reads and already queued operations.
 Storage failures go to the scope's `onError({ operation, key, error })`
 (default `console.error`). They do not reject dispatch, ready or flush.
-Missing records, invalid JSON, missing fields and version mismatches leave
-defaults in place. Add a scope-level `validate` to check value types on
-reads and writes. Defaults do not determine the allowed types.
+Missing records and version mismatches are skipped silently. Invalid JSON
+or a missing selected field in a matching version triggers `onError` with
+`operation: 'get'`. In either case the entire scope keeps its current values.
+
+Add a scope-level `validate` to check value types on reads and writes.
+Defaults do not determine the allowed types.
 
 `store.reset()` queues fresh factory values even during a pending read.
 `store.reset({ excluded: ['sidebar'] })` leaves that scope's persistence

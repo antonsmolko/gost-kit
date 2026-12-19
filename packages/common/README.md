@@ -373,6 +373,12 @@ meaning makes previous records incompatible. Changing `fields` alone
 does not bump the version. A version mismatch leaves the scope at its
 defaults without migration.
 
+When using `createPersistence` directly, call `save(before, after)` after
+dispatch. Only changes to selected values queue writes. Use
+`save(before, after, { excluded })` to skip scopes. For a reset, use
+`save(before, after, { force: true, excluded })` to write even unchanged
+values for all remaining scopes.
+
 The store checks that selected paths exist and excludes unselected fields.
 It does not infer value types from defaults. For example, a numeric default
 can round-trip through `null`. Without a validator a stored string such as

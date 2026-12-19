@@ -1,3 +1,4 @@
+export type { PersistSaveOptions } from './types/persist-save-options';
 export type { PersistData } from './types/persist-data';
 export type { PersistScope } from './types/persist-scope';
 export type { PersistenceOptions } from './types/persistence-options';

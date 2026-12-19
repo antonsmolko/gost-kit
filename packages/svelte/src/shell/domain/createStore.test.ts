@@ -741,7 +741,7 @@ describe('selective persistence', () => {
     expect(store.state.user.page).toBe(3);
   });
 
-  test('late reads preserve edits in the same scope and merge unrelated updates', async () => {
+  test('only changed selected values take precedence over a pending read', async () => {
     const { storage, data } = memory();
     const first = setup(storage);
 
@@ -750,6 +750,7 @@ describe('selective persistence', () => {
     await first.persistence?.flush();
 
     const pending = Promise.withResolvers<void>();
+    const set = vi.spyOn(storage, 'set');
     const store = setup({
       ...storage,
       get: async (key) => {
@@ -786,6 +787,8 @@ describe('selective persistence', () => {
     });
 
     await store.persistence?.flush();
+
+    expect(set).toHaveBeenCalledExactlyOnceWith('app:user', expect.any(String));
 
     expect(JSON.parse(data.get('app:user') ?? 'null').data.page).toBe(7);
   });
