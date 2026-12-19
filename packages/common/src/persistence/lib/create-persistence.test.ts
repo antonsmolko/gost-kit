@@ -1,5 +1,6 @@
 import { expect, expectTypeOf, test, vi } from 'vitest';
 import {
+  createCookieStorage,
   createPersistence,
   type PersistStorage,
   type PersistConfig,
@@ -286,4 +287,8 @@ test('rejects a custom key matching another scope before reading storage', () =>
   }).toThrow(/share a storage key/);
 
   expect(storage.get).not.toHaveBeenCalled();
+});
+
+test('accepts the shared cookie adapter without accessing the browser during setup', () => {
+  expectTypeOf(createCookieStorage()).toMatchTypeOf<PersistStorage>();
 });

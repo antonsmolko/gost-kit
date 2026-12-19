@@ -8,5 +8,3 @@ export type { PersistError } from './types/persist-error';
 export type { Persistence } from './types/persistence';
 export { createPersistence } from './lib/create-persistence';
 export { localStorageAdapter } from './lib/local-storage-adapter';
-export type { CookieStorageOptions } from './types/cookie-storage-options';
-export { createCookieStorage } from './lib/create-cookie-storage';

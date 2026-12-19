@@ -1,5 +1,6 @@
-import { guard, throwError } from '../../shared';
-import type { Nlx } from '../../types';
+import { guard } from '../guard';
+import { throwError } from '../throw-error';
+import type { Nlx } from '../../../types';
 import { readCookie } from './read-cookie';
 
 export const writeCookie = (
@@ -13,8 +14,8 @@ export const writeCookie = (
 
   if (readCookie(key) !== (seconds === 0 ? null : value)) {
     throwError({
-      module: 'persistence',
-      stage: 'cookie',
+      module: 'cookies',
+      stage: 'write',
       message: 'Cookie write was not applied',
     });
   }

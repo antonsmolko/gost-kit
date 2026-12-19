@@ -7,7 +7,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('round trips encoded keys and values and expires only the chosen cookie', async () => {
+test('round trips encoded keys and values and expires only the chosen cookie', () => {
   const cookies = new Map([
     ['other', 'keep'],
     ['app2', 'extra'],
@@ -41,15 +41,15 @@ test('round trips encoded keys and values and expires only the chosen cookie', a
   const key = 'app /;=панель';
   const value = '{"value":";= %"}';
 
-  expect(await cookieStorage.get('app')).toBeNull();
+  expect(cookieStorage.get('app')).toBeNull();
 
-  await cookieStorage.set(key, value);
+  cookieStorage.set(key, value);
 
-  expect(await cookieStorage.get(key)).toBe(value);
+  expect(cookieStorage.get(key)).toBe(value);
 
-  await cookieStorage.remove(key);
+  cookieStorage.remove(key);
 
-  expect(await cookieStorage.get(key)).toBeNull();
+  expect(cookieStorage.get(key)).toBeNull();
 
   expect([...cookies.keys()]).toEqual(['other', 'app2']);
 });
@@ -73,7 +73,7 @@ test.each([
   [null, null],
 ] as const)(
   'uses the configured lifetime %s and always expires on removal',
-  async (maxAge, expected) => {
+  (maxAge, expected) => {
     let cookie = '';
     let lifetime;
 
@@ -90,11 +90,11 @@ test.each([
 
     const storage = createCookieStorage({ maxAge });
 
-    await storage.set('app', 'data');
+    storage.set('app', 'data');
 
     expect(lifetime).toBe(expected);
 
-    await storage.remove('app');
+    storage.remove('app');
 
     expect(lifetime).toBe('Max-Age=0');
   },
