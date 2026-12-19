@@ -289,6 +289,6 @@ test('rejects a custom key matching another scope before reading storage', () =>
   expect(storage.get).not.toHaveBeenCalled();
 });
 
-test('accepts the shared cookie adapter without accessing the browser during setup', () => {
+test('accepts the cookie adapter without accessing the browser during setup', () => {
   expectTypeOf(createCookieStorage()).toMatchTypeOf<PersistStorage>();
 });

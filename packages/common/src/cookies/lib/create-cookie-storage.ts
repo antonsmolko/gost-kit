@@ -1,6 +1,5 @@
-import { guard } from '../guard';
-import { throwError } from '../throw-error';
-import type { CookieStorageOptions } from '../../types/cookie-storage-options';
+import { guard, throwError } from '../../shared';
+import type { CookieStorageOptions } from '../types/cookie-storage-options';
 import { readCookie } from './read-cookie';
 import { writeCookie } from './write-cookie';
 

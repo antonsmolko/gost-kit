@@ -1,6 +1,5 @@
-import { guard } from '../guard';
-import { throwError } from '../throw-error';
-import type { Nlx } from '../../../types';
+import { guard, throwError } from '../../shared';
+import type { Nlx } from '../../types';
 import { readCookie } from './read-cookie';
 
 export const writeCookie = (
