@@ -105,3 +105,40 @@ test.each([0, -1, 0.1, NaN])('rejects invalid maxAge %s', (maxAge) => {
     return createCookieStorage({ maxAge });
   }).toThrow(/maxAge/);
 });
+
+test('defers browser access and identifies each unavailable operation during SSR', () => {
+  vi.stubGlobal('document', undefined);
+
+  const storage = createCookieStorage();
+
+  expect(() => {
+    return storage.get('app');
+  }).toThrow('[cookies] [get] document.cookie is unavailable');
+
+  expect(() => {
+    return storage.set('app', 'data');
+  }).toThrow('[cookies] [set] document.cookie is unavailable');
+
+  expect(() => {
+    return storage.remove('app');
+  }).toThrow('[cookies] [remove] document.cookie is unavailable');
+});
+
+test('preserves the cause when access to document.cookie is blocked', () => {
+  const cause = new DOMException('Denied', 'SecurityError');
+
+  vi.stubGlobal('document', {
+    get cookie() {
+      throw cause;
+    },
+  });
+
+  expect(() => {
+    return cookieStorage.get('app');
+  }).toThrow(
+    expect.objectContaining({
+      message: '[cookies] [get] Cookie operation failed',
+      cause,
+    }),
+  );
+});

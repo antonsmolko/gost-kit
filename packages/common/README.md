@@ -332,8 +332,12 @@ to the scope's `onError`.
 `document.cookie` with URL encoding, a one-year lifetime, `Path=/` and
 `SameSite=Lax`. Pass `{ maxAge: 3600 }` for one hour or `{ maxAge: null }`
 for a session cookie. Keep cookies small. They are readable by scripts and sent
-with matching requests. Keep secrets out of both adapters. Use a separate
-adapter per request on the server.
+with matching requests. Keep secrets out of both adapters. Both factories are safe
+to call during SSR. Cookie operations require a browser document and throw
+a formatted error when it is unavailable. Persistence routes that error to
+the scope's `onError`. For server-side cookies, supply a custom adapter that
+reads the current request's `Cookie` header and writes `Set-Cookie` headers
+on the response.
 
 Select primitive fields or whole arrays using relative paths
 such as `status.open` (up to eight segments). Use plain JSON data with

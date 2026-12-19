@@ -2,6 +2,7 @@ import { guard, throwError } from '../../shared';
 import { YEAR_IN_SECONDS } from '../consts';
 import type { CookieStorageOptions } from '../types/cookie-storage-options';
 import { readCookie } from './read-cookie';
+import { withCookieDocument } from './with-cookie-document';
 import { writeCookie } from './write-cookie';
 
 export const createCookieStorage = ({
@@ -16,7 +17,11 @@ export const createCookieStorage = ({
   }
 
   return {
-    get: readCookie,
+    get: (key: string) => {
+      return withCookieDocument('get', () => {
+        return readCookie(key);
+      });
+    },
     set: (key: string, value: string) => {
       return writeCookie(key, value, maxAge);
     },

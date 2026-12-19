@@ -112,7 +112,7 @@ again.
 ## Persist selected fields
 
 ```ts
-import { createCookieStorage } from '@gost-kit/common';
+import { createCookieStorage, define, guard } from '@gost-kit/common';
 import { createStore } from '@gost-kit/svelte';
 
 const initState = () => ({
@@ -129,7 +129,10 @@ const store = createStore<
     storage: createCookieStorage(),
     prefix: 'admin',
     scopes: {
-      sidebar: { fields: ['status.open'] },
+      sidebar: define.persistScope({
+        fields: ['status.open'],
+        validate: ({ status }) => guard.boolean(status.open),
+      }),
     },
   },
   reducer: ({ sidebar: { status } }) => ({
