@@ -444,7 +444,8 @@ No browser origin, storage or backend error envelope is assumed.
 
 ApiResult is either `{ type: 'ok', data }` or `{ type: 'error', error }`:
 
-- JSON null is preserved; 204 and HEAD produce undefined. Other successful
+- JSON null is preserved. Empty 202 Accepted, 204 and HEAD produce undefined.
+  A 202 with a body still requires JSON. Other successful
   empty/non-JSON responses fail as contract errors. JSON and application/*+json
   media types are accepted. Combined Content-Type values are rejected, even
   identical ones; commas inside quoted parameters are allowed.
@@ -562,7 +563,7 @@ data/API modules do not import feature actions.
 
 The mapper receives the schema DTO. Its return type (Awaited for async mapping)
 determines onSuccess data. Without a mapper the operation uses identity. JSON
-null and 204/HEAD undefined reach the mapper unchanged. Direct api.request still
+null and undefined from empty 202, 204 or HEAD reach the mapper unchanged. Direct api.request still
 returns DTOs. Mappers are application code, not automatic runtime validators.
 
 Define operations with `define.operation<Paths>()` to check the HTTP contract.

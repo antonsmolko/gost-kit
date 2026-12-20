@@ -597,3 +597,47 @@ const checkRequestHookTypes = () => {
 test('hook return constraints are checked by tsc', () => {
   expect(checkRequestHookTypes).toBeTypeOf('function');
 });
+
+test.each([undefined, '0'])(
+  'accepts empty 202 with Content-Length %s',
+  async (length) => {
+    const api = createApiClient<{
+      '/jobs': { post: { responses: { 202: { content?: never } } } };
+    }>({
+      baseUrl: 'https://example.test',
+      fetch: async () => {
+        return new Response(null, {
+          status: 202,
+          headers: length ? { 'Content-Length': length } : {},
+        });
+      },
+    });
+
+    expect(await api.request('post', '/jobs')).toEqual({
+      type: 'ok',
+      data: undefined,
+    });
+  },
+);
+
+test('keeps JSON decoding and media type checks for non-empty 202', async () => {
+  const response = Response.json(null, { status: 202 });
+  const text = new Response('null', { status: 202 });
+
+  expect(await setup(response).api.request(...get)).toEqual({
+    type: 'ok',
+    data: null,
+  });
+
+  expect(await setup(text).api.request(...get)).toMatchObject({
+    type: 'error',
+    error: { kind: 'contract' },
+  });
+});
+
+test('still rejects empty 200 responses', async () => {
+  expect(await setup(new Response(null)).api.request(...get)).toMatchObject({
+    type: 'error',
+    error: { kind: 'contract' },
+  });
+});
