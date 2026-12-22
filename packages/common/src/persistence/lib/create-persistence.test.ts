@@ -91,6 +91,39 @@ test('queues writes and deletion after an outstanding write without touching oth
   expect(calls).toEqual(['app/sidebartrue', 'app/sidebarfalse', 'app/sidebar']);
 });
 
+test('exclusions filter writes independently of force', async () => {
+  const set = vi.fn();
+  const { control, save } = setup({
+    get: () => {
+      return null;
+    },
+    set,
+    remove: vi.fn(),
+  });
+
+  save(initial, initial, { excluded: [] });
+
+  save(initial, changed, { excluded: ['sidebar'] });
+
+  save(initial, initial, {
+    force: true,
+    excluded: ['sidebar'],
+  });
+
+  await control.flush();
+
+  expect(set).not.toHaveBeenCalled();
+
+  save(initial, initial, { force: true });
+
+  await control.flush();
+
+  expect(set).toHaveBeenCalledExactlyOnceWith(
+    'app/sidebar',
+    expect.any(String),
+  );
+});
+
 test('removing a key during hydration prevents a late restore', async () => {
   const pending = Promise.withResolvers<string>();
   const remove = vi.fn();
