@@ -7,6 +7,17 @@ export const fsdModules = ({
   modules = [],
   stores = [],
 }: FsdOptions) => {
+  modules.forEach(({ role, path, routing }) => {
+    if (
+      role === 'features' &&
+      (routing === 'index.ts' || routing === '/index.ts')
+    ) {
+      throw new TypeError(
+        `Invalid routing entry "${routing}" for "${path}". Specify a separate entry relative to the feature directory.`,
+      );
+    }
+  });
+
   const standard: FsdModule[] = [
     {
       path: `${root}/app`,
