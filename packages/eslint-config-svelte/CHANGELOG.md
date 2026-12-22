@@ -1,5 +1,13 @@
 # @gost-kit/eslint-config-svelte
 
+## 0.6.2
+
+### Patch Changes
+
+- 3dc8ede: Allow the app layer to import the router's public index and explicitly declared feature routing entries.
+- Updated dependencies [3dc8ede]
+  - @gost-kit/eslint-config@0.8.0
+
 ## 0.6.1
 
 ### Patch Changes
