@@ -1,5 +1,11 @@
 # @gost-kit/eslint-config
 
+## 0.8.0
+
+### Minor Changes
+
+- 3dc8ede: Allow the app layer to import the router's public index and explicitly declared feature routing entries.
+
 ## 0.7.0
 
 ### Minor Changes
