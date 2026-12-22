@@ -92,26 +92,26 @@ export const fsdImportRestrictions = (
           '\\*',
           '[^/]+',
         );
-        const paths: string[] = [];
+        const allowed: string[] = [];
 
         if (isPublicFsdModule(module) || owned.includes(module.path)) {
-          paths.push(path);
+          allowed.push(path);
         }
 
         if (module.role === 'features' && module.routing) {
           const routing = module.routing.replace(/\/index\.ts$/u, '');
 
-          paths.push(`${path}/${escape(routing)}`);
+          allowed.push(`${path}/${escape(routing)}`);
         }
 
-        return paths;
+        return allowed;
       });
 
       return entries.length
         ? [
             {
               regex: `^${escape(alias.slice(0, -1))}(?!(?:${entries.join('|')})$).+`,
-              message: 'Import the slice through its public index.',
+              message: 'Import the slice through a declared public entry.',
             },
           ]
         : [];

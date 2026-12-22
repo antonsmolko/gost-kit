@@ -287,6 +287,29 @@ test.each([
   );
 });
 
+test.each(['index.ts', '/index.ts'])(
+  'rejects the feature root as a routing entry (%s)',
+  (routing) => {
+    const path = 'src/features/users/session';
+
+    expect(() => {
+      return createConfig({
+        tsconfigRootDir: root,
+        profiles: ['fsd'],
+        fsd: {
+          modules: [
+            {
+              path,
+              role: 'features',
+              routing,
+            },
+          ],
+        },
+      });
+    }).toThrow(`Invalid routing entry "${routing}" for "${path}"`);
+  },
+);
+
 test('rejects private routing aliases independently of layer boundaries', async () => {
   const messages = await check(
     'src/app/routes.ts',
