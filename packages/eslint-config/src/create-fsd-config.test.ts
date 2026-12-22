@@ -14,11 +14,18 @@ beforeAll(async () => {
   const files = [
     'src/app/index.ts',
     'src/app/bootstrap.ts',
+    'src/app/routing/index.ts',
+    'src/app/routing/private.ts',
+    'src/features/accounts/profile/routes/index.ts',
+    'src/features/users/session/app/routing/index.ts',
+    'src/features/users/session/app/routing/private.ts',
     'src/features/users/index.ts',
     'src/features/users/private.ts',
     'src/features/other/index.ts',
     'src/features/users/session/index.ts',
     'src/features/users/public/index.ts',
+    'src/features/users/profile/index.ts',
+    'src/features/users/profile/routes/index.ts',
     'src/entities/user/index.ts',
     'src/entities/user/private.ts',
     'src/shared/lib/index.ts',
@@ -84,12 +91,27 @@ beforeAll(async () => {
       fsd: {
         modules: [
           {
+            path: 'src/features/accounts',
+            role: 'feature-group',
+          },
+          {
+            path: 'src/features/accounts/*',
+            role: 'features',
+            routing: 'routes/index.ts',
+          },
+          {
+            path: 'src/features/users/profile',
+            role: 'features',
+            routing: 'routes/index.ts',
+          },
+          {
             path: 'src/features/users/public',
             role: 'features',
             public: true,
           },
           {
             path: 'src/features/users/session',
+            routing: 'app/routing/index.ts',
             role: 'features',
           },
           {
@@ -103,6 +125,7 @@ beforeAll(async () => {
           {
             path: 'e2e/demo',
             role: 'stand',
+            routingRegistry: 'routes.ts',
           },
         ],
         stores: [
@@ -169,6 +192,12 @@ const check = async (file: string, source: string) => {
 test.each([
   ['src/app/Screen.ts', "import '../../src/features/users';"],
   ['src/app/Screen.ts', "import '$features/users/public';"],
+  ['src/app/bootstrap.ts', "import './routing';"],
+  ['src/app/routes.ts', "import '$features/users/session/app/routing';"],
+  ['src/app/routes.ts', "import '$features/users/profile/routes';"],
+  ['src/app/routes.ts', "import '@/features/users/session/app/routing';"],
+  ['src/app/routes.ts', "import '$features/accounts/profile/routes';"],
+  ['e2e/demo/routes.ts', "import '$features/users/session/app/routing';"],
   ['src/features/users/local.ts', "import './private';"],
   ['src/features/users/read.ts', "import '$shared/lib';"],
   ['src/shared/ui/generated/View.ts', "import '$shared/lib/private';"],
@@ -200,8 +229,20 @@ test.each([
   ],
   ['src/features/users/read.ts', "import '@/features/users/private';"],
   ['src/app/Screen.ts', "import '$features/users/session';"],
+  ['src/app/routes.ts', "import '$features/users/profile';"],
   ['src/pages/home/index.ts', "import '$features/users/session';"],
   ['src/app/routing/router.ts', "import '$store';"],
+  ['src/app/bootstrap.ts', "import './routing/private';"],
+  [
+    'src/app/routes.ts',
+    "import '../features/users/session/app/routing/private';",
+  ],
+  [
+    'src/app/routing/router.ts',
+    "import '$features/users/session/app/routing';",
+  ],
+  ['src/pages/home/index.ts', "import '$features/users/session/app/routing';"],
+  ['e2e/demo/index.ts', "import '$features/users/session/app/routing';"],
   ['src/app/mdw/sequence.ts', "import '$store';"],
   ['src/features/users/session/reducer.ts', "import '$store';"],
   ['src/features/users/read.ts', "import '../../entities/user/private';"],
@@ -228,6 +269,33 @@ test.each([
   ['src/features/users/read.ts', "import '../../store/demo';"],
 ])('rejects forbidden dependency %s: %s', async (file, source) => {
   expect((await check(file, source)).length).toBeGreaterThan(0);
+});
+
+test.each([
+  'src/features/other/read.ts',
+  'src/widgets/menu/index.ts',
+  'src/features/accounts/index.ts',
+  'src/app/mdw/sequence.ts',
+])('denies feature routing imports from %s', async (file) => {
+  const messages = await check(
+    file,
+    "import '$features/accounts/profile/routes';",
+  );
+
+  expect(messages).toContainEqual(
+    expect.objectContaining({ ruleId: 'boundaries/dependencies' }),
+  );
+});
+
+test('rejects private routing aliases independently of layer boundaries', async () => {
+  const messages = await check(
+    'src/app/routes.ts',
+    "import '$features/users/session/app/routing/private';",
+  );
+
+  expect(messages).toContainEqual(
+    expect.objectContaining({ ruleId: 'no-restricted-imports' }),
+  );
 });
 
 test('requires complete classification', async () => {

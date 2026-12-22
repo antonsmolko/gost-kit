@@ -84,22 +84,27 @@ export const fsdImportRestrictions = (
       }
 
       const entries = modules.flatMap((module) => {
-        if (
-          !module.path.startsWith(prefix) ||
-          (!isPublicFsdModule(module) && !owned.includes(module.path))
-        ) {
+        if (!module.path.startsWith(prefix)) {
           return [];
         }
 
-        const path = module.path.slice(prefix.length);
-        const publicPath = escape(path).replaceAll('\\*', '[^/]+');
+        const path = escape(module.path.slice(prefix.length)).replaceAll(
+          '\\*',
+          '[^/]+',
+        );
+        const paths: string[] = [];
 
-        return 'routing' in module && module.routing
-          ? [
-              publicPath,
-              escape(`${path}/${module.routing.replace(/\/index\.ts$/u, '')}`),
-            ]
-          : [publicPath];
+        if (isPublicFsdModule(module) || owned.includes(module.path)) {
+          paths.push(path);
+        }
+
+        if (module.role === 'features' && module.routing) {
+          const routing = module.routing.replace(/\/index\.ts$/u, '');
+
+          paths.push(`${path}/${escape(routing)}`);
+        }
+
+        return paths;
       });
 
       return entries.length
