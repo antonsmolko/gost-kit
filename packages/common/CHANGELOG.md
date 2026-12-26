@@ -1,5 +1,13 @@
 # @gost-kit/common
 
+## 0.15.0
+
+### Minor Changes
+
+- d3ff64e: Register `AppAction<RouteName>` and `appReducer` under `app` to dispatch
+  `app/NavigateAction` from UI components. Navigation uses the existing
+  `NavigateEffect` adapter and requires no additional state.
+
 ## 0.14.0
 
 ### Minor Changes
