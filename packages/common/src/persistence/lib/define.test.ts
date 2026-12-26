@@ -1,4 +1,4 @@
-import { expect, expectTypeOf, test } from 'vitest';
+import { expect, expectTypeOf, test, vi } from 'vitest';
 import { define, guard, type PersistConfig } from '../..';
 import { createCodec } from './codec';
 
@@ -45,4 +45,34 @@ test('scope paths must belong to the application state', () => {
   type State = { staff: { pagination: { page: number } } };
 
   expectTypeOf({ staff }).not.toMatchTypeOf<PersistConfig<State>['scopes']>();
+});
+
+test('validate receives an unknown whole value when a parent covers a child', () => {
+  const validate = vi.fn();
+  const scope = define.persistScope({
+    fields: ['filters.city', 'filters'],
+    validate: (data) => {
+      expectTypeOf(data.filters).toBeUnknown();
+
+      validate(data);
+
+      return guard.record(data.filters) && guard.string(data.filters.city);
+    },
+  });
+  const state = {
+    filters: {
+      city: 'Riga',
+      query: 'Ada',
+    },
+  };
+  const codec = createCodec(state, scope);
+  const raw = codec.encode(state);
+
+  expect(codec.restore(raw, state)).toEqual(state);
+
+  expect(validate).toHaveBeenCalledTimes(2);
+
+  expect(() => {
+    return codec.restore('{"version":1,"data":{"filters":null}}', state);
+  }).toThrow('Invalid persisted data');
 });

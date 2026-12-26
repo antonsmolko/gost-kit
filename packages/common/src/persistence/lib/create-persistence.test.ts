@@ -271,14 +271,18 @@ test.each(['{', 'null', '{"version":"old","data":{}}', null])(
 
 test('limits field paths to the configured scope', () => {
   expectTypeOf<PersistField<typeof initial.sidebar>>().toEqualTypeOf<
-    'status.open' | 'status.loading'
+    'status' | 'status.open' | 'status.loading'
   >();
 
   expectTypeOf<PersistField<string>>().toBeNever();
 
+  expectTypeOf<'orders..city'>().not.toExtend<
+    PersistField<{ orders: { city: string } }>
+  >();
+
   expectTypeOf<
     NonNullable<PersistConfig<typeof initial>['scopes']['sidebar']>['fields']
-  >().toEqualTypeOf<readonly ('status.open' | 'status.loading')[]>();
+  >().toEqualTypeOf<readonly ('status' | 'status.open' | 'status.loading')[]>();
 });
 
 test.each(['page', 'sidebar'])(
@@ -414,4 +418,91 @@ test('identifies the missing scope when removal is requested without persistence
   await expect(control.remove('sidebar')).rejects.toThrow(
     '[persistence] [remove] Unknown persistence scope: sidebar',
   );
+});
+
+test('writes a changed object and restores it without merging unselected siblings', async () => {
+  type State = {
+    staff: {
+      filters: { city: string; pending?: boolean };
+      pagination: { page: number; limit: number };
+    };
+  };
+
+  const initialState: State = {
+    staff: {
+      filters: {
+        city: 'Rome',
+        pending: true,
+      },
+      pagination: {
+        page: 1,
+        limit: 20,
+      },
+    },
+  };
+  const set = vi.fn();
+  const persist = {
+    storage: {
+      get: vi.fn().mockReturnValue(null),
+      set,
+      remove: vi.fn(),
+    },
+    scopes: {
+      staff: { fields: ['filters', 'pagination.page'] },
+    },
+  } as const;
+  const options = {
+    persist,
+    readState: () => {
+      return initialState;
+    },
+    writeState: vi.fn(),
+  };
+  const { control, save } = createPersistence<State>(options);
+  const updated = {
+    staff: {
+      filters: { city: 'Riga' },
+      pagination: {
+        page: 1,
+        limit: 50,
+      },
+    },
+  };
+
+  save(initialState, updated);
+
+  save(updated, {
+    staff: {
+      ...updated.staff,
+      pagination: {
+        page: 1,
+        limit: 100,
+      },
+    },
+  });
+
+  await control.flush();
+
+  expect(set).toHaveBeenCalledExactlyOnceWith('staff', expect.any(String));
+
+  const raw = set.mock.calls[0][1];
+
+  expect(JSON.parse(raw).data).toEqual({
+    filters: { city: 'Riga' },
+    pagination: { page: 1 },
+  });
+
+  persist.storage.get.mockReturnValue(raw);
+
+  await createPersistence<State>(options).control.ready;
+
+  expect(options.writeState).toHaveBeenCalledExactlyOnceWith({
+    staff: {
+      filters: { city: 'Riga' },
+      pagination: {
+        page: 1,
+        limit: 20,
+      },
+    },
+  });
 });

@@ -1,6 +1,5 @@
 import { throwTypeError } from '../../shared';
 
-const forbidden = new Set(['', '__proto__', 'constructor', 'prototype']);
 const maxDepth = 8;
 
 export const resolvePaths = (fields: readonly string[]) => {
@@ -12,15 +11,11 @@ export const resolvePaths = (fields: readonly string[]) => {
     });
   }
 
-  return [...new Set(fields)].map((field) => {
+  const selected = new Set(fields);
+  const paths = [...selected].map((field) => {
     const path = field.split('.');
 
-    if (
-      path.length > maxDepth ||
-      path.some((key) => {
-        return forbidden.has(key);
-      })
-    ) {
+    if (path.length > maxDepth || path.includes('')) {
       throwTypeError({
         module: 'persistence',
         stage: 'configure',
@@ -29,5 +24,12 @@ export const resolvePaths = (fields: readonly string[]) => {
     }
 
     return path;
+  });
+
+  // A selected parent replaces the whole branch, including any selected children.
+  return paths.filter((path) => {
+    return !path.some((_, index) => {
+      return index > 0 && selected.has(path.slice(0, index).join('.'));
+    });
   });
 };
