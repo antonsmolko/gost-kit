@@ -1,5 +1,36 @@
 # @gost-kit/svelte
 
+## 0.4.1
+
+### Patch Changes
+
+- dca12e3: Separate forced persistence writes from scope exclusions. Direct callers of
+  `createPersistence` should replace `save(before, after, excluded)` with
+  `save(before, after, { force: true, excluded })` to preserve reset behavior.
+  The Svelte store handles this automatically. Dispatch still skips unchanged
+  selected values, so pending reads can restore them.
+- 58880fd: Keep individual fields during reset with typed paths such as
+  `store.reset({ excluded: ['auth', 'orders.filters.city'] })`.
+  Other fields reset to their factory values. Persistence still writes only
+  the fields configured for each scope.
+
+  Import `GeneratePaths<TState>` from `@gost-kit/common` to reuse typed
+  dot paths in application code.
+
+- 17cd13d: Select a whole JSON object alongside individual fields with
+  `fields: ['filters', 'pagination.page']`. Restoration replaces the entire
+  selected object. Bump the scope version if existing records are incompatible.
+
+  Use `guard.jsonPrimitive` to check and narrow values to `JSONPrimitive`.
+
+- 2a80f04: Add ShowAlertEffect to AppEffect. Pass showAlert to createAppEffector to display notifications through the application's UI. Applications without an adapter ignore this effect.
+- Updated dependencies [8cdf2d3]
+- Updated dependencies [dca12e3]
+- Updated dependencies [58880fd]
+- Updated dependencies [17cd13d]
+- Updated dependencies [2a80f04]
+  - @gost-kit/common@0.14.0
+
 ## 0.4.0
 
 ### Minor Changes
