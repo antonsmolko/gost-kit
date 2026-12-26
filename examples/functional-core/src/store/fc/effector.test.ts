@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createApiEffect } from '@gost-kit/common';
 import { loadUser } from '../../features/user/data/api/load-user';
-import { createEffector } from './effector';
+import { createRootEffector } from './effector';
 import { createSyntheticApi } from '../../api/create-synthetic-api';
 import type { UserDto } from '../../features/user/data/dto/user-dto';
 
@@ -34,7 +34,7 @@ const effect = createApiEffect(loadUser, {
 test('request failure dispatches the configured default error', async () => {
   const actions: unknown[][] = [];
   const requests: { email: string }[] = [];
-  const effector = createEffector(
+  const effector = createRootEffector(
     createSyntheticApi(async (request) => {
       requests.push(request);
       throw new Error('Offline');
@@ -59,7 +59,7 @@ test('request failure dispatches the configured default error', async () => {
 
 test('unknown request failures are normalized for the error receiver', async () => {
   const actions: unknown[][] = [];
-  const effector = createEffector(
+  const effector = createRootEffector(
     createSyntheticApi(() => {
       return Promise.reject(null);
     }),
@@ -95,7 +95,7 @@ test('success receiver exceptions reject without calling the error receiver', as
   const failure = new Error('Broken receiver');
 
   await expect(
-    createEffector(
+    createRootEffector(
       createSyntheticApi(async () => {
         return user;
       }),
@@ -126,7 +126,7 @@ test('dispatch failures reject without being reclassified as API failures', asyn
   const failure = new Error('Broken reducer');
 
   await expect(
-    createEffector(
+    createRootEffector(
       createSyntheticApi(async () => {
         return user;
       }),
@@ -155,7 +155,7 @@ test('error receiver exceptions propagate without retry', async () => {
   const failure = new Error('Broken error receiver');
 
   await expect(
-    createEffector(
+    createRootEffector(
       createSyntheticApi(async () => {
         throw new Error('Offline');
       }),
@@ -175,7 +175,7 @@ test('DispatchActionEffect waits for the forwarded action', async () => {
   const completion = Promise.withResolvers<void>();
   const actions: unknown[][] = [];
   let completed = false;
-  const pending = createEffector(
+  const pending = createRootEffector(
     createSyntheticApi(async () => {
       return user;
     }),

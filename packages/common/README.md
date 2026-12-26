@@ -631,7 +631,7 @@ returns DTOs. Mappers are application code, not automatic runtime validators.
 Define operations with `define.operation<Paths>()` to check the HTTP contract.
 `createApiEffect` checks request options when a reducer creates the effect. The root
 effect type checks the action returned by each callback. Applications can use the
-library's `AppEffect<Paths, AppAction, NavigationTarget>` for API, navigation, alerts
+library's `AppEffect<Paths, RootAction, NavigationTarget>` for API, navigation, alerts
 and forwarded actions. New operations
 need a definition and a call to `createApiEffect` where a reducer needs them.
 
@@ -724,8 +724,8 @@ const logout = define.operation<AppPaths>()({
 ```
 
 Import `define`, `createApiClient` and `type ApiPaths` from `@gost-kit/common`.
-Use `AppPaths` in `ApiEffect<AppPaths, AppAction>` and
-`createApiEffector<AppPaths, AppAction>(api)`. Direct requests and effects may omit
+Use `AppPaths` in `ApiEffect<AppPaths, RootAction>` and
+`createApiEffector<AppPaths, RootAction>(api)`. Direct requests and effects may omit
 configured headers while other required headers, body and path parameters remain
 required. Configuration header names are matched to schema keys case-insensitively. Explicit
 request header keys retain the schema spelling. Configured values must
@@ -791,13 +791,15 @@ const routerAdapter = createNavigationAdapter({
     'https://accounts.example.com/login',
   ],
 });
-// AppPaths and AppAction are the application's API schema and action union.
-const appEffector = createAppEffector<AppPaths, AppAction, keyof typeof routes>(
-  {
-    api,
-    navigation: routerAdapter,
-  },
-);
+// AppPaths and RootAction are the application's API schema and action union.
+const appEffector = createAppEffector<
+  AppPaths,
+  RootAction,
+  keyof typeof routes
+>({
+  api,
+  navigation: routerAdapter,
+});
 
 const showLogin: NavigationEffect = {
   type: 'NavigateEffect',
@@ -835,22 +837,56 @@ The effector awaits navigation and uses the existing store effect-error reporter
 It does not follow or validate HTTP redirects sent by an allowed endpoint; those
 redirects must be controlled by the server.
 
+### Navigation from UI components
+
+Add `AppAction<RouteName>` to your scope map and register `appReducer` under
+the same namespace. The handler preserves the root state and returns one
+`NavigateEffect` for the navigation adapter above. No `state.app` is required.
+
+```ts
+import {
+  appReducer,
+  reducing,
+  type AppAction,
+  type Dispatch,
+  type NavigateEffect,
+  type ScopedActions,
+} from '@gost-kit/common';
+
+type RouteName = keyof typeof routes;
+type RootAction = ScopedActions<{ app: AppAction<RouteName> }>;
+const reducer = reducing<RootState, RootAction, NavigateEffect<RouteName>>({
+  app: appReducer,
+});
+
+const openStaff = (dispatch: Dispatch<RootAction>) => {
+  return dispatch('app/NavigateAction', { target: 'staff' });
+};
+```
+
+`NavigateAction<RouteName>` carries `NavigationParams<RouteName>` in its payload.
+Use `{ mode: 'document', target: '/api/auth/login', replace: true }` to load
+an allowed document. The adapter still checks `allowedDocumentUrls`.
+Business reducers can return `NavigateEffect` directly.
+
 ### Application effects
 
-`AppEffect<Paths, AppAction, NavigationTarget>` combines `ApiEffect`,
+`AppEffect<Paths, RootAction, NavigationTarget>` combines `ApiEffect`,
 `DispatchActionEffect`, `NavigateEffect` and `ShowAlertEffect`. `createAppEffector` provides their
 handler table through one connection point:
 
 ```ts
-const appHandlers = createAppEffector<AppPaths, AppAction, keyof typeof routes>(
-  {
-    api,
-    navigation: routerAdapter,
-    showAlert: ({ type, message }) => {
-      toast[type](message);
-    },
+const appHandlers = createAppEffector<
+  AppPaths,
+  RootAction,
+  keyof typeof routes
+>({
+  api,
+  navigation: routerAdapter,
+  showAlert: ({ type, message }) => {
+    toast[type](message);
   },
-);
+});
 const effector = effecting(appHandlers);
 ```
 
@@ -873,7 +909,7 @@ the effect does nothing. Adapter failures follow the store's effect error path.
 Rendering a component does not execute effects.
 
 Compose application-specific handlers with `effecting(appHandlers, customHandlers)`.
-`DispatchActionEffect<AppAction>` contains a typed dispatch object in `action` and
+`DispatchActionEffect<RootAction>` contains a typed dispatch object in `action` and
 awaits its dispatch. It preserves the existing dispatch and error-reporting
 semantics.
 
@@ -892,11 +928,11 @@ value means. For example, mark the initial session check with `auth: false`.
 ```ts
 import type { ApiFailureHandler, AppError } from '@gost-kit/common';
 
-type AppAction =
+type RootAction =
   | { scope: 'auth'; type: 'SessionExpired' }
   | { scope: 'staff'; type: 'ReceiveStaffError'; payload: AppError[] };
 
-const authFailureHandler: ApiFailureHandler<AppAction> = ({
+const authFailureHandler: ApiFailureHandler<RootAction> = ({
   operation,
   failure,
 }) => {
@@ -914,13 +950,15 @@ const authFailureHandler: ApiFailureHandler<AppAction> = ({
   return undefined;
 };
 
-const appHandlers = createAppEffector<AppPaths, AppAction, keyof typeof routes>(
-  {
-    api,
-    navigation: routerAdapter,
-    onApiFailure: authFailureHandler,
-  },
-);
+const appHandlers = createAppEffector<
+  AppPaths,
+  RootAction,
+  keyof typeof routes
+>({
+  api,
+  navigation: routerAdapter,
+  onApiFailure: authFailureHandler,
+});
 ```
 
 Configure the client's `mapErrors` to normalize server error codes into
@@ -951,7 +989,7 @@ does not suppress reentrant hooks; a global busy flag would also suppress
 unrelated concurrent failures.
 
 The lower-level API supports the same option through
-`createApiEffector<Paths, AppAction>(api, { onApiFailure })`.
+`createApiEffector<Paths, RootAction>(api, { onApiFailure })`.
 The client's existing `onFailure` observer remains unchanged and cannot dispatch
 a returned action; it also runs before the response pipeline. Do not register
 the same session action in both hooks. Exceptions from the hook or its returned

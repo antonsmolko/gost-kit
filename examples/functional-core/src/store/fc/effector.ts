@@ -9,7 +9,7 @@ import type { Paths } from '../../api/paths';
 import type { RootAction } from '../types/action';
 import type { ApiClient, RootEffect } from '../types/effect';
 
-export const createEffector = (
+export const createRootEffector = (
   api: ApiClient,
   showAlert?: AppEffectorOptions<Paths>['showAlert'],
 ): Effector<RootAction, RootEffect> => {

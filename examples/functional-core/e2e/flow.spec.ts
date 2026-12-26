@@ -93,3 +93,17 @@ test('email validation stays in the form without a global alert', async ({
 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('Home navigates through the app reducer without reloading the form', async ({
+  page,
+}) => {
+  await page.goto('/?from=staff');
+
+  await page.getByLabel('Email').fill('ada@example.test');
+
+  await page.getByRole('button', { name: 'Home' }).click();
+
+  await expect(page).toHaveURL('/');
+
+  await expect(page.getByLabel('Email')).toHaveValue('ada@example.test');
+});

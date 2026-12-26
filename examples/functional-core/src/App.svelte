@@ -1,9 +1,17 @@
 <script lang="ts">
   import UserForm from './UserForm.svelte';
   import GlobalAlert from './GlobalAlert.svelte';
+  import { rootStore } from './store/root';
+
+  const root = rootStore();
+
+  const handleHome = () => {
+    void root.dispatch('app/NavigateAction', { target: 'home' });
+  };
 </script>
 
 <main>
+  <button type="button" onclick={handleHome}>Home</button>
   <h1>Functional core example</h1>
   <p>Change an email, load a user and observe the root state.</p>
   <GlobalAlert />

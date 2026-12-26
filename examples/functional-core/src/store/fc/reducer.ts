@@ -1,4 +1,5 @@
 import {
+  appReducer,
   define,
   reducing,
   scope,
@@ -10,11 +11,12 @@ import type { RootEffect } from '../types/effect';
 import type { RootState } from '../types/state';
 import { userReducer } from '../../features/user/domain/fc/reducer';
 
-const appReducer = define.reducer<
+const appHandlers = define.reducer<
   RootState,
-  ActionsInScope<RootAction, 'root'>,
+  ActionsInScope<RootAction, 'app'>,
   RootEffect
 >()({
+  ...appReducer,
   ShowAlertAction: ({ state, action }) => {
     return {
       state: {
@@ -25,7 +27,9 @@ const appReducer = define.reducer<
   },
 });
 
-export const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
-  users: scope('user', userReducer),
-  root: appReducer,
-});
+export const rootReducer: Reducer<RootState, RootAction, RootEffect> = reducing(
+  {
+    users: scope('user', userReducer),
+    app: appHandlers,
+  },
+);
