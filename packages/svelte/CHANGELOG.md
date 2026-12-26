@@ -1,5 +1,15 @@
 # @gost-kit/svelte
 
+## 0.4.2
+
+### Patch Changes
+
+- d3ff64e: Register `AppAction<RouteName>` and `appReducer` under `app` to dispatch
+  `app/NavigateAction` from UI components. Navigation uses the existing
+  `NavigateEffect` adapter and requires no additional state.
+- Updated dependencies [d3ff64e]
+  - @gost-kit/common@0.15.0
+
 ## 0.4.1
 
 ### Patch Changes
