@@ -620,14 +620,14 @@ test.each([undefined, '0'])(
   },
 );
 
-test('keeps JSON decoding and media type checks for non-empty 202', async () => {
-  const response = Response.json(null, { status: 202 });
-  const text = new Response('null', { status: 202 });
+test.each([user, null])('preserves JSON %j in a 202 response', async (data) => {
+  const { api } = setup(Response.json(data, { status: 202 }));
 
-  expect(await setup(response).api.request(...get)).toEqual({
-    type: 'ok',
-    data: null,
-  });
+  expect(await api.request(...get)).toEqual({ type: 'ok', data });
+});
+
+test('rejects a non-JSON media type for a non-empty 202', async () => {
+  const text = new Response('null', { status: 202 });
 
   expect(await setup(text).api.request(...get)).toMatchObject({
     type: 'error',
