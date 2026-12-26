@@ -12,6 +12,7 @@ export type { Fn } from './fn';
 export type { GeneratePaths } from './generate-paths';
 export type { Impossible } from './impossible';
 export type { JSONObject } from './json-object';
+export type { JSONPrimitive } from './json-primitive';
 export type { JSONValue } from './json-value';
 export type { Keyof } from './keyof';
 export type { KnownKeys } from './known-keys';

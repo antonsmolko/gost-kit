@@ -1,4 +1,4 @@
-import type { AnyFn, Nil, Rec } from '../../types';
+import type { AnyFn, JSONPrimitive, Nil, Rec } from '../../types';
 
 const MAX_SAFE_INTEGER_DIGITS = 19;
 
@@ -42,6 +42,14 @@ export const guard = {
   },
   number: (value: unknown): value is number => {
     return typeof value === 'number' && Number.isFinite(value);
+  },
+  jsonPrimitive: (value: unknown): value is JSONPrimitive => {
+    return (
+      guard.nlx(value) ||
+      guard.string(value) ||
+      guard.boolean(value) ||
+      guard.number(value)
+    );
   },
   positiveSafeInteger: (value: unknown): value is number => {
     return guard.number(value) && Number.isSafeInteger(value) && value > 0;

@@ -163,6 +163,10 @@ Override `storage` or `key` inside a scope as needed. The optional prefix
 also applies to custom keys. For example, `key: 'panel'` becomes
 `admin:panel`. Use the original scope name with `remove` and `reset`.
 
+To persist the entire status object, use `fields: ['status']`. This includes
+`loading` and any future status fields. Restoration replaces the whole object.
+If you use `validate`, check the object before reading its properties.
+
 Each scope defaults to version `1`. Set `version: 2` alongside `fields`
 to ignore previous records for that scope after an incompatible change.
 

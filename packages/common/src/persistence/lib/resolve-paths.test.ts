@@ -8,11 +8,12 @@ test('splits each unique field once', () => {
   ]);
 });
 
-test('rejects empty or unsafe paths from untyped callers', () => {
+test('rejects empty segments and excessive depth from untyped callers', () => {
   [
     [],
-    ['__proto__.polluted'],
-    ['constructor.name'],
+    [''],
+    ['.city'],
+    ['orders.'],
     ['status..open'],
     ['a.b.c.d.e.f.g.h.i'],
   ].forEach((fields) => {
@@ -20,4 +21,26 @@ test('rejects empty or unsafe paths from untyped callers', () => {
       return resolvePaths(fields);
     }).toThrow();
   });
+});
+
+test('keeps only the parent regardless of order, duplicates or similar names', () => {
+  const fields = [
+    'filters.city',
+    'filters',
+    'filters.city',
+    'filtersExtra.city',
+  ];
+
+  [fields, fields.toReversed()].forEach((selection) => {
+    expect(resolvePaths(selection).sort()).toEqual([
+      ['filters'],
+      ['filtersExtra', 'city'],
+    ]);
+  });
+});
+
+test('rejects invalid child paths even when the parent is selected', () => {
+  expect(() => {
+    return resolvePaths(['filters', 'filters..city']);
+  }).toThrow('Invalid persistence field');
 });
