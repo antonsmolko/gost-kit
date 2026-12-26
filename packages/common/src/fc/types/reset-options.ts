@@ -1,33 +1,7 @@
-import type { AnyFn } from '../../types';
-
-type IsUnion<TState, TWhole = TState> = TState extends TWhole
-  ? [TWhole] extends [TState]
-    ? false
-    : true
-  : never;
-
-type ExcludedKey<TState> =
-  true extends IsUnion<TState>
-    ? never
-    : [TState] extends [object]
-      ? TState extends readonly unknown[] | AnyFn
-        ? never
-        : keyof TState
-      : never;
-
-type ResetPath<
-  TState,
-  TDepth extends unknown[] = [],
-> = TDepth['length'] extends 8
-  ? never
-  : {
-      [TKey in ExcludedKey<TState> & string]-?: TKey extends
-        '' | `${string}.${string}`
-        ? never
-        : | TKey
-          | `${TKey}.${ResetPath<NonNullable<TState[TKey]>, [...TDepth, unknown]>}`;
-    }[ExcludedKey<TState> & string];
+import type { GeneratePaths } from '../../types';
+import type { PathKeys } from '../../types/path-keys';
 
 export type ResetOptions<TState> = {
-  excluded?: readonly (ExcludedKey<TState> | ResetPath<TState>)[];
+  // Root keys also include symbols, numbers and literal names containing dots.
+  excluded?: readonly (PathKeys<TState> | GeneratePaths<TState>)[];
 };

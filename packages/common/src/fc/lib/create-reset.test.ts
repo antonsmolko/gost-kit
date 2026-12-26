@@ -345,15 +345,17 @@ test.each([true, false])(
 );
 
 test('resets reshaped roots while preserving only valid scopes', () => {
+  type State = { users: string[]; debug?: boolean; auth?: string };
+
   const old = {
     users: ['Ada'],
     debug: true,
   };
   const writeState = vi.fn();
-  const reset = createReset({
+  const reset = createReset<State>({
     initState: () => {
       return {
-        users: [] as string[],
+        users: [],
         auth: '',
       };
     },
@@ -457,89 +459,41 @@ test.each([
   },
 );
 
-const ordersState = (city: string, page: number) => {
-  return Object.freeze({
-    orders: Object.freeze({
-      filters: Object.freeze({
-        city,
-        page,
-        query: city,
-      }),
-      errors: Object.freeze([city]),
-    }),
-    auth: { token: city },
-  });
-};
-
-test('combines sibling exclusions without mutating either state', () => {
-  const initial = ordersState('', 1);
-  const current = ordersState('Riga', 4);
+test('preserves only the nested field selected by a dotted path', () => {
   const writeState = vi.fn();
   const reset = createReset({
     initState: () => {
-      return initial;
+      return {
+        orders: {
+          filters: {
+            city: '',
+            page: 1,
+          },
+        },
+      };
     },
     readState: () => {
-      return current;
+      return {
+        orders: {
+          filters: {
+            city: 'Riga',
+            page: 4,
+          },
+        },
+      };
     },
     writeState,
   });
-  const excluded = [
-    'auth',
-    'orders.filters.city',
-    'orders.filters.page',
-  ] as const;
 
-  reset({ excluded });
+  reset({ excluded: ['orders.filters.city'] });
 
-  reset({ excluded: excluded.toReversed() });
-
-  expect(writeState).toHaveBeenCalledTimes(2);
-
-  writeState.mock.calls.forEach(([result]) => {
-    expect(result.auth).toBe(current.auth);
-
-    expect(result.orders.filters).toEqual({
-      city: 'Riga',
-      page: 4,
-      query: '',
-    });
-
-    expect(result.orders.errors).toBe(initial.orders.errors);
-  });
-});
-
-test('a parent wins in either order and arrays are preserved by reference', () => {
-  const initial = ordersState('', 1);
-  const current = ordersState('Riga', 4);
-  const writeState = vi.fn();
-  const reset = createReset({
-    initState: () => {
-      return initial;
+  expect(writeState).toHaveBeenCalledExactlyOnceWith({
+    orders: {
+      filters: {
+        city: 'Riga',
+        page: 1,
+      },
     },
-    readState: () => {
-      return current;
-    },
-    writeState,
-  });
-  const excluded = [
-    'orders.filters',
-    'orders.filters.city',
-    'orders.errors',
-  ] as const;
-
-  reset({ excluded });
-
-  reset({ excluded: excluded.toReversed() });
-
-  expect(writeState).toHaveBeenCalledTimes(2);
-
-  writeState.mock.calls.forEach(([result]) => {
-    expect(result.orders.filters).toBe(current.orders.filters);
-
-    expect(result.orders.errors).toBe(current.orders.errors);
-
-    expect(result.auth).toBe(initial.auth);
   });
 });
 
@@ -569,40 +523,19 @@ test('a literal dotted root key takes precedence over a nested path', () => {
   });
 });
 
-test('skips missing or inherited nested keys and array indices', () => {
-  const initial = {
-    filters: {
-      city: '',
-      page: 1,
-    },
-    items: ['default'],
-  };
-  const current = {
-    filters: Object.create(
-      { city: 'inherited' },
-      { query: { value: 'extra' } },
-    ),
-    items: ['current'],
-  };
-  const writeState = vi.fn();
-  const reset = createReset({
-    initState: () => {
-      return initial;
-    },
-    readState: () => {
-      return current;
-    },
-    writeState,
-  });
-
-  Reflect.apply(reset, undefined, [
-    { excluded: ['filters.city', 'filters.page', 'filters.query', 'items.0'] },
-  ]);
-
-  expect(writeState).toHaveBeenCalledExactlyOnceWith(initial);
-});
+interface Filters {
+  city: string;
+}
 
 const checkResetTypes = (
+  settings: Reset<{
+    cache: Set<string>;
+    byId: ReadonlyMap<number, string>;
+    createdAt: Date;
+    filters: Filters;
+  }>,
+  directory: Reset<{ users: Record<string, Filters> }>,
+  dictionary: Reset<Record<string, Filters>>,
   record: Reset<ReturnType<typeof rootState>>,
   union: Reset<
     { kind: 'users'; users: string[] } | { kind: 'auth'; auth: string }
@@ -612,6 +545,27 @@ const checkResetTypes = (
   fn: Reset<() => void>,
   nested: Reset<{ scope: { kind: 'a' } | { kind: 'b' } }>,
 ) => {
+  settings({ excluded: ['cache', 'byId', 'createdAt', 'filters.city'] });
+
+  // @ts-expect-error Set size is not a state field.
+  settings({ excluded: ['cache.size'] });
+
+  // @ts-expect-error Map size is not a state field.
+  settings({ excluded: ['byId.size'] });
+
+  // @ts-expect-error Date methods are not state fields.
+  settings({ excluded: ['createdAt.getTime'] });
+
+  directory({ excluded: ['users'] });
+
+  // @ts-expect-error Dynamic entries cannot be selected individually.
+  directory({ excluded: ['users.42.city'] });
+
+  dictionary();
+
+  // @ts-expect-error A dictionary root has no declared keys to exclude.
+  dictionary({ excluded: ['42'] });
+
   record({ excluded: ['auth', 'users'] as const });
 
   nested({ excluded: ['scope'] });

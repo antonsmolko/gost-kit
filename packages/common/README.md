@@ -67,6 +67,29 @@ built-in error instances, including subclasses, rather than matching `name`.
 `safeRun.sync` and `safeRun.async` preserve thrown
 Error instances and wrap other values in Error with the original value as cause.
 
+## Typed state paths
+
+`GeneratePaths<TState>` includes whole branches and their nested fields.
+
+```ts
+import type { GeneratePaths } from '@gost-kit/common';
+
+interface RootState {
+  orders: { filters?: { city: string } };
+  cache: Set<string>;
+}
+
+type FormLeaveGuardPath = GeneratePaths<RootState>;
+// 'orders' | 'orders.filters' | 'orders.filters.city' | 'cache'
+```
+
+Paths use declared, nonempty string keys without dots and stop at eight
+segments. For a field such as `users: Record<string, User>`, select
+`users` as a whole.
+Optional and nullable branches support nested paths. Arrays, other iterables,
+dates, functions and union branches can be selected only as a whole.
+Use `PersistField<TScope>` for storage selection, which has stricter rules.
+
 ## Find validation errors by path
 
 Pass `{ errors, path, match? }` to any `appErrors` method:

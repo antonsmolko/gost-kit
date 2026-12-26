@@ -1,4 +1,5 @@
 import { guard } from '../../shared';
+import { isWholeBranch } from './is-whole-branch';
 
 export const preserveResetPaths = <TValue>(
   initial: TValue,
@@ -11,20 +12,20 @@ export const preserveResetPaths = <TValue>(
 
   const defaults: Record<PropertyKey, unknown> = initial;
   const previous: Record<PropertyKey, unknown> = current;
+
+  // Group filters.city and filters.page so we rebuild filters only once.
   const branches = Map.groupBy(paths, ([key]) => {
     return key;
   });
-  const preserved = new Map<PropertyKey, unknown>();
 
-  branches.forEach((branch, key) => {
+  return [...branches].reduce<TValue>((acc, [key, branch]) => {
     if (!Object.hasOwn(initial, key) || !Object.hasOwn(current, key)) {
-      return;
+      return acc;
     }
 
-    const whole = branch.some((path) => {
-      return path.length === 1;
-    });
-    const value = whole
+    // Excluding "orders" keeps the current orders object, even if a child is
+    // also listed. For "orders.filters.city" alone, recurse with "filters.city".
+    const value = isWholeBranch(branch)
       ? previous[key]
       : preserveResetPaths(
           defaults[key],
@@ -34,19 +35,15 @@ export const preserveResetPaths = <TValue>(
           }),
         );
 
-    if (!whole && Object.is(value, defaults[key])) {
-      return;
+    // If filters already has the default reference or no child was restored,
+    // the accumulator already holds that value. Avoid copying orders.
+    if (Object.is(value, defaults[key])) {
+      return acc;
     }
 
-    preserved.set(key, value);
-  });
-
-  if (!preserved.size) {
-    return initial;
-  }
-
-  return {
-    ...initial,
-    ...Object.fromEntries(preserved),
-  };
+    return {
+      ...acc,
+      [key]: value,
+    };
+  }, initial);
 };
