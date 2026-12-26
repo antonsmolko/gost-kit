@@ -87,7 +87,7 @@ component: await dispatch('users/LoadAction')
 
 Feature action declarations contain only local type names and payloads.
 `src/store/types/action.ts` passes the central scope map directly to `ScopedActions`:
-`RootAction = ScopedActions<{ users: UserAction; root: ShowAlertAction }>`. The helper
+`RootAction = ScopedActions<{ app: AppAction<'home'>; users: UserAction; root: ShowAlertAction }>`. The helper
 builds the root union and adds scopes automatically. UI calls use typed paths
 such as `users/LoadAction`. API callbacks return objects with an `action` path such as
 `users/SuccessReceiveAction` and data in payload; application-level object actions may omit scope.
@@ -111,13 +111,19 @@ The root assembles feature and application tables:
 ```ts
 const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
   users: scope('user', userReducer),
-  root: appReducer,
+  root: rootReducer,
+  app: appReducer,
 });
 
 const effector: Effector<RootAction, RootEffect> = effecting(
   createAppEffector<Paths, RootAction, 'home'>({ api, navigation, showAlert }),
 );
 ```
+
+The Home button dispatches `app/NavigateAction` with `{ target: 'home' }`.
+The library's `appReducer` returns a `NavigateEffect` without changing state.
+Open `/?from=staff`, enter an email and click Home. The router changes the URL
+to `/` and the email remains in the form.
 
 See `src/features/user/domain/fc/reducer.ts` for user handlers,
 `src/store/fc/reducer.ts` for root composition, and `src/store/fc/effector.ts`

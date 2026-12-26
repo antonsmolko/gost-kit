@@ -1,4 +1,8 @@
-import type { ScopedActions, ShowAlertEffect } from '@gost-kit/common';
+import type {
+  AppAction,
+  ScopedActions,
+  ShowAlertEffect,
+} from '@gost-kit/common';
 import type { UserAction } from '../../features/user/domain/fc/action';
 
 type ShowAlertAction = {
@@ -7,6 +11,7 @@ type ShowAlertAction = {
 };
 
 export type RootAction = ScopedActions<{
+  app: AppAction<'home'>;
   users: UserAction;
   root: ShowAlertAction;
 }>;

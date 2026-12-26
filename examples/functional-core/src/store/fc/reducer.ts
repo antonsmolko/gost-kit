@@ -1,4 +1,5 @@
 import {
+  appReducer,
   define,
   reducing,
   scope,
@@ -10,7 +11,7 @@ import type { RootEffect } from '../types/effect';
 import type { RootState } from '../types/state';
 import { userReducer } from '../../features/user/domain/fc/reducer';
 
-const appReducer = define.reducer<
+const rootReducer = define.reducer<
   RootState,
   ActionsInScope<RootAction, 'root'>,
   RootEffect
@@ -27,5 +28,6 @@ const appReducer = define.reducer<
 
 export const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
   users: scope('user', userReducer),
-  root: appReducer,
+  root: rootReducer,
+  app: appReducer,
 });
