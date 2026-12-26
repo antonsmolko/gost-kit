@@ -67,6 +67,29 @@ built-in error instances, including subclasses, rather than matching `name`.
 `safeRun.sync` and `safeRun.async` preserve thrown
 Error instances and wrap other values in Error with the original value as cause.
 
+## Typed state paths
+
+`GeneratePaths<TState>` includes whole branches and their nested fields.
+
+```ts
+import type { GeneratePaths } from '@gost-kit/common';
+
+interface RootState {
+  orders: { filters?: { city: string } };
+  cache: Set<string>;
+}
+
+type FormLeaveGuardPath = GeneratePaths<RootState>;
+// 'orders' | 'orders.filters' | 'orders.filters.city' | 'cache'
+```
+
+Paths use declared, nonempty string keys without dots and stop at eight
+segments. For a field such as `users: Record<string, User>`, select
+`users` as a whole.
+Optional and nullable branches support nested paths. Arrays, other iterables,
+dates, functions and union branches can be selected only as a whole.
+Use `PersistField<TScope>` for storage selection, which has stricter rules.
+
 ## Find validation errors by path
 
 Pass `{ errors, path, match? }` to any `appErrors` method:
@@ -290,6 +313,19 @@ only when they also exist in the fresh root. Missing/inherited keys are skipped.
 The entire factory runs, including excluded scopes. Neither root is mutated;
 an empty list means full reset.
 
+Use dot paths to keep individual fields while resetting their siblings.
+
+```ts
+reset({ excluded: ['auth', 'orders.filters.city', 'orders.filters.page'] });
+```
+
+This keeps the entire `auth` object and two filters. Other filters and order
+errors come from the factory. A parent path keeps the whole branch regardless
+of list order. Each segment must be an own property in both states. A literal
+root key containing dots takes precedence if present in either state.
+TypeScript suggests paths up to eight segments deep. Select arrays and
+union branches as a whole.
+
 Types limit partial reset to fixed record roots with independent scopes.
 Primitive/array/function/union roots support full reset; unions inside scopes
 are allowed. Runtime checks cannot recover erased TypeScript unions. Non-array
@@ -372,6 +408,17 @@ version `1`. Set `version` explicitly when a change to the fields or their
 meaning makes previous records incompatible. Changing `fields` alone
 does not bump the version. A version mismatch leaves the scope at its
 defaults without migration.
+
+When using `createPersistence` directly, call `save(before, after)` after
+dispatch. Only changes to selected values queue writes. Use
+`save(before, after, { excluded })` to skip scopes. For a reset, use
+`save(before, after, { force: true, excluded })` to write even unchanged
+values for all remaining scopes. Passing an array as the third argument
+now throws a `TypeError`.
+
+A pending read can still restore saved values for an excluded scope or for
+a scope whose selected values did not change. A forced write prevents
+restoration only for the scopes it includes.
 
 The store checks that selected paths exist and excludes unselected fields.
 It does not infer value types from defaults. For example, a numeric default

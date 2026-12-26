@@ -91,6 +91,95 @@ test('queues writes and deletion after an outstanding write without touching oth
   expect(calls).toEqual(['app/sidebartrue', 'app/sidebarfalse', 'app/sidebar']);
 });
 
+test('exclusions filter writes independently of force', async () => {
+  const set = vi.fn();
+  const { control, save } = setup({
+    get: () => {
+      return null;
+    },
+    set,
+    remove: vi.fn(),
+  });
+
+  save(initial, initial, { excluded: [] });
+
+  save(initial, changed, { excluded: ['sidebar'] });
+
+  save(initial, initial, {
+    force: true,
+    excluded: ['sidebar'],
+  });
+
+  await control.flush();
+
+  expect(set).not.toHaveBeenCalled();
+
+  save(initial, initial, { force: true });
+
+  await control.flush();
+
+  expect(set).toHaveBeenCalledExactlyOnceWith(
+    'app/sidebar',
+    expect.any(String),
+  );
+});
+
+test('rejects the old exclusions array before queuing any writes', async () => {
+  const set = vi.fn();
+  const { control, save } = setup({
+    get: () => {
+      return null;
+    },
+    set,
+    remove: vi.fn(),
+  });
+
+  expect(() => {
+    // @ts-expect-error JavaScript callers may still pass the old third argument.
+    save(initial, changed, ['sidebar']);
+  }).toThrow(TypeError);
+
+  await control.flush();
+
+  expect(set).not.toHaveBeenCalled();
+});
+
+test('forces only the non-excluded scope when both values are unchanged', async () => {
+  const state = {
+    ...initial,
+    staff: { page: 1 },
+  };
+  const set = vi.fn();
+  const { control, save } = createPersistence({
+    readState: () => {
+      return state;
+    },
+    writeState: vi.fn(),
+    persist: {
+      storage: {
+        get: () => {
+          return null;
+        },
+        set,
+        remove: vi.fn(),
+      },
+      scopes: {
+        sidebar: { fields: ['status.open'] },
+        staff: { fields: ['page'] },
+      },
+    },
+  });
+
+  save(state, state, {
+    force: true,
+    excluded: ['sidebar'],
+  });
+
+  await control.flush();
+
+  expect(set).toHaveBeenCalledExactlyOnceWith('staff', expect.any(String));
+});
+
 test('removing a key during hydration prevents a late restore', async () => {
   const pending = Promise.withResolvers<string>();
   const remove = vi.fn();

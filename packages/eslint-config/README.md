@@ -343,6 +343,18 @@ production-to-stand dependencies.
 `rootFiles`, special `modules` with semantic roles and `stores`. Standard FSD
 layers use public `index.ts` entrypoints. Specific nested modules take precedence. Declared feature scopes are owned by
 their group/store by default; `public: true` exposes a standalone custom feature.
+
+The app can import the public index of a module with role `routing`.
+A feature can expose a separate entry such as `routing: 'app/routing/index.ts'`
+to the app and each stand's declared `routingRegistry`. The config rejects
+`index.ts` and `/index.ts` as routing entries to keep the feature's main index
+separate. For a module path like `src/features/accounts/*`, each matching slice
+exposes its own routing entry.
+
+Declare the router as a separate module with `role: 'routing'` to prevent it
+from importing feature entries. Router files within the ordinary app layer
+inherit the app's permissions.
+
 Aliases are read from tsconfig. Set `fsd.tsconfig` to a nonstandard source
 project file or the relevant project in a solution-style layout; the same path
 is used by alias policy and resolver. Missing or invalid configs throw an error

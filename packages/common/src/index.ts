@@ -14,6 +14,7 @@ export type {
   DeepReadonly,
   FileType,
   Fn,
+  GeneratePaths,
   Impossible,
   JSONObject,
   JSONValue,

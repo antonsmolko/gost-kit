@@ -5,6 +5,7 @@ import { fsdElement } from './element';
 
 const targets = {
   app: [
+    'routing',
     'pages',
     'widgets',
     'features',
@@ -100,11 +101,12 @@ export const fsdLayerPolicies = (
   });
 
   modules.forEach((module) => {
-    if (
-      module.role !== 'stand' ||
-      !('routingRegistry' in module) ||
-      !module.routingRegistry
-    ) {
+    const registry =
+      module.role === 'stand' && 'routingRegistry' in module
+        ? module.routingRegistry
+        : undefined;
+
+    if (module.role !== 'app' && !registry) {
       return;
     }
 
@@ -115,7 +117,7 @@ export const fsdLayerPolicies = (
         feature.routing
       ) {
         policies.push({
-          from: fsdElement([module.type], module.routingRegistry),
+          from: fsdElement([module.type], registry),
           allow: { to: fsdElement([feature.type], feature.routing) },
         });
       }

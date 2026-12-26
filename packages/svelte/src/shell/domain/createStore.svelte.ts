@@ -2,6 +2,7 @@ import {
   createDispatch,
   createReset,
   createPersistence,
+  type PersistSaveOptions,
   type Reset,
   type Store,
   type StoreConfig,
@@ -36,12 +37,12 @@ export const createStore = <
         writeState,
       })
     : undefined;
-  const commit = (next: TState, excluded?: readonly PropertyKey[]) => {
+  const commit = (next: TState, options?: PersistSaveOptions) => {
     const previous = state;
 
     writeState(next);
 
-    persistence?.save(previous, next, excluded);
+    persistence?.save(previous, next, options);
   };
   const dispatch = createDispatch<TState, TAction, TEffect>({
     readState,
@@ -61,7 +62,10 @@ export const createStore = <
         createReset<TState>({
           ...resetConfig,
           writeState: (next) => {
-            return commit(next, options?.excluded ?? []);
+            return commit(next, {
+              force: true,
+              excluded: options?.excluded,
+            });
           },
         })(options);
       }

@@ -9,6 +9,7 @@ export type { DeepPartial } from './deep-partial';
 export type { DeepReadonly } from './deep-readonly';
 export type { FileType } from './file-type';
 export type { Fn } from './fn';
+export type { GeneratePaths } from './generate-paths';
 export type { Impossible } from './impossible';
 export type { JSONObject } from './json-object';
 export type { JSONValue } from './json-value';

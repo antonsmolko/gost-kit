@@ -11,8 +11,8 @@ export const createProjection = (
   });
 
   return (scope: unknown) => {
-    return paths.reduce<Rec>((data, path) => {
-      return replaceField(data, path, readField(scope, path));
+    return paths.reduce<Rec>((acc, path) => {
+      return replaceField(acc, path, readField(scope, path));
     }, {});
   };
 };

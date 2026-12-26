@@ -84,29 +84,34 @@ export const fsdImportRestrictions = (
       }
 
       const entries = modules.flatMap((module) => {
-        if (
-          !module.path.startsWith(prefix) ||
-          (!isPublicFsdModule(module) && !owned.includes(module.path))
-        ) {
+        if (!module.path.startsWith(prefix)) {
           return [];
         }
 
-        const path = module.path.slice(prefix.length);
-        const publicPath = escape(path).replaceAll('\\*', '[^/]+');
+        const path = escape(module.path.slice(prefix.length)).replaceAll(
+          '\\*',
+          '[^/]+',
+        );
+        const allowed: string[] = [];
 
-        return 'routing' in module && module.routing
-          ? [
-              publicPath,
-              escape(`${path}/${module.routing.replace(/\/index\.ts$/u, '')}`),
-            ]
-          : [publicPath];
+        if (isPublicFsdModule(module) || owned.includes(module.path)) {
+          allowed.push(path);
+        }
+
+        if (module.role === 'features' && module.routing) {
+          const routing = module.routing.replace(/\/index\.ts$/u, '');
+
+          allowed.push(`${path}/${escape(routing)}`);
+        }
+
+        return allowed;
       });
 
       return entries.length
         ? [
             {
               regex: `^${escape(alias.slice(0, -1))}(?!(?:${entries.join('|')})$).+`,
-              message: 'Import the slice through its public index.',
+              message: 'Import the slice through a declared public entry.',
             },
           ]
         : [];
