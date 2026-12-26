@@ -18,7 +18,7 @@ export const restore = ({
 
   const data = select(entry.data);
 
-  return paths.reduce<unknown>((scope, path) => {
-    return replaceField(scope, path, readField(data, path));
+  return paths.reduce<unknown>((acc, path) => {
+    return replaceField(acc, path, readField(data, path));
   }, current);
 };

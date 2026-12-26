@@ -21,9 +21,9 @@ export const effecting = <
     readonly Partial<EffectorHandlers<TAction, TEffect>>[]
 ): Effector<TAction, TEffect> => {
   const handlers = targets.reduce<Partial<EffectorHandlers<TAction, TEffect>>>(
-    (merged, target) => {
+    (acc, target) => {
       return {
-        ...merged,
+        ...acc,
         ...target,
       };
     },

@@ -12,9 +12,9 @@ export const createNavigationAdapter = <const TRoutes extends RouteRegistry>({
   allowedDocumentUrls = [],
 }: NavigationOptions<TRoutes>): NavigationAdapter<keyof TRoutes & string> => {
   const paths = Object.entries(routes).reduce<Rec<string>>(
-    (result, [name, route]) => {
+    (acc, [name, route]) => {
       return {
-        ...result,
+        ...acc,
         [name]: route.path,
       };
     },

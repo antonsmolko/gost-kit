@@ -147,7 +147,7 @@ test.each([null, 'auth', '', {}, { length: 0 }, 7, false])(
 
     expect(onError).toHaveBeenCalledExactlyOnceWith({
       kind: 'reset',
-      error: new TypeError('Reset excluded must be an array of root keys'),
+      error: new TypeError('Reset excluded must be an array of keys or paths'),
     });
 
     expect(initState).not.toHaveBeenCalled();
@@ -345,15 +345,17 @@ test.each([true, false])(
 );
 
 test('resets reshaped roots while preserving only valid scopes', () => {
+  type State = { users: string[]; debug?: boolean; auth?: string };
+
   const old = {
     users: ['Ada'],
     debug: true,
   };
   const writeState = vi.fn();
-  const reset = createReset({
+  const reset = createReset<State>({
     initState: () => {
       return {
-        users: [] as string[],
+        users: [],
         auth: '',
       };
     },
@@ -457,7 +459,83 @@ test.each([
   },
 );
 
+test('preserves only the nested field selected by a dotted path', () => {
+  const writeState = vi.fn();
+  const reset = createReset({
+    initState: () => {
+      return {
+        orders: {
+          filters: {
+            city: '',
+            page: 1,
+          },
+        },
+      };
+    },
+    readState: () => {
+      return {
+        orders: {
+          filters: {
+            city: 'Riga',
+            page: 4,
+          },
+        },
+      };
+    },
+    writeState,
+  });
+
+  reset({ excluded: ['orders.filters.city'] });
+
+  expect(writeState).toHaveBeenCalledExactlyOnceWith({
+    orders: {
+      filters: {
+        city: 'Riga',
+        page: 1,
+      },
+    },
+  });
+});
+
+test('a literal dotted root key takes precedence over a nested path', () => {
+  const initial = {
+    'orders.city': 'default',
+    orders: { city: '' },
+  };
+  const writeState = vi.fn();
+
+  createReset({
+    initState: () => {
+      return initial;
+    },
+    readState: () => {
+      return {
+        'orders.city': 'literal',
+        orders: { city: 'nested' },
+      };
+    },
+    writeState,
+  })({ excluded: ['orders.city'] });
+
+  expect(writeState).toHaveBeenCalledExactlyOnceWith({
+    ...initial,
+    'orders.city': 'literal',
+  });
+});
+
+interface Filters {
+  city: string;
+}
+
 const checkResetTypes = (
+  settings: Reset<{
+    cache: Set<string>;
+    byId: ReadonlyMap<number, string>;
+    createdAt: Date;
+    filters: Filters;
+  }>,
+  directory: Reset<{ users: Record<string, Filters> }>,
+  dictionary: Reset<Record<string, Filters>>,
   record: Reset<ReturnType<typeof rootState>>,
   union: Reset<
     { kind: 'users'; users: string[] } | { kind: 'auth'; auth: string }
@@ -467,9 +545,41 @@ const checkResetTypes = (
   fn: Reset<() => void>,
   nested: Reset<{ scope: { kind: 'a' } | { kind: 'b' } }>,
 ) => {
+  settings({ excluded: ['cache', 'byId', 'createdAt', 'filters.city'] });
+
+  // @ts-expect-error Set size is not a state field.
+  settings({ excluded: ['cache.size'] });
+
+  // @ts-expect-error Map size is not a state field.
+  settings({ excluded: ['byId.size'] });
+
+  // @ts-expect-error Date methods are not state fields.
+  settings({ excluded: ['createdAt.getTime'] });
+
+  directory({ excluded: ['users'] });
+
+  // @ts-expect-error Dynamic entries cannot be selected individually.
+  directory({ excluded: ['users.42.city'] });
+
+  dictionary();
+
+  // @ts-expect-error A dictionary root has no declared keys to exclude.
+  dictionary({ excluded: ['42'] });
+
   record({ excluded: ['auth', 'users'] as const });
 
   nested({ excluded: ['scope'] });
+
+  record({ excluded: ['users.errors', 'auth.token'] });
+
+  // @ts-expect-error Unknown nested field.
+  record({ excluded: ['auth.missing'] });
+
+  // @ts-expect-error Arrays can only be preserved as a whole.
+  record({ excluded: ['users.errors.0'] });
+
+  // @ts-expect-error Do not mix discriminators across variants.
+  nested({ excluded: ['scope.kind'] });
 
   union();
 

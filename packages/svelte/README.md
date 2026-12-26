@@ -95,6 +95,16 @@ are outside the intended state contract.
 other scopes. A missing/empty list means full reset. The entire root factory
 runs, including excluded scopes, followed by one publication.
 
+To keep just the city filter and the current session, use
+
+```ts
+store.reset({ excluded: ['auth', 'orders.filters.city'] });
+```
+
+Other filters and order errors reset to their factory values. A nested
+exclusion keeps the value in memory. The store still writes the reset
+scope using only its configured persistence fields.
+
 Excluded values survive only for own keys present in both current and fresh
 roots. Missing/inherited keys, including optional scopes added/deleted by
 reducers, take their presence/value from the fresh root. Types permit partial

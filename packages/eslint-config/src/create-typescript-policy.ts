@@ -51,18 +51,18 @@ export const createTypeScriptPolicy = ({
 
   // These owned layers define rules, plugins and language options. Their TS
   // filename selectors do not restrict the policy exported to framework adapters.
-  return layers.reduce<Linter.Config>((policy, layer) => {
+  return layers.reduce<Linter.Config>((acc, layer) => {
     return {
       plugins: {
-        ...policy.plugins,
+        ...acc.plugins,
         ...layer.plugins,
       },
       rules: {
-        ...policy.rules,
+        ...acc.rules,
         ...layer.rules,
       },
       languageOptions: {
-        ...policy.languageOptions,
+        ...acc.languageOptions,
         ...layer.languageOptions,
       },
     };
