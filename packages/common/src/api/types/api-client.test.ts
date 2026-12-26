@@ -32,6 +32,7 @@ export type TestPaths = {
   '/head-json': {
     head: { responses: { 200: { content: { 'application/json': TestUser } } } };
   };
+  '/jobs': { post: { responses: { 202: { content?: never } } } };
   '/health': { head: { responses: { 200: { content?: never } } } };
 };
 

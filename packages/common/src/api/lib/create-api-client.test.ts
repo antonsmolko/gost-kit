@@ -601,17 +601,12 @@ test('hook return constraints are checked by tsc', () => {
 test.each([undefined, '0'])(
   'accepts empty 202 with Content-Length %s',
   async (length) => {
-    const api = createApiClient<{
-      '/jobs': { post: { responses: { 202: { content?: never } } } };
-    }>({
-      baseUrl: 'https://example.test',
-      fetch: async () => {
-        return new Response(null, {
-          status: 202,
-          headers: length ? { 'Content-Length': length } : {},
-        });
-      },
-    });
+    const { api } = setup(
+      new Response(null, {
+        status: 202,
+        headers: length ? { 'Content-Length': length } : {},
+      }),
+    );
 
     expect(await api.request('post', '/jobs')).toEqual({
       type: 'ok',
@@ -620,14 +615,17 @@ test.each([undefined, '0'])(
   },
 );
 
-test.each([user, null])('preserves JSON %j in a 202 response', async (data) => {
-  const { api } = setup(Response.json(data, { status: 202 }));
+test.each([user, null, ''])(
+  'preserves JSON %j in a 202 response',
+  async (data) => {
+    const { api } = setup(Response.json(data, { status: 202 }));
 
-  expect(await api.request(...get)).toEqual({
-    type: 'ok',
-    data,
-  });
-});
+    expect(await api.request(...get)).toEqual({
+      type: 'ok',
+      data,
+    });
+  },
+);
 
 test('rejects a non-JSON media type for a non-empty 202', async () => {
   const text = new Response('null', { status: 202 });

@@ -235,8 +235,8 @@ propagate without being reclassified as request errors or retried. Reducer
 failures in callback-generated actions are reported by their own dispatch.
 Distinguish the effect's domain `onError` from the store's execution-error callback.
 
-The client parses successful JSON once and handles 204/HEAD as undefined. It
-does not validate the runtime shape against OpenAPI. This example defines only
+The client parses successful JSON once and returns undefined for empty 202,
+204 and HEAD responses. It does not validate the runtime shape against OpenAPI. This example defines only
 POST `/user`, with no real network, DTO validation or True Myth integration.
 State is immutable by convention and TypeScript readonly fields; it is not frozen
 at runtime. Components send actions instead of mutating state directly. Previous
