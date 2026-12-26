@@ -1,8 +1,9 @@
-import { guard } from '@gost-kit/common';
+import { appErrors, guard } from '@gost-kit/common';
 import type { UserState } from '../domain/fc/state';
 
 type UserViewState = {
   email: string;
+  emailError: string;
   status: UserState['status'];
   isLoading: boolean;
   loadedUser: UserState['data'];
@@ -18,6 +19,11 @@ export const userPresenter = ({
 }): UserViewState => {
   return {
     email: state.email,
+    emailError:
+      appErrors.getMessage({
+        errors: state.errors,
+        path: ['email'],
+      }) ?? '',
     status: state.status,
     isLoading: state.status === 'loading',
     loadedUser: state.data,

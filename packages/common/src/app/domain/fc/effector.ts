@@ -7,6 +7,7 @@ import {
 } from '../../../fc';
 import type { NavigateEffect } from '../../../navigation';
 import type { AppEffectorOptions } from '../../types/app-effector-options';
+import type { ShowAlertEffect } from './show-alert-effect';
 import type { AppEffect } from './effect';
 
 export const createAppEffector = <
@@ -17,15 +18,19 @@ export const createAppEffector = <
   api,
   navigation,
   onApiFailure,
+  showAlert,
 }: AppEffectorOptions<TPaths, TTarget, TAction>) => {
   const handlers: EffectorHandlers<TAction, ApiEffect<TPaths, TAction>> &
     EffectorHandlers<
       TAction,
-      DispatchActionEffect<TAction> | NavigateEffect<TTarget>
+      DispatchActionEffect<TAction> | NavigateEffect<TTarget> | ShowAlertEffect
     > = {
     ...createApiEffector<TPaths, TAction>(api, { onApiFailure }),
     DispatchActionEffect: async ({ effect, dispatch }) => {
       await dispatch(effect.action);
+    },
+    ShowAlertEffect: async ({ effect }) => {
+      await showAlert?.(effect.payload);
     },
     NavigateEffect: async ({ effect }) => {
       await navigation(effect);

@@ -1,6 +1,7 @@
 import type { ApiEffect } from '../../../api';
 import type { DispatchActionEffect, Trigger } from '../../../fc';
 import type { NavigateEffect } from '../../../navigation';
+import type { ShowAlertEffect } from './show-alert-effect';
 
 export type AppEffect<
   TPaths extends object,
@@ -9,4 +10,5 @@ export type AppEffect<
 > =
   | ApiEffect<TPaths, TAction>
   | DispatchActionEffect<TAction>
-  | NavigateEffect<TTarget>;
+  | NavigateEffect<TTarget>
+  | ShowAlertEffect;

@@ -488,3 +488,63 @@ test('shared failure action updates store before the operation error action', as
     failedWhileAuthenticated: false,
   });
 });
+
+test('one alert effect awaits one adapter call without dispatching', async () => {
+  const pending = Promise.withResolvers<void>();
+  const showAlert = vi.fn(() => {
+    return pending.promise;
+  });
+  const dispatch = vi.fn(async () => {});
+  const handlers = createAppEffector<TestPaths, Action>({
+    api,
+    navigation: () => {},
+    showAlert,
+  });
+  const payload = {
+    type: 'error',
+    message: 'Offline',
+  } as const;
+  const completed = vi.fn();
+  const result = handlers
+    .ShowAlertEffect({
+      effect: {
+        type: 'ShowAlertEffect',
+        payload,
+      },
+      dispatch,
+    })
+    .then(completed);
+
+  await Promise.resolve();
+
+  expect(completed).not.toHaveBeenCalled();
+
+  pending.resolve();
+
+  await result;
+
+  expect(showAlert).toHaveBeenCalledExactlyOnceWith(payload);
+
+  expect(dispatch).not.toHaveBeenCalled();
+});
+
+test('applications without an alert adapter ignore alert effects', async () => {
+  const dispatch = vi.fn(async () => {});
+  const handlers = createAppEffector<TestPaths, Action>({
+    api,
+    navigation: () => {},
+  });
+
+  await handlers.ShowAlertEffect({
+    effect: {
+      type: 'ShowAlertEffect',
+      payload: {
+        type: 'info',
+        message: 'Saved',
+      },
+    },
+    dispatch,
+  });
+
+  expect(dispatch).not.toHaveBeenCalled();
+});

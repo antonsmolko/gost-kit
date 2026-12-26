@@ -1,4 +1,4 @@
-import { createApiEffect, define } from '@gost-kit/common';
+import { appErrors, createApiEffect, define } from '@gost-kit/common';
 import type { RootState } from '../../../../store/types/state';
 import type { RootEffect } from '../../../../store/types/effect';
 import type { UserAction } from './action';
@@ -61,27 +61,26 @@ export const userReducer = define.reducer<
     };
   },
   ErrorReceiveAction: ({ state, action }) => {
+    const systemError = appErrors.getOne({
+      errors: action.payload.errors,
+      path: [],
+    });
+
     return {
       state: {
         ...state,
         status: 'error',
         errors: action.payload.errors,
       },
-      effects: {
-        type: 'DispatchActionEffect',
-        action: {
-          action: 'root/ShowAlertAction',
-          payload: {
-            status: 'error',
-            message:
-              action.payload.errors
-                .map((error) => {
-                  return error.message;
-                })
-                .join('; ') || 'Request failed',
-          },
-        },
-      },
+      effects: systemError
+        ? {
+            type: 'ShowAlertEffect',
+            payload: {
+              type: 'error',
+              message: systemError.message,
+            },
+          }
+        : [],
     };
   },
 });

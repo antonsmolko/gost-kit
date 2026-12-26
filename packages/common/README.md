@@ -631,8 +631,8 @@ returns DTOs. Mappers are application code, not automatic runtime validators.
 Define operations with `define.operation<Paths>()` to check the HTTP contract.
 `createApiEffect` checks request options when a reducer creates the effect. The root
 effect type checks the action returned by each callback. Applications can use the
-library's `AppEffect<Paths, AppAction, NavigationTarget>` for API, navigation and
-forwarded-action effects. New operations
+library's `AppEffect<Paths, AppAction, NavigationTarget>` for API, navigation, alerts
+and forwarded actions. New operations
 need a definition and a call to `createApiEffect` where a reducer needs them.
 
 To migrate from a root operation union, use the client schema and action union
@@ -838,7 +838,7 @@ redirects must be controlled by the server.
 ### Application effects
 
 `AppEffect<Paths, AppAction, NavigationTarget>` combines `ApiEffect`,
-`DispatchActionEffect` and `NavigateEffect`. `createAppEffector` provides their
+`DispatchActionEffect`, `NavigateEffect` and `ShowAlertEffect`. `createAppEffector` provides their
 handler table through one connection point:
 
 ```ts
@@ -846,10 +846,31 @@ const appHandlers = createAppEffector<AppPaths, AppAction, keyof typeof routes>(
   {
     api,
     navigation: routerAdapter,
+    showAlert: ({ type, message }) => {
+      toast[type](message);
+    },
   },
 );
 const effector = effecting(appHandlers);
 ```
+
+Here `toast` is the application's notification service. A reducer can return
+this effect for a system failure and keep field errors in the form instead.
+
+```ts
+const alert: ShowAlertEffect = {
+  type: 'ShowAlertEffect',
+  payload: {
+    type: 'error',
+    message: 'Could not load user',
+  },
+};
+```
+
+Each execution calls `showAlert` once and awaits its result. The adapter receives
+a type (`success`, `error`, `warning` or `info`) and a message. Without an adapter
+the effect does nothing. Adapter failures follow the store's effect error path.
+Rendering a component does not execute effects.
 
 Compose application-specific handlers with `effecting(appHandlers, customHandlers)`.
 `DispatchActionEffect<AppAction>` contains a typed dispatch object in `action` and

@@ -8,11 +8,26 @@ export const createSyntheticApi = (
 ): ApiClient => {
   return createApiClient<Paths>({
     baseUrl: 'https://synthetic.invalid',
+    mapErrors: (_, response) => {
+      return response.status === 422
+        ? [
+            {
+              code: 'INVALID_EMAIL',
+              message: 'Check the email address',
+              path: ['email'],
+            },
+          ]
+        : [];
+    },
     fetch: async (request) => {
       const body: unknown = await request.json();
 
       if (!guard.record(body) || !guard.string(body.email)) {
         throw new Error('Invalid synthetic request');
+      }
+
+      if (body.email === 'invalid@example.test') {
+        return new Response(null, { status: 422 });
       }
 
       return Response.json(await operation({ email: body.email }));

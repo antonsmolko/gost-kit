@@ -67,6 +67,8 @@ test('request failure shows a global alert and retry can succeed', async ({
 
   await page.getByLabel('Email').fill('ada@example.test');
 
+  await expect(page.getByRole('alert')).toHaveCount(1);
+
   await page.getByRole('button', { name: 'Load user' }).click();
 
   await expect(
@@ -76,4 +78,18 @@ test('request failure shows a global alert and retry can succeed', async ({
   await expect(page.getByRole('status')).toHaveText('Status: ready');
 
   expect(errors).toEqual([]);
+});
+
+test('email validation stays in the form without a global alert', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  await page.getByLabel('Email').fill('invalid@example.test');
+
+  await page.getByRole('button', { name: 'Load user' }).click();
+
+  await expect(page.locator('form')).toContainText('Check the email address');
+
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

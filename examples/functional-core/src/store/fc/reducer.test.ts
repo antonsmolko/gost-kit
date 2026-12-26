@@ -7,7 +7,7 @@ test('global alert actions update application state outside user state', () => {
   const shown = reducer(state, {
     type: 'ShowAlertAction',
     payload: {
-      status: 'error',
+      type: 'error',
       message: 'Offline',
     },
   });

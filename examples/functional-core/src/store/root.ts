@@ -10,10 +10,13 @@ import { logReducer, logEffector, logger, formatLog } from '@gost-kit/common';
 const loggedReducer = logReducer(reducer, { isEnabled: true });
 
 export const createRootStore = (api: ApiClient) => {
-  return createStore({
+  const effector = createEffector(api, (alert) => {
+    return store.dispatch('root/ShowAlertAction', alert);
+  });
+  const store: RootStore = createStore({
     initState: initialState,
     reducer: loggedReducer,
-    effector: logEffector(createEffector(api), { isEnabled: true }),
+    effector: logEffector(effector, { isEnabled: true }),
     onError: (failure) => {
       logger.error(
         formatLog({
@@ -25,6 +28,8 @@ export const createRootStore = (api: ApiClient) => {
       );
     },
   });
+
+  return store;
 };
 
 const root = createRootStore(fakeApi);
