@@ -12,7 +12,7 @@ test.each(['Could not load user', ''])(
   'an alert renders its exact text: %j',
   (message) => {
     const alert = Object.freeze({
-      status: 'error' as const,
+      type: 'error' as const,
       message,
     });
 
@@ -27,7 +27,7 @@ test.each(['Could not load user', ''])(
     });
 
     expect(alert).toEqual({
-      status: 'error',
+      type: 'error',
       message,
     });
   },

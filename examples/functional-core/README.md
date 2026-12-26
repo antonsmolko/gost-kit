@@ -55,7 +55,8 @@ component: await dispatch('users/LoadAction')
 → the response pipeline converts the DTO to the domain User
 → onSuccess/onError creates SuccessReceiveAction / ErrorReceiveAction with scope: 'users'
 → await dispatch(callback action)
-→ on failure: DispatchActionEffect sends global ShowAlertAction
+→ on system failure: ShowAlertEffect calls the adapter, which dispatches root/ShowAlertAction
+→ on field failure: the form displays the error next to the email input
 → the original dispatch completes after the nested actions/effects complete
 ```
 
@@ -102,8 +103,8 @@ configuration when present. Both state inputs are deeply readonly at compile tim
 The handler returns complete `UserState`, not `RootState`. Its inferred result is
 checked for extra state keys without a return annotation.
 `RootEffect` uses the library's `AppEffect<Paths, RootAction, 'home'>`.
-`createAppEffector<Paths, RootAction, 'home'>({ api, navigation })` supplies the API and
-`DispatchActionEffect` handlers; the example does not define a local forwarding handler.
+`createAppEffector` handles API requests, navigation, forwarded actions and
+alerts. The example supplies `showAlert` at store creation.
 
 The root assembles feature and application tables:
 
@@ -114,7 +115,7 @@ const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
 });
 
 const effector: Effector<RootAction, RootEffect> = effecting(
-  createAppEffector<Paths, RootAction, 'home'>({ api, navigation }),
+  createAppEffector<Paths, RootAction, 'home'>({ api, navigation, showAlert }),
 );
 ```
 
@@ -226,6 +227,12 @@ into `AppError[]`; without it, the array is empty. The handler sends nonempty
 errors to the effect's `onError`, or `[defaultError]` when none are available.
 `AppError` has code/message/path; its request-level path is empty. Raw transport
 exceptions are not retained in failures or displayed to the user.
+
+Try `invalid@example.test` for a synthetic 422. Its error has path `['email']`
+and stays in the form. Try `error@example.test` for a network failure. An
+empty error path triggers `ShowAlertEffect`. The example adapter dispatches
+`root/ShowAlertAction` to update the existing `GlobalAlert.svelte` view.
+The view only renders state, so editing the form does not replay the alert.
 
 Missing success callbacks skip dispatch. Missing error callbacks reject the
 failure to store-level reporting. A mapResponse exception becomes a contract

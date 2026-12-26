@@ -17,6 +17,7 @@ test.each([
   expect(userPresenter({ state })).toEqual({
     email: 'ada@example.test',
     status,
+    emailError: '',
     isLoading,
     loadedUser: null,
     hasLoadedUser: false,
@@ -73,6 +74,7 @@ test('returns deterministic view data without changing the input state', () => {
   );
 
   const expected = {
+    emailError: '',
     email: 'next@example.test',
     status: 'error',
     isLoading: false,

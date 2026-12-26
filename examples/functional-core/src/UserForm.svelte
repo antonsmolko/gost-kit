@@ -28,9 +28,13 @@
     oninput={(event) => {
       return handleInput(event.currentTarget.value);
     }}
-    aria-describedby="email-hint"
+    aria-describedby="email-hint email-error"
   />
-  <p id="email-hint">Use error@example.test to simulate a failed request.</p>
+  <p id="email-error" aria-live="polite">{viewState.emailError}</p>
+  <p id="email-hint">
+    Use invalid@example.test for a field error or error@example.test for a
+    failed request.
+  </p>
   <button type="submit" disabled={viewState.isLoading}>Load user</button>
 </form>
 

@@ -146,7 +146,7 @@ test('loading describes a request with success and error receivers', () => {
   });
 });
 
-test('API error describes a global alert action through an effect', () => {
+test('a system error returns a global alert effect', () => {
   const state = initialState();
   const commit = reducer(state, {
     scope: 'users',
@@ -168,14 +168,30 @@ test('API error describes a global alert action through an effect', () => {
 
   expect(commit.effects).toEqual([
     {
-      type: 'DispatchActionEffect',
-      action: {
-        action: 'root/ShowAlertAction',
-        payload: {
-          status: 'error',
-          message: 'Offline',
-        },
+      type: 'ShowAlertEffect',
+      payload: {
+        type: 'error',
+        message: 'Offline',
       },
     },
   ]);
+});
+
+test('a field error stays in the form without a global alert', () => {
+  const errors = [
+    {
+      code: 'INVALID_EMAIL',
+      message: 'Check the email address',
+      path: ['email'],
+    },
+  ];
+  const commit = reducer(initialState(), {
+    scope: 'users',
+    type: 'ErrorReceiveAction',
+    payload: { errors },
+  });
+
+  expect(commit.state.user.errors).toEqual(errors);
+
+  expect(commit.effects).toEqual([]);
 });

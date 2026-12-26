@@ -71,9 +71,15 @@ test('request rejection reaches a global alert through nested dispatch', async (
   expect(root.state.user.status).toBe('error');
 
   expect(root.state.alert).toEqual({
-    status: 'error',
+    type: 'error',
     message: 'Could not load user',
   });
+
+  const alert = root.state.alert;
+
+  await root.dispatch('users/SetEmailAction', { email: user.email });
+
+  expect(root.state.alert).toBe(alert);
 
   expect(root.state.user.errors).toEqual([
     {
@@ -138,7 +144,7 @@ test('mapper failure exits loading and reaches the global UI alert', async () =>
   expect(root.state.user.status).toBe('error');
 
   expect(root.state.alert).toEqual({
-    status: 'error',
+    type: 'error',
     message: 'Could not load user',
   });
 

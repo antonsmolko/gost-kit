@@ -19,10 +19,7 @@ const appReducer = define.reducer<
     return {
       state: {
         ...state,
-        alert: {
-          status: action.payload.status,
-          message: action.payload.message,
-        },
+        alert: action.payload,
       },
     };
   },
