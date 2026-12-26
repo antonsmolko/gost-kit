@@ -5,19 +5,13 @@ export const validatePersistedValue = (
   path: readonly string[],
   ancestors = new WeakSet<object>(),
 ): void => {
-  if (
-    guard.nlx(value) ||
-    guard.string(value) ||
-    guard.boolean(value) ||
-    guard.number(value)
-  ) {
+  if (guard.jsonPrimitive(value)) {
     return;
   }
 
-  if (
-    (!guard.array(value) && !guard.recordPlain(value)) ||
-    ancestors.has(value)
-  ) {
+  const isArray = guard.array(value);
+
+  if ((!isArray && !guard.recordPlain(value)) || ancestors.has(value)) {
     return throwTypeError({
       module: 'persistence',
       stage: 'select',
@@ -28,6 +22,11 @@ export const validatePersistedValue = (
   ancestors.add(value);
 
   Object.values(value).forEach((child) => {
+    // JSON.stringify omits undefined object properties but turns array entries into null.
+    if (!isArray && guard.ulx(child)) {
+      return;
+    }
+
     validatePersistedValue(child, path, ancestors);
   });
 

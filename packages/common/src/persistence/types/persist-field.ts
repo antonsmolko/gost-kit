@@ -1,4 +1,4 @@
-import type { AnyFn, GeneratePaths } from '../../types';
+import type { AnyFn, GeneratePaths, JSONPrimitive } from '../../types';
 
 // A path through an optional parent may be missing, so its value is unknown.
 type FieldValue<
@@ -13,7 +13,7 @@ type FieldValue<
     : unknown;
 
 // Check the entire selected branch, including nested fields on interfaces.
-type Persistable<TValue> = TValue extends string | number | boolean | null
+type Persistable<TValue> = TValue extends JSONPrimitive
   ? TValue
   : TValue extends readonly unknown[]
     ? readonly Persistable<TValue[number]>[]

@@ -60,6 +60,9 @@ null, null/undefined and void respectively. `JSONValue` and `JSONObject`
 describe JSON data, including null and excluding undefined. Function, collection
 and object helpers are also exported.
 
+Use `guard.jsonPrimitive(value)` to narrow an unknown value to
+`JSONPrimitive` (a string, finite number, boolean or null).
+
 A guard checks the condition it names. Collection guards do not validate their
 elements; validate the full contract before using external data. `guard.number`
 excludes NaN and Infinity. `guard.typeError` and `guard.uriError` recognize
@@ -428,9 +431,13 @@ a scope whose selected values did not change. A forced write prevents
 restoration only for the scopes it includes.
 
 The store checks that selected paths exist and excludes unselected fields.
-It does not infer value types from defaults. For example, a numeric default
-can round-trip through `null`. Without a validator a stored string such as
-`"false"` also passes through unchanged.
+It does not infer value types from defaults. If `userId` starts at `1`
+and you explicitly set it to `null`, the store saves and restores `null`.
+It rejects `NaN` and infinite numbers.
+
+When saving a whole object, JSON serialization omits properties whose
+value is `undefined`. A directly selected field or array element with value
+`undefined` fails validation.
 
 Use a synchronous `validate` to enforce value types and business rules
 on both writes and reads. For a nullable numeric ID, use

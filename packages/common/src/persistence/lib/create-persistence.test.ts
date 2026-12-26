@@ -459,9 +459,12 @@ test('writes a changed object and restores it without merging unselected sibling
     writeState: vi.fn(),
   };
   const { control, save } = createPersistence<State>(options);
-  const updated = {
+  const updated: State = {
     staff: {
-      filters: { city: 'Riga' },
+      filters: {
+        city: 'Riga',
+        pending: undefined,
+      },
       pagination: {
         page: 1,
         limit: 50,

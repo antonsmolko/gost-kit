@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { guard } from '../..';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { guard, type JSONPrimitive } from '../..';
 
 describe('guard', () => {
   it('distinguishes missing and boolean values', () => {
@@ -59,6 +59,34 @@ describe('guard', () => {
 });
 
 describe('guard for values and collections', () => {
+  it('accepts JSON primitives and narrows unknown values', () => {
+    const values: unknown[] = [null, true, false, '', 'text', 0, -1.5];
+
+    values.forEach((value) => {
+      expect(guard.jsonPrimitive(value)).toBe(true);
+
+      if (guard.jsonPrimitive(value)) {
+        expectTypeOf(value).toEqualTypeOf<JSONPrimitive>();
+      }
+    });
+  });
+
+  it('rejects non-finite numbers, containers and non-JSON values', () => {
+    [
+      undefined,
+      NaN,
+      Infinity,
+      -Infinity,
+      {},
+      [],
+      1n,
+      Symbol(),
+      () => {},
+    ].forEach((value) => {
+      expect(guard.jsonPrimitive(value)).toBe(false);
+    });
+  });
+
   it('accepts only finite numbers', () => {
     expect(guard.number(0)).toBe(true);
 

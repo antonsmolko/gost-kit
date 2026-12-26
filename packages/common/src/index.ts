@@ -17,6 +17,7 @@ export type {
   GeneratePaths,
   Impossible,
   JSONObject,
+  JSONPrimitive,
   JSONValue,
   Keyof,
   KnownKeys,
