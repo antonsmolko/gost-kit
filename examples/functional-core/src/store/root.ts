@@ -1,17 +1,17 @@
 import type { RootStore } from './types/store';
 import { createStore } from '@gost-kit/svelte';
-import { createEffector } from './fc/effector';
-import { reducer } from './fc/reducer';
+import { createRootEffector } from './fc/effector';
+import { rootReducer } from './fc/reducer';
 import { initialState } from './fc/state';
 import type { ApiClient } from './types/effect';
 import { fakeApi } from '../fake-api';
 import { logReducer, logEffector, logger, formatLog } from '@gost-kit/common';
 
-const loggedReducer = logReducer(reducer, { isEnabled: true });
+const loggedReducer = logReducer(rootReducer, { isEnabled: true });
 
 export const createRootStore = (api: ApiClient) => {
-  const effector = createEffector(api, (alert) => {
-    return store.dispatch('root/ShowAlertAction', alert);
+  const effector = createRootEffector(api, (alert) => {
+    return store.dispatch('app/ShowAlertAction', alert);
   });
   const store: RootStore = createStore({
     initState: initialState,

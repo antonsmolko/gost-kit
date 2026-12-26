@@ -11,7 +11,6 @@ type ShowAlertAction = {
 };
 
 export type RootAction = ScopedActions<{
-  app: AppAction<'home'>;
+  app: AppAction<'home'> | ShowAlertAction;
   users: UserAction;
-  root: ShowAlertAction;
 }>;

@@ -55,7 +55,7 @@ component: await dispatch('users/LoadAction')
 → the response pipeline converts the DTO to the domain User
 → onSuccess/onError creates SuccessReceiveAction / ErrorReceiveAction with scope: 'users'
 → await dispatch(callback action)
-→ on system failure: ShowAlertEffect calls the adapter, which dispatches root/ShowAlertAction
+→ on system failure: ShowAlertEffect calls the adapter, which dispatches app/ShowAlertAction
 → on field failure: the form displays the error next to the email input
 → the original dispatch completes after the nested actions/effects complete
 ```
@@ -85,15 +85,21 @@ component: await dispatch('users/LoadAction')
 
 ## Handler tables and root composition
 
-Feature action declarations contain only local type names and payloads.
-`src/store/types/action.ts` passes the central scope map directly to `ScopedActions`:
-`RootAction = ScopedActions<{ app: AppAction<'home'>; users: UserAction; root: ShowAlertAction }>`. The helper
-builds the root union and adds scopes automatically. UI calls use typed paths
-such as `users/LoadAction`. API callbacks return objects with an `action` path such as
-`users/SuccessReceiveAction` and data in payload; application-level object actions may omit scope.
-`reducing` first selects the table by `action.scope ?? 'root'`, then selects
-the handler by `action.type`. Different namespaces can use the same action type
-with different payloads. Dispatch creates the object consumed by the reducer.
+The `app` scope combines the library's navigation action with the example's
+alert action. The `users` scope owns the user feature. `RootAction` collects
+both scopes for the store.
+
+```ts
+type RootAction = ScopedActions<{
+  app: AppAction<'home'> | ShowAlertAction;
+  users: UserAction;
+}>;
+```
+
+UI calls use typed paths such as `app/NavigateAction` and `users/LoadAction`.
+API callbacks return an object with an action path such as
+`users/SuccessReceiveAction` and a payload. Dispatch converts the path into
+`scope` and `type` so `reducing` can select the handler.
 
 `define.reducer<UserState, UserAction, RootEffect, RootState>()({...})` defines a feature table.
 Its keys are action type names, and each handler receives `({ state, action }, rootState)`
@@ -106,18 +112,15 @@ checked for extra state keys without a return annotation.
 `createAppEffector` handles API requests, navigation, forwarded actions and
 alerts. The example supplies `showAlert` at store creation.
 
-The root assembles feature and application tables:
+In `src/store/fc/reducer.ts`, `appHandlers` extends the library's `appReducer`
+with `ShowAlertAction`. The store uses `rootReducer` and `createRootEffector`
+to combine the application and feature contracts.
 
 ```ts
-const reducer: Reducer<RootState, RootAction, RootEffect> = reducing({
+const rootReducer: Reducer<RootState, RootAction, RootEffect> = reducing({
   users: scope('user', userReducer),
-  root: rootReducer,
-  app: appReducer,
+  app: appHandlers,
 });
-
-const effector: Effector<RootAction, RootEffect> = effecting(
-  createAppEffector<Paths, RootAction, 'home'>({ api, navigation, showAlert }),
-);
 ```
 
 The Home button dispatches `app/NavigateAction` with `{ target: 'home' }`.
@@ -237,7 +240,7 @@ exceptions are not retained in failures or displayed to the user.
 Try `invalid@example.test` for a synthetic 422. Its error has path `['email']`
 and stays in the form. Try `error@example.test` for a network failure. An
 empty error path triggers `ShowAlertEffect`. The example adapter dispatches
-`root/ShowAlertAction` to update the existing `GlobalAlert.svelte` view.
+`app/ShowAlertAction` to update the existing `GlobalAlert.svelte` view.
 The view only renders state, so editing the form does not replay the alert.
 
 Missing success callbacks skip dispatch. Missing error callbacks reject the
