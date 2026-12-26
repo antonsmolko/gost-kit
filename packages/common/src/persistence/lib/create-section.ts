@@ -15,8 +15,8 @@ export const createSection = <TState, TScope extends keyof TState & string>(
   const scopeState = state[scope];
   const codec = createCodec(scopeState, config);
 
-  // A local edit or removal takes precedence over a pending read.
-  let edited = false;
+  // A local edit, reset or removal takes precedence over a pending read.
+  let hasLocalChanges = false;
 
   const fail = (operation: PersistError['operation'], error: unknown) => {
     report(
@@ -33,7 +33,7 @@ export const createSection = <TState, TScope extends keyof TState & string>(
     try {
       const raw = await storage.get(key);
 
-      if (edited || guard.nlx(raw)) {
+      if (hasLocalChanges || guard.nlx(raw)) {
         return;
       }
 
@@ -60,7 +60,7 @@ export const createSection = <TState, TScope extends keyof TState & string>(
       if (!force && !codec.changed(before[scope], after[scope])) {
         return;
       }
-      edited = true;
+      hasLocalChanges = true;
 
       const raw = codec.encode(after[scope]);
 
@@ -77,7 +77,7 @@ export const createSection = <TState, TScope extends keyof TState & string>(
     save,
     flush,
     remove: () => {
-      edited = true;
+      hasLocalChanges = true;
 
       return enqueue('remove', () => {
         return storage.remove(key);

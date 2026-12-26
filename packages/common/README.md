@@ -60,6 +60,9 @@ null, null/undefined and void respectively. `JSONValue` and `JSONObject`
 describe JSON data, including null and excluding undefined. Function, collection
 and object helpers are also exported.
 
+Use `guard.jsonPrimitive(value)` to narrow an unknown value to
+`JSONPrimitive` (a string, finite number, boolean or null).
+
 A guard checks the condition it names. Collection guards do not validate their
 elements; validate the full contract before using external data. `guard.number`
 excludes NaN and Infinity. `guard.typeError` and `guard.uriError` recognize
@@ -375,9 +378,9 @@ the scope's `onError`. For server-side cookies, supply a custom adapter that
 reads the current request's `Cookie` header and writes `Set-Cookie` headers
 on the response.
 
-Select primitive fields or whole arrays using relative paths
-such as `status.open` (up to eight segments). Use plain JSON data with
-stable keys. All selected fields must exist in the initial state. Invalid
+Select individual fields, whole objects or arrays with relative paths
+such as `status.open` (up to eight nonempty segments). Use plain JSON data
+with stable keys. All selected fields must exist in the initial state. Invalid
 paths or duplicate keys on the same adapter instance fail at setup.
 Reuse an adapter instance for scopes sharing a storage namespace.
 
@@ -391,16 +394,23 @@ const persist = {
     sidebar: { fields: ['status.open'] },
     staff: {
       storage: createLocalStorage(),
-      key: 'pagination',
+      key: 'staff',
       version: 2,
-      fields: ['pagination.page'],
+      fields: ['filters', 'pagination.page'],
     },
   },
 } as const;
 ```
 
-This saves `admin:sidebar` in a cookie and `admin:pagination` in local storage.
-Without a prefix the keys would be `sidebar` and `pagination`.
+This saves `admin:sidebar` in a cookie and `admin:staff` in local storage.
+Restoring `staff` replaces the entire `filters` object and updates only
+`pagination.page`, leaving `pagination.limit` unchanged. Selecting both
+`filters` and `filters.city` has the same effect as selecting `filters` alone.
+
+New fields inside a selected object are saved automatically. Select individual
+fields to keep transient or sensitive values out of storage. Replace the object
+when editing it, since change detection compares references. Use plain objects
+and arrays. Convert dates, sets and maps to JSON values before saving.
 
 Each key holds JSON such as
 `{"version":1,"data":{"status":{"open":true}}}`. Each scope defaults to
@@ -421,16 +431,21 @@ a scope whose selected values did not change. A forced write prevents
 restoration only for the scopes it includes.
 
 The store checks that selected paths exist and excludes unselected fields.
-It does not infer value types from defaults. For example, a numeric default
-can round-trip through `null`. Without a validator a stored string such as
-`"false"` also passes through unchanged.
+It does not infer value types from defaults. If `userId` starts at `1`
+and you explicitly set it to `null`, the store saves and restores `null`.
+It rejects `NaN` and infinite numbers.
+
+When saving a whole object, JSON serialization omits properties whose
+value is `undefined`. A directly selected field or array element with value
+`undefined` fails validation.
 
 Use a synchronous `validate` to enforce value types and business rules
 on both writes and reads. For a nullable numeric ID, use
 `validate: ({ userId }) => guard.nlx(userId) || guard.number(userId)`.
 
 Use `define.persistScope` for autocomplete inside `validate`. It infers the
-nested keys from literal paths. Leaf values remain `unknown` until checked.
+nested keys from literal paths. Each selected value, including a whole
+object, remains `unknown` until checked.
 The store configuration checks the paths against the scope's state type.
 
 ```ts

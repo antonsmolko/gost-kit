@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { Rec } from '../../types';
+import type { PersistField } from '../types/persist-field';
 import { createCodec } from './codec';
 import { guard } from '../../shared/lib/guard';
 
@@ -158,7 +159,7 @@ test('rejects invalid data atomically even with the correct version', () => {
     },
     {
       page: 2,
-      status: { open: { extra: true } },
+      status: {},
     },
     null,
   ].forEach((data) => {
@@ -180,10 +181,53 @@ test('rejects invalid data atomically even with the correct version', () => {
   }).toThrow();
 });
 
-test('rejects whole objects and missing fields during projection', () => {
-  ['status', 'status.missing'].forEach((field) => {
-    expect(() => {
-      return createCodec(defaults, { fields: [field] });
-    }).toThrow();
-  });
+test('rejects missing fields during projection', () => {
+  expect(() => {
+    return createCodec(defaults, { fields: ['status.missing'] });
+  }).toThrow('Missing persisted field');
 });
+
+test.each([new Set(), new Map(), new Date(), () => {}])(
+  'rejects unsupported values in a selected branch (%s)',
+  (value) => {
+    const codec = createCodec({ filters: {} }, { fields: ['filters'] });
+
+    expect(() => {
+      return codec.encode({ filters: { value } });
+    }).toThrow(TypeError);
+  },
+);
+
+test('round-trips own fields with prototype-related names', () => {
+  const initial = {
+    ['__proto__']: { label: '' },
+    constructor: { prototype: { page: 1 } },
+  };
+  const selected = [
+    '__proto__.label',
+    'constructor.prototype.page',
+  ] satisfies PersistField<typeof initial>[];
+  const codec = createCodec(initial, { fields: selected });
+  const updated = {
+    ['__proto__']: { label: 'saved' },
+    constructor: { prototype: { page: 2 } },
+  };
+  const restored = codec.restore(codec.encode(updated), initial);
+
+  expect(restored).toEqual(updated);
+
+  expect(guard.record(restored) && Object.hasOwn(restored, '__proto__')).toBe(
+    true,
+  );
+
+  expect(Object.getPrototypeOf(restored)).toBe(Object.prototype);
+});
+
+test.each(['constructor.name', '__proto__.label'])(
+  'rejects inherited segments in %s',
+  (path) => {
+    expect(() => {
+      return createCodec({}, { fields: [path] });
+    }).toThrow('Missing persisted field');
+  },
+);

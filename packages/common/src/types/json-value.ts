@@ -1,6 +1,4 @@
 import type { JSONObject } from './json-object';
-import type { Nlx } from './nlx';
+import type { JSONPrimitive } from './json-primitive';
 
-export type JSONValue = Nlx<
-  string | number | boolean | JSONValue[] | JSONObject
->;
+export type JSONValue = JSONPrimitive | JSONValue[] | JSONObject;
