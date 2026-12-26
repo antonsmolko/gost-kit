@@ -9,6 +9,7 @@ use `Vdx<T>` for void unions and `AnyFn`, `AsyncFn`, `AsyncTap`, `Rec`
 and other exported helpers where applicable.
 Keep standard TypeScript utility types when no common helper adds meaning.
 Do not change a domain contract to fit a helper.
+Name the accumulator parameter in every `reduce` callback `acc`.
 
 Omit TypeScript/JavaScript extensions and directory `index` names in source
 imports. Keep the `.svelte` suffix for Svelte components and rune modules.
