@@ -54,7 +54,8 @@ export const prepareResult = (<TData>(
   if ('data' in transport) {
     const { data } = transport;
     const mediaType = getMediaType(response.headers);
-    const isEmpty = response.status === 204;
+    const isEmpty =
+      response.status === 204 || (response.status === 202 && guard.ulx(data));
     const isJson = !guard.ulx(data) && isJsonMediaType(mediaType);
 
     if (isEmpty || isJson) {
