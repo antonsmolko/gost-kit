@@ -147,7 +147,7 @@ test.each([null, 'auth', '', {}, { length: 0 }, 7, false])(
 
     expect(onError).toHaveBeenCalledExactlyOnceWith({
       kind: 'reset',
-      error: new TypeError('Reset excluded must be an array of root keys'),
+      error: new TypeError('Reset excluded must be an array of keys or paths'),
     });
 
     expect(initState).not.toHaveBeenCalled();
@@ -457,6 +457,151 @@ test.each([
   },
 );
 
+const ordersState = (city: string, page: number) => {
+  return Object.freeze({
+    orders: Object.freeze({
+      filters: Object.freeze({
+        city,
+        page,
+        query: city,
+      }),
+      errors: Object.freeze([city]),
+    }),
+    auth: { token: city },
+  });
+};
+
+test('combines sibling exclusions without mutating either state', () => {
+  const initial = ordersState('', 1);
+  const current = ordersState('Riga', 4);
+  const writeState = vi.fn();
+  const reset = createReset({
+    initState: () => {
+      return initial;
+    },
+    readState: () => {
+      return current;
+    },
+    writeState,
+  });
+  const excluded = [
+    'auth',
+    'orders.filters.city',
+    'orders.filters.page',
+  ] as const;
+
+  reset({ excluded });
+
+  reset({ excluded: excluded.toReversed() });
+
+  expect(writeState).toHaveBeenCalledTimes(2);
+
+  writeState.mock.calls.forEach(([result]) => {
+    expect(result.auth).toBe(current.auth);
+
+    expect(result.orders.filters).toEqual({
+      city: 'Riga',
+      page: 4,
+      query: '',
+    });
+
+    expect(result.orders.errors).toBe(initial.orders.errors);
+  });
+});
+
+test('a parent wins in either order and arrays are preserved by reference', () => {
+  const initial = ordersState('', 1);
+  const current = ordersState('Riga', 4);
+  const writeState = vi.fn();
+  const reset = createReset({
+    initState: () => {
+      return initial;
+    },
+    readState: () => {
+      return current;
+    },
+    writeState,
+  });
+  const excluded = [
+    'orders.filters',
+    'orders.filters.city',
+    'orders.errors',
+  ] as const;
+
+  reset({ excluded });
+
+  reset({ excluded: excluded.toReversed() });
+
+  expect(writeState).toHaveBeenCalledTimes(2);
+
+  writeState.mock.calls.forEach(([result]) => {
+    expect(result.orders.filters).toBe(current.orders.filters);
+
+    expect(result.orders.errors).toBe(current.orders.errors);
+
+    expect(result.auth).toBe(initial.auth);
+  });
+});
+
+test('a literal dotted root key takes precedence over a nested path', () => {
+  const initial = {
+    'orders.city': 'default',
+    orders: { city: '' },
+  };
+  const writeState = vi.fn();
+
+  createReset({
+    initState: () => {
+      return initial;
+    },
+    readState: () => {
+      return {
+        'orders.city': 'literal',
+        orders: { city: 'nested' },
+      };
+    },
+    writeState,
+  })({ excluded: ['orders.city'] });
+
+  expect(writeState).toHaveBeenCalledExactlyOnceWith({
+    ...initial,
+    'orders.city': 'literal',
+  });
+});
+
+test('skips missing or inherited nested keys and array indices', () => {
+  const initial = {
+    filters: {
+      city: '',
+      page: 1,
+    },
+    items: ['default'],
+  };
+  const current = {
+    filters: Object.create(
+      { city: 'inherited' },
+      { query: { value: 'extra' } },
+    ),
+    items: ['current'],
+  };
+  const writeState = vi.fn();
+  const reset = createReset({
+    initState: () => {
+      return initial;
+    },
+    readState: () => {
+      return current;
+    },
+    writeState,
+  });
+
+  Reflect.apply(reset, undefined, [
+    { excluded: ['filters.city', 'filters.page', 'filters.query', 'items.0'] },
+  ]);
+
+  expect(writeState).toHaveBeenCalledExactlyOnceWith(initial);
+});
+
 const checkResetTypes = (
   record: Reset<ReturnType<typeof rootState>>,
   union: Reset<
@@ -470,6 +615,17 @@ const checkResetTypes = (
   record({ excluded: ['auth', 'users'] as const });
 
   nested({ excluded: ['scope'] });
+
+  record({ excluded: ['users.errors', 'auth.token'] });
+
+  // @ts-expect-error Unknown nested field.
+  record({ excluded: ['auth.missing'] });
+
+  // @ts-expect-error Arrays can only be preserved as a whole.
+  record({ excluded: ['users.errors.0'] });
+
+  // @ts-expect-error Do not mix discriminators across variants.
+  nested({ excluded: ['scope.kind'] });
 
   union();
 

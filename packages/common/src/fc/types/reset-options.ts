@@ -15,6 +15,19 @@ type ExcludedKey<TState> =
         : keyof TState
       : never;
 
+type ResetPath<
+  TState,
+  TDepth extends unknown[] = [],
+> = TDepth['length'] extends 8
+  ? never
+  : {
+      [TKey in ExcludedKey<TState> & string]-?: TKey extends
+        '' | `${string}.${string}`
+        ? never
+        : | TKey
+          | `${TKey}.${ResetPath<NonNullable<TState[TKey]>, [...TDepth, unknown]>}`;
+    }[ExcludedKey<TState> & string];
+
 export type ResetOptions<TState> = {
-  excluded?: readonly ExcludedKey<TState>[];
+  excluded?: readonly (ExcludedKey<TState> | ResetPath<TState>)[];
 };

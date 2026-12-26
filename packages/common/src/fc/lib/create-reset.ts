@@ -1,6 +1,7 @@
 import { guard, report } from '../../shared';
 import type { Reset } from '../types/reset';
 import type { ResetConfig } from '../types/reset-config';
+import { preserveResetPaths } from './preserve-reset-paths';
 
 export const createReset = <TState>({
   initState,
@@ -13,7 +14,7 @@ export const createReset = <TState>({
       const { excluded = [] } = options;
 
       if (!guard.array(excluded)) {
-        throw new TypeError('Reset excluded must be an array of root keys');
+        throw new TypeError('Reset excluded must be an array of keys or paths');
       }
 
       const initial = initState();
@@ -30,18 +31,20 @@ export const createReset = <TState>({
         throw new TypeError('Reset exclusions require record state');
       }
 
-      const next = excluded
-        .filter((key) => {
-          return Object.hasOwn(current, key) && Object.hasOwn(initial, key);
-        })
-        .reduce((state, key) => {
-          return {
-            ...state,
-            [key]: current[key],
-          };
-        }, initial);
+      const paths = excluded.map((key) => {
+        // A literal root key keeps its meaning even if absent from one state.
+        if (
+          !guard.string(key) ||
+          Object.hasOwn(current, key) ||
+          Object.hasOwn(initial, key)
+        ) {
+          return [key];
+        }
 
-      writeState(next);
+        return key.split('.');
+      });
+
+      writeState(preserveResetPaths(initial, current, paths));
     } catch (error) {
       report(
         {

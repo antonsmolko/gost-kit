@@ -290,6 +290,19 @@ only when they also exist in the fresh root. Missing/inherited keys are skipped.
 The entire factory runs, including excluded scopes. Neither root is mutated;
 an empty list means full reset.
 
+Use dot paths to keep individual fields while resetting their siblings.
+
+```ts
+reset({ excluded: ['auth', 'orders.filters.city', 'orders.filters.page'] });
+```
+
+This keeps the entire `auth` object and two filters. Other filters and order
+errors come from the factory. A parent path keeps the whole branch regardless
+of list order. Each segment must be an own property in both states. A literal
+root key containing dots takes precedence if present in either state.
+TypeScript suggests paths up to eight segments deep. Select arrays and
+union branches as a whole.
+
 Types limit partial reset to fixed record roots with independent scopes.
 Primitive/array/function/union roots support full reset; unions inside scopes
 are allowed. Runtime checks cannot recover erased TypeScript unions. Non-array

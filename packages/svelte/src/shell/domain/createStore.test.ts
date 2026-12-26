@@ -714,6 +714,36 @@ describe('selective persistence', () => {
     expect(data.get('foreign')).toBe('keep');
   });
 
+  test('preserves a nested field in memory and writes only configured fields', async () => {
+    const { storage, data } = memory();
+    const store = setup(storage);
+
+    await store.dispatch('root/Update', changed);
+
+    store.reset({ excluded: ['sidebar.status.loading', 'user'] });
+
+    await store.persistence?.flush();
+
+    expect(store.state.sidebar.status).toEqual({
+      open: false,
+      loading: true,
+    });
+
+    expect(store.state.user).toBe(changed.user);
+
+    expect(JSON.parse(data.get('app:sidebar') ?? 'null').data).toEqual({
+      status: { open: false },
+    });
+
+    const restored = setup(storage);
+
+    await restored.persistence?.ready;
+
+    expect(restored.state.sidebar).toEqual(initState().sidebar);
+
+    expect(restored.state.user.page).toBe(3);
+  });
+
   test('ignores a stale version for one key without discarding other scopes', async () => {
     const { storage, data } = memory();
     const first = setup(storage);
