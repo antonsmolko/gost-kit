@@ -890,18 +890,18 @@ const appHandlers = createAppEffector<
 const effector = effecting(appHandlers);
 ```
 
-Here `toast` is the application's notification service. A reducer can return
-this effect for a system failure and keep field errors in the form instead.
+Here `toast` is the application's notification service. A reducer can use
+`createErrorAlertEffect` for a system failure and keep field errors in the form.
 
 ```ts
-const alert: ShowAlertEffect = {
-  type: 'ShowAlertEffect',
-  payload: {
-    type: 'error',
-    message: 'Could not load user',
-  },
-};
+import { createErrorAlertEffect } from '@gost-kit/common';
+
+const alert = createErrorAlertEffect('Could not load user');
 ```
+
+`createSuccessAlertEffect`, `createWarningAlertEffect` and `createInfoAlertEffect`
+also take a message and return a `ShowAlertEffect`. You can still construct the
+effect by hand.
 
 Each execution calls `showAlert` once and awaits its result. The adapter receives
 a type (`success`, `error`, `warning` or `info`) and a message. Without an adapter
