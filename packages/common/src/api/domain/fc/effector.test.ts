@@ -1154,10 +1154,8 @@ describe('operation execution', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
-  test('mapper AbortError is a contract failure even after a late abort', async () => {
-    const controller = new AbortController();
+  test('mapper AbortError is a contract failure', async () => {
     const { operation, handler } = setup((_dto) => {
-      controller.abort();
       throw new DOMException('Mapper failed', 'AbortError');
     });
     const dispatch = vi.fn(async () => {});
@@ -1165,7 +1163,6 @@ describe('operation execution', () => {
     await handler.ApiEffect({
       effect: createApiEffect(operation, {
         ...request,
-        signal: controller.signal,
         onError,
       }),
       dispatch,

@@ -7,13 +7,13 @@ import {
   type Store,
   type StoreConfig,
   type Trigger,
-  type Lifetime,
+  type EffectTrigger,
 } from '@gost-kit/common';
 
 export const createStore = <
   TState,
   TAction extends Trigger,
-  TEffect extends Trigger & { lifetime?: Lifetime },
+  TEffect extends EffectTrigger,
 >({
   persist,
   initState,

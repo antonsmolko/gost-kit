@@ -1,11 +1,9 @@
 import type { Store, ScopedActions } from '../../../fc';
 import type { AppAction } from './action';
-import type { ResetEffect } from './reset-effect';
-import { createResetEffect } from '../../lib/create-reset-effect';
 import { expect, test } from 'vitest';
 import { createApiClient } from '../../../api';
 import type { TestPaths } from '../../../api/types/api-client.test';
-import type { AppEffect } from './effect';
+import type { AppEffect, ResetEffect } from './effect';
 import { createAppEffector } from './effector';
 
 type Action = { type: 'Set'; payload: number };
@@ -82,14 +80,18 @@ const checkReset = (
   // @ts-expect-error A destroy action does not accept reset options.
   void store.dispatch('app/DestroyAction', { excluded: ['sidebar'] });
 
-  const valid: ResetEffect<State> = createResetEffect({
-    excluded: ['auth.user'],
-    lifetime: 'page',
-  });
-  // @ts-expect-error The reducer contract rejects unknown paths.
-  const invalid: ResetEffect<State> = createResetEffect({
-    excluded: ['missing'],
-  });
+  const valid: ResetEffect<State> = {
+    type: 'ResetEffect',
+    options: {
+      excluded: ['auth.user'],
+      lifetime: 'page',
+    },
+  };
+  const invalid: ResetEffect<State> = {
+    type: 'ResetEffect',
+    // @ts-expect-error The reducer contract rejects unknown paths.
+    options: { excluded: ['missing'] },
+  };
 
   return [valid, invalid];
 };

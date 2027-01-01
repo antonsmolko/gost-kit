@@ -23,7 +23,7 @@ export const createApiEffector = <
       const {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Omit the effect discriminator from native request options.
         type,
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Lifetime belongs to the store.
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- The store controls lifetime.
         lifetime,
         operation,
         defaultError,
@@ -37,12 +37,6 @@ export const createApiEffector = <
         return;
       }
 
-      if (signal) {
-        init.signal = init.signal
-          ? AbortSignal.any([signal, init.signal])
-          : signal;
-      }
-
       // The effect union validates method/url/init together. Its dynamic dispatch
       // cannot retain one concrete endpoint's generics; erase only this adapter.
       const response = await (
@@ -51,7 +45,10 @@ export const createApiEffector = <
           url: string,
           init: object,
         ) => Promise<ApiResult<unknown>>
-      )(method, url, init);
+      )(method, url, {
+        ...init,
+        signal,
+      });
 
       if (signal?.aborted) {
         return;

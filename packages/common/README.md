@@ -344,6 +344,8 @@ or effect. The store wraps this state operation with lifetime management.
 
 A store owns three abort signals. Each effect uses the current signal for its
 `lifetime` when execution starts. The default is `page`.
+`EffectLifetime` covers all three levels. `ResetLifetime` accepts only `page`
+and `session`.
 
 | Boundary                               | Work that stops  | Work that continues |
 | -------------------------------------- | ---------------- | ------------------- |
@@ -368,11 +370,12 @@ createApiEffect(checkSession, {
 });
 ```
 
-The API effector combines the store signal with an explicit request signal
-using `AbortSignal.any` when both exist. After the store ends the lifetime,
+The API effector passes the store signal to `api.request`. Remove any explicit
+`signal` from `createApiEffect` options and choose a `lifetime` instead. Direct
+`api.request` calls still accept a caller signal. When the store ends the lifetime,
 the effector skips outstanding success, shared failure and local error
 callbacks, even when a transport ignores cancellation or mapping finishes
-late. A caller signal alone retains the existing request error semantics.
+late.
 The low-level client's `onFailure` observer is independent of store delivery.
 Aborting a request cannot undo a server mutation. No POST is retried.
 Requests within a single lifetime still run concurrently.
@@ -401,14 +404,14 @@ page signal.
 ```ts
 ReceiveLogoutSuccess: () => ({
   effects: [
-    createResetEffect({ lifetime: 'session', excluded: ['sidebar'] }),
+    { type: 'ResetEffect', options: { lifetime: 'session', excluded: ['sidebar'] } },
     { type: 'NavigateEffect', target: 'login' },
   ],
 }),
-Dispose: () => ({ effects: createDestroyEffect() }),
+Dispose: () => ({ effects: { type: 'DestroyEffect' } }),
 ```
 
-`createResetEffect()` and `dispatch('app/ResetAction')` both perform a page
+`{ type: 'ResetEffect' }` and `dispatch('app/ResetAction')` both perform a page
 reset. A destroy effect stops the list. Destroy is synchronous and idempotent,
 including calls from cleanup. State remains readable. Later reset and dispatch
 calls do nothing. Other stores keep their own signals.
@@ -417,8 +420,8 @@ calls do nothing. Other stores keep their own signals.
 
 Existing effects now lose their ability to dispatch after a page reset.
 Mark longer work explicitly, for example
-`{ type: 'PollingEffect', lifetime: 'app' }`. Declare `lifetime?: Lifetime`
-on your custom effect type. Use the handler's dispatch for results. Check the
+`{ type: 'PollingEffect', lifetime: 'app' }`. Use `EffectTrigger` to include the optional
+`lifetime` field, for example `type PollingEffect = EffectTrigger & { type: 'PollingEffect' }`. Use the handler's dispatch for results. Check the
 signal before external side effects and release resources on abort.
 
 ```ts

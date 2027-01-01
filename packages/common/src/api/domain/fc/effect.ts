@@ -1,12 +1,11 @@
 import type { PathsWithMethod } from 'openapi-typescript-helpers';
-import type { Nlx } from '../../../types';
 import type { ApiMethod } from '../../types/api-method';
 import type { ApiFailure } from '../../types/api-failure';
 import type { ApiOperation } from '../../types/api-operation';
 import type { ApiOperationData } from '../../types/api-operation-data';
 import type { ApiOperationOptions } from '../../types/api-operation-options';
 import type { ApiOperationSchema } from '../../types/api-operation-schema';
-import type { DispatchAction, Lifetime, Trigger } from '../../../fc';
+import type { DispatchAction, EffectLifetime, Trigger } from '../../../fc';
 import type { AppError } from '../../../app-error';
 import type { DispatchObject } from '../../../fc/types/dispatch-object';
 
@@ -16,8 +15,8 @@ export type ApiEffectFields<
   TAction extends Trigger,
 > = {
   type: 'ApiEffect';
-  signal?: Nlx<AbortSignal>;
-  lifetime?: Lifetime;
+  lifetime?: EffectLifetime;
+  signal?: never;
   operation: TOperation;
   defaultError: AppError;
   onSuccess?: (data: TData) => DispatchAction<TAction>;
@@ -51,7 +50,8 @@ type ApiEffectOptions<
   TSuccessDispatch extends DispatchObject,
   TErrorDispatch extends DispatchObject,
 > = ApiOperationOptions<TOperation> & {
-  lifetime?: Lifetime;
+  lifetime?: EffectLifetime;
+  signal?: never;
   type?: never;
   method?: never;
   url?: never;

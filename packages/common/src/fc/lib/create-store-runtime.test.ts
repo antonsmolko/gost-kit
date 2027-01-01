@@ -5,12 +5,10 @@ import {
   appReducer,
   createAppEffector,
   createErrorAlertEffect,
-  createResetEffect,
-  createDestroyEffect,
   type AppAction,
   type AppEffect,
 } from '../../app';
-import type { Lifetime } from '../types/lifetime';
+import type { EffectLifetime } from '../types/effect-lifetime';
 import type { Dispatch } from '../types/dispatch';
 import type { ScopedActions } from '../types/scoped-actions';
 import type { Effector } from '../types/effector';
@@ -30,7 +28,7 @@ type Action = ScopedActions<{
 }>;
 type Effect =
   | AppEffect<TestPaths, Action, 'login', State>
-  | { type: 'Poll'; lifetime?: Lifetime };
+  | { type: 'Poll'; lifetime?: EffectLifetime };
 
 const operation = define.operation<TestPaths>()({
   method: 'get',
@@ -157,7 +155,7 @@ const setup = () => {
   const run = (...effects: Effect[]) => {
     return runtime.dispatch('root/Run', effects);
   };
-  const load = (lifetime?: Lifetime) => {
+  const load = (lifetime?: EffectLifetime) => {
     return run(
       createApiEffect(operation, {
         lifetime,
@@ -187,10 +185,13 @@ const setup = () => {
 test('reset and navigation start synchronously in list order', async () => {
   const store = setup();
   const pending = store.run(
-    createResetEffect({
-      lifetime: 'session',
-      excluded: ['user.id'],
-    }),
+    {
+      type: 'ResetEffect',
+      options: {
+        lifetime: 'session',
+        excluded: ['user.id'],
+      },
+    },
     {
       type: 'NavigateEffect',
       target: 'login',
@@ -247,10 +248,13 @@ test.each(['direct', 'action', 'effect'] as const)(
     }
 
     if (mode === 'effect') {
-      await store.run(createDestroyEffect(), {
-        type: 'NavigateEffect',
-        target: 'login',
-      });
+      await store.run(
+        { type: 'DestroyEffect' },
+        {
+          type: 'NavigateEffect',
+          target: 'login',
+        },
+      );
     }
 
     store.destroy();
@@ -513,34 +517,6 @@ test('a reset triggered by the shared failure action suppresses the local callba
 
   expect(store.onError).not.toHaveBeenCalled();
 });
-
-test.each(['caller', 'store'])(
-  'the %s signal reaches the transport',
-  async (cancel) => {
-    const store = setup();
-    const controller = new AbortController();
-    const pending = store.run(
-      createApiEffect(operation, {
-        signal: controller.signal,
-        defaultError: fallback,
-        onError: store.failed,
-      }),
-    );
-
-    if (cancel === 'caller') {
-      controller.abort();
-    } else {
-      store.reset();
-    }
-    expect(store.requests[0].signal.aborted).toBe(true);
-
-    store.requests[0].respond(Response.json({}, { status: 500 }));
-
-    await pending;
-
-    expect(store.failed).toHaveBeenCalledTimes(cancel === 'store' ? 0 : 1);
-  },
-);
 
 test('reset between the success callback and dispatch drops the returned action', async () => {
   const store = setup();

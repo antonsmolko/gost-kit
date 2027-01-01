@@ -1,6 +1,6 @@
 import type { DispatchConfig } from '../types/dispatch-config';
 import type { Dispatch } from '../types/dispatch';
-import type { Lifetime } from '../types/lifetime';
+import type { EffectTrigger } from '../types/effect-trigger';
 import type { Reset } from '../types/reset';
 import type { ResetOptions } from '../types/reset-options';
 import type { Trigger } from '../types/trigger';
@@ -10,7 +10,7 @@ import { createEffectLifetimes } from './create-effect-lifetimes';
 export const createStoreRuntime = <
   TState,
   TAction extends Trigger,
-  TEffect extends Trigger & { lifetime?: Lifetime },
+  TEffect extends EffectTrigger,
 >(
   { effector, ...config }: DispatchConfig<TState, TAction, TEffect>,
   applyReset: Reset<TState>,

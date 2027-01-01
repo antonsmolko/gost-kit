@@ -1,6 +1,6 @@
-import type { Lifetime } from './lifetime';
+import type { ResetLifetime } from './reset-lifetime';
 
 export type ResetParameters<TKey extends PropertyKey = PropertyKey> = {
-  lifetime?: Exclude<Lifetime, 'app'>;
+  lifetime?: ResetLifetime;
   excluded?: readonly TKey[];
 };

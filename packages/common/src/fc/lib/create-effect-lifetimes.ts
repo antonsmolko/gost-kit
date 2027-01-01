@@ -1,4 +1,5 @@
-import type { Lifetime } from '../types/lifetime';
+import type { ResetLifetime } from '../types/reset-lifetime';
+import type { EffectLifetime } from '../types/effect-lifetime';
 
 export const createEffectLifetimes = () => {
   const controllers = {
@@ -22,7 +23,7 @@ export const createEffectLifetimes = () => {
     controllers.page.abort();
   };
 
-  const reset = (depth: Exclude<Lifetime, 'app'> = 'page') => {
+  const reset = (depth: ResetLifetime = 'page') => {
     if (signal.aborted) {
       return;
     }
@@ -42,7 +43,7 @@ export const createEffectLifetimes = () => {
     session?.abort();
   };
 
-  const capture = (lifetime: Lifetime = 'page') => {
+  const capture = (lifetime: EffectLifetime = 'page') => {
     const current = controllers[lifetime];
 
     return {

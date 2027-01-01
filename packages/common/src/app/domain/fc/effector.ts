@@ -7,10 +7,8 @@ import {
 } from '../../../fc';
 import type { NavigateEffect } from '../../../navigation';
 import type { AppEffectorOptions } from '../../types/app-effector-options';
-import type { ShowAlertEffect } from './show-alert-effect';
-import type { ResetEffect } from './reset-effect';
-import type { DestroyEffect } from './destroy-effect';
-import type { AppEffect } from './effect';
+import type { ShowAlertEffect } from '../../../alerts';
+import type { AppEffect, ResetEffect, DestroyEffect } from './effect';
 
 export const createAppEffector = <
   TPaths extends object,

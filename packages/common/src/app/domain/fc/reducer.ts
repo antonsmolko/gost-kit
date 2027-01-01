@@ -1,14 +1,17 @@
 import type { NavigateAction } from '../../../navigation';
-import type { ResetAction } from './reset-action';
-import { createResetEffect } from '../../lib/create-reset-effect';
-import { createDestroyEffect } from '../../lib/create-destroy-effect';
+import type { ResetAction } from './action';
 
 export const appReducer = {
   ResetAction: <TState>({ action }: { action: ResetAction<TState> }) => {
-    return { effects: createResetEffect(action.payload) };
+    return {
+      effects: {
+        type: 'ResetEffect' as const,
+        options: action.payload,
+      },
+    };
   },
   DestroyAction: () => {
-    return { effects: createDestroyEffect() };
+    return { effects: { type: 'DestroyEffect' as const } };
   },
   NavigateAction: <TTarget>({
     action,
