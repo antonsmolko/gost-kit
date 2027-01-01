@@ -1,5 +1,19 @@
 # @gost-kit/common
 
+## 0.17.0
+
+### Minor Changes
+
+- 548f822: Store reset now aborts page effects by default and blocks their late dispatches. Use lifetime `session` for work that survives page changes and `app` for work that lasts until store.destroy(). Add ResetAction, DestroyAction and matching effects. Custom store implementations must provide destroy and forward the effect context.
+
+  Remove caller-provided `signal` from API effects. The store supplies the signal at execution time. Direct `api.request` calls still accept `signal`.
+
+  Use `effectPipeline(signal).step(...).run()` in custom effects to skip remaining steps when the lifetime ends.
+
+- afd22a9: Expose retryAt on HTTP 429 failures with a usable Retry-After header. Pass a per-store createRetryManager() to the API or application effector to track the deadline for each operation. Use provideRetry and useRetry in Svelte for a reactive countdown. Requests are never retried automatically.
+
+  Add `guard.stringDigits` for nonempty ASCII digit strings of any length.
+
 ## 0.16.0
 
 ### Minor Changes
