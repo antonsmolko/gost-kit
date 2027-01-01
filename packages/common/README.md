@@ -918,6 +918,42 @@ Both `api` and `navigation` are required. All app effect variants are present in
 The navigation adapter determines route resolution and document URL permissions;
 the app effector only delegates execution.
 
+### Show identical alerts once while visible
+
+Create one adapter per application and pass it as `showAlert` to
+`createAppEffector`. Wire every way the UI can close a notification to
+`onClose`, including programmatic dismissal. For a toast service with dismissal
+and expiry callbacks, use the same function for both.
+
+```ts
+import { createAlertAdapter, createAppEffector } from '@gost-kit/common';
+
+const showAlert = createAlertAdapter(({ type, message }, onClose) => {
+  toast[type](message, {
+    onDismiss: onClose,
+    onAutoClose: onClose,
+  });
+});
+
+const handlers = createAppEffector<AppPaths, RootAction, keyof typeof routes>({
+  api,
+  navigation: routerAdapter,
+  showAlert,
+});
+```
+
+For example, a protected page checks the session and the login page checks
+again after a redirect. If both requests fail, each reducer can return
+`createErrorAlertEffect('Session check failed')`. Both failures are processed.
+While the first toast is visible, the second effect skips the UI call and
+leaves the original timer running.
+
+The adapter uses the exact type and message as a private key. Different types
+or messages show independently. Calling `onClose` releases the key so the next
+failure can show again. Returning from the display callback alone keeps the
+key active. If the callback throws or rejects, the adapter releases the key
+and propagates the error.
+
 ### Shared API failure actions
 
 An application can handle session expiry in one place while keeping one API
