@@ -8,6 +8,12 @@ import {
 } from '../../../api';
 import type { TestPaths } from '../../../api/types/api-client.test';
 import type { NavigateEffect } from '../../../navigation/domain/fc/effect';
+import {
+  createErrorAlertEffect,
+  createSuccessAlertEffect,
+  createWarningAlertEffect,
+  createInfoAlertEffect,
+} from './show-alert-effect';
 import { createAppEffector } from './effector';
 import type { AppEffect } from './effect';
 import type { AppEffectorOptions } from '../../types/app-effector-options';
@@ -486,6 +492,54 @@ test('shared failure action updates store before the operation error action', as
   expect(state).toEqual({
     authenticated: false,
     failedWhileAuthenticated: false,
+  });
+});
+
+test.each([
+  {
+    type: 'error',
+    create: createErrorAlertEffect,
+  },
+  {
+    type: 'success',
+    create: createSuccessAlertEffect,
+  },
+  {
+    type: 'warning',
+    create: createWarningAlertEffect,
+  },
+  {
+    type: 'info',
+    create: createInfoAlertEffect,
+  },
+])('delivers the $type alert only on execution', async ({ type, create }) => {
+  const showAlert = vi.fn();
+  const handlers = createAppEffector<TestPaths, Action>({
+    api,
+    navigation: () => {},
+    showAlert,
+  });
+  const message = '  Привет!\nSecond line  ';
+  const alert: AppEffect<TestPaths, Action> = create(message);
+
+  expect(alert).toEqual({
+    type: 'ShowAlertEffect',
+    payload: {
+      type,
+      message,
+    },
+  });
+
+  expect(showAlert).not.toHaveBeenCalled();
+
+  await handlers.ShowAlertEffect({
+    effect: alert,
+    dispatch: vi.fn(),
+  });
+
+  expect(showAlert).toHaveBeenCalledExactlyOnceWith({
+    type,
+    message,
   });
 });
 
