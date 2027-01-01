@@ -32,11 +32,13 @@ export const guard = {
   stringFilled: (value: unknown): value is string => {
     return guard.string(value) && value.trim().length > 0;
   },
+  stringDigits: (value: unknown): value is string => {
+    return guard.string(value) && /^\d+$/u.test(value);
+  },
   stringInt: (value: unknown): value is string => {
     return (
-      guard.stringFilled(value) &&
+      guard.stringDigits(value) &&
       value.length <= MAX_SAFE_INTEGER_DIGITS &&
-      /^\d+$/.test(value) &&
       BigInt(value) <= BigInt(Number.MAX_SAFE_INTEGER)
     );
   },

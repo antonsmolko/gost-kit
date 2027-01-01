@@ -5,14 +5,27 @@ import { rootReducer } from './fc/reducer';
 import { initialState } from './fc/state';
 import type { ApiClient } from './types/effect';
 import { fakeApi } from '../fake-api';
-import { logReducer, logEffector, logger, formatLog } from '@gost-kit/common';
+import {
+  createRetryManager,
+  logReducer,
+  logEffector,
+  logger,
+  formatLog,
+} from '@gost-kit/common';
 
 const loggedReducer = logReducer(rootReducer, { isEnabled: true });
 
-export const createRootStore = (api: ApiClient) => {
-  const effector = createRootEffector(api, (alert) => {
-    return store.dispatch('app/ShowAlertAction', alert);
-  });
+export const createRootStore = (
+  api: ApiClient,
+  retry = createRetryManager(),
+) => {
+  const effector = createRootEffector(
+    api,
+    (alert) => {
+      return store.dispatch('app/ShowAlertAction', alert);
+    },
+    retry,
+  );
   const store: RootStore = createStore({
     initState: initialState,
     reducer: loggedReducer,
@@ -32,7 +45,8 @@ export const createRootStore = (api: ApiClient) => {
   return store;
 };
 
-const root = createRootStore(fakeApi);
+export const rootRetry = createRetryManager();
+const root = createRootStore(fakeApi, rootRetry);
 
 export const rootStore = (): RootStore => {
   return root;

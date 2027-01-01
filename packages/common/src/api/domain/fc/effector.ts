@@ -18,7 +18,7 @@ export const createApiEffector = <
   TAction extends Trigger,
 >(
   api: ApiClient<TPaths>,
-  { onApiFailure }: ApiEffectorOptions<TAction> = {},
+  { onApiFailure, retry }: ApiEffectorOptions<TAction> = {},
 ): EffectorHandlers<TAction, ApiEffect<TPaths, TAction>> => {
   return define.effector<
     TAction,
@@ -57,7 +57,17 @@ export const createApiEffector = <
       };
 
       const handleApiFailure = async (result: ApiResult<unknown>) => {
-        if (result.type === 'ok' || !onApiFailure) {
+        if (result.type === 'ok') {
+          return result;
+        }
+
+        const { retryAt } = result.error;
+
+        if (!guard.ulx(retryAt)) {
+          retry?.record(operation, retryAt);
+        }
+
+        if (!onApiFailure) {
           return result;
         }
 

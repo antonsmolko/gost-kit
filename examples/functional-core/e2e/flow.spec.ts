@@ -107,3 +107,55 @@ test('Home navigates through the app reducer without reloading the form', async 
 
   await expect(page.getByLabel('Email')).toHaveValue('ada@example.test');
 });
+
+test('429 disables the submit button for 60 seconds without retrying automatically', async ({
+  page,
+}) => {
+  await page.clock.install();
+
+  await page.goto('/');
+
+  const button = page.getByRole('button', { name: /Load user|Retry in/ });
+
+  await page.getByLabel('Email').fill('limit@example.test');
+
+  await button.click();
+
+  await expect(button).toHaveText('Retry in 60s');
+
+  await expect(button).toBeDisabled();
+
+  await page.getByLabel('Email').fill('ada@example.test');
+
+  await page.clock.fastForward(59000);
+
+  await expect(button).toHaveText('Retry in 1s');
+
+  await expect(button).toBeDisabled();
+
+  await page.clock.fastForward(1000);
+
+  await expect(button).toHaveText('Load user');
+
+  await expect(button).toBeEnabled();
+
+  await expect(page.getByRole('status')).toHaveText('Status: error');
+
+  await button.click();
+
+  await expect(page.getByRole('status')).toHaveText('Status: ready');
+});
+
+test('reloading the page clears the in-memory countdown', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByLabel('Email').fill('limit@example.test');
+
+  await page.getByRole('button', { name: 'Load user' }).click();
+
+  await expect(page.getByRole('button', { name: /Retry in/ })).toBeDisabled();
+
+  await page.reload();
+
+  await expect(page.getByRole('button', { name: 'Load user' })).toBeEnabled();
+});

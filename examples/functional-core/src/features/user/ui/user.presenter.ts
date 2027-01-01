@@ -6,6 +6,8 @@ type UserViewState = {
   emailError: string;
   status: UserState['status'];
   isLoading: boolean;
+  submitDisabled: boolean;
+  submitLabel: string;
   loadedUser: UserState['data'];
   hasLoadedUser: boolean;
   loadedUserName: string;
@@ -14,8 +16,10 @@ type UserViewState = {
 
 export const userPresenter = ({
   state,
+  remaining = 0,
 }: {
   state: UserState;
+  remaining?: number;
 }): UserViewState => {
   return {
     email: state.email,
@@ -26,6 +30,8 @@ export const userPresenter = ({
       }) ?? '',
     status: state.status,
     isLoading: state.status === 'loading',
+    submitDisabled: state.status === 'loading' || remaining > 0,
+    submitLabel: remaining > 0 ? `Retry in ${remaining}s` : 'Load user',
     loadedUser: state.data,
     hasLoadedUser: !guard.nlx(state.data),
     loadedUserName: state.data?.name ?? '',

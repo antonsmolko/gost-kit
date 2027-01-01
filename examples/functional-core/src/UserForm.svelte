@@ -1,10 +1,18 @@
 <script lang="ts">
+  import { useRetry } from '@gost-kit/svelte';
+  import { loadUser } from './features/user/data/api/load-user';
   import { rootStore } from './store/root';
   import { userPresenter } from './features/user/ui/user.presenter';
 
   const root = rootStore();
+  const retry = useRetry(loadUser);
   const user = $derived(root.state.user);
-  const viewState = $derived(userPresenter({ state: user }));
+  const viewState = $derived(
+    userPresenter({
+      state: user,
+      remaining: retry.remaining,
+    }),
+  );
 
   const handleInput = (email: string) => {
     void root.dispatch('users/SetEmailAction', { email });
@@ -33,9 +41,11 @@
   <p id="email-error" aria-live="polite">{viewState.emailError}</p>
   <p id="email-hint">
     Use invalid@example.test for a field error or error@example.test for a
-    failed request.
+    failed request. Use limit@example.test for a 60-second wait.
   </p>
-  <button type="submit" disabled={viewState.isLoading}>Load user</button>
+  <button type="submit" disabled={viewState.submitDisabled}
+    >{viewState.submitLabel}</button
+  >
 </form>
 
 <p>Email in state: {viewState.email}</p>

@@ -1,3 +1,5 @@
+import { HTTP_STATUS } from '../constants/http-status';
+import { parseRetryAfter } from './parse-retry-after';
 import { guard } from '../../shared';
 import { getMediaType } from './get-media-type';
 import { isJsonMediaType } from './is-json-media-type';
@@ -32,12 +34,17 @@ export const prepareResult = (<TData>(
   const { response } = transport;
 
   if (!response.ok) {
+    const retryAt =
+      response.status === HTTP_STATUS.TOO_MANY_REQUESTS
+        ? parseRetryAfter(response.headers.get('Retry-After'))
+        : undefined;
     const body = 'error' in transport ? transport.error : undefined;
 
     return {
       type: 'error',
       error: {
         kind: 'http',
+        ...(!guard.ulx(retryAt) && { retryAt }),
         status: response.status,
         errors: mapErrors?.(body, response) ?? [],
       },
@@ -55,7 +62,8 @@ export const prepareResult = (<TData>(
     const { data } = transport;
     const mediaType = getMediaType(response.headers);
     const isEmpty =
-      response.status === 204 || (response.status === 202 && guard.ulx(data));
+      response.status === HTTP_STATUS.NO_CONTENT ||
+      (response.status === HTTP_STATUS.ACCEPTED && guard.ulx(data));
     const isJson = !guard.ulx(data) && isJsonMediaType(mediaType);
 
     if (isEmpty || isJson) {

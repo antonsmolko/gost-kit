@@ -699,6 +699,38 @@ Only JSON parsing is supported. parseAs text/blob and automatic response-shape
 validation are not included. OpenAPI types alone do not validate runtime DTOs.
 Authentication, retries and cancellation policy remain application concerns.
 
+## Waiting after HTTP 429
+
+The API client converts a positive `Retry-After` delay or future HTTP date on
+a 429 response into `failure.retryAt` (Unix milliseconds). Missing, invalid
+or expired values leave the usual error path available without a countdown.
+The server enforces the limit. The client never resends a request automatically.
+
+To display a countdown in the UI, create one manager per store
+and supply it when composing the handler table.
+
+```ts
+import { createApiEffector, createRetryManager } from '@gost-kit/common';
+
+const retry = createRetryManager();
+const handlers = createApiEffector<Paths, RootAction>(api, { retry });
+```
+
+With `createAppEffector`, pass `{ api, navigation, retry }` instead. Keep using
+the same operation object in `createApiEffect` and the UI. All parameters of
+that operation share a deadline. Independently defined operations and managers
+have separate limits. Concurrent 429s keep the later deadline.
+
+The manager stores only deadlines. Disable the submit button in the UI while
+the countdown is active. Explicit dispatches still reach the API and process
+the new response normally, including any error callbacks.
+
+`retry.remaining(operation)` returns whole seconds rounded up.
+`retry.subscribe(operation, update)` returns an unsubscribe function. The
+manager runs one clock while observed operations are waiting. Deadlines survive
+form unmount and store reset within the same manager. Use a new manager for
+each new store. There is no persistence across reloads or tabs.
+
 ## API operations and effects
 
 Define an operation in the data/API layer, then bind its result to actions.

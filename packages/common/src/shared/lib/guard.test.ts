@@ -28,6 +28,33 @@ describe('guard', () => {
     expect(guard.not.boolean('false')).toBe(true);
   });
 
+  it('recognizes ASCII digit strings independently of integer limits', () => {
+    const digits = '9'.repeat(100);
+
+    expect(guard.stringDigits(digits)).toBe(true);
+
+    expect(guard.stringInt(digits)).toBe(false);
+
+    expect(guard.stringDigits('00042')).toBe(true);
+
+    [
+      '',
+      ' 1',
+      '1 ',
+      '1\n',
+      '+1',
+      '-1',
+      '1.0',
+      '1e2',
+      '１２',
+      42,
+      null,
+      undefined,
+    ].forEach((value) => {
+      expect(guard.stringDigits(value)).toBe(false);
+    });
+  });
+
   it('distinguishes nonempty, filled, and safe integer strings', () => {
     expect(guard.string('')).toBe(true);
 
