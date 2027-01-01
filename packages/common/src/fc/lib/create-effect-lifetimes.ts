@@ -22,7 +22,9 @@ export const createEffectLifetimes = () => {
 
     // abort() marks the signal before invoking cleanup, including reentrant destroy().
     controllers.app.abort();
+
     controllers.session.abort();
+
     controllers.page.abort();
   };
 
@@ -42,6 +44,7 @@ export const createEffectLifetimes = () => {
     }
 
     page.abort();
+
     session?.abort();
   };
 
