@@ -6,7 +6,7 @@ export {
   createSuccessAlertEffect,
   createWarningAlertEffect,
   createInfoAlertEffect,
-  type ShowAlertEffect,
-} from './domain/fc/show-alert-effect';
+} from './lib/create-alert-effect';
+export type { ShowAlertEffect } from './domain/fc/show-alert-effect';
 export type { AppAction } from './domain/fc/action';
 export { appReducer } from './domain/fc/reducer';
