@@ -416,6 +416,33 @@ reset. A destroy effect stops the list. Destroy is synchronous and idempotent,
 including calls from cleanup. State remains readable. Later reset and dispatch
 calls do nothing. Other stores keep their own signals.
 
+### Effect pipelines
+
+Use `effectPipeline(signal)` when a handler needs several steps. Each step
+receives the resolved value of the previous one. Calling `run()` starts the
+first step immediately and returns a `Promise<void>`.
+
+```ts
+import { effectPipeline } from '@gost-kit/common';
+
+const loadStatus = (signal: AbortSignal) => {
+  return effectPipeline(signal)
+    .step(() => getStatus({ signal }))
+    .step(mapStatus)
+    .step((status) => dispatch('jobs/UpdateStatus', status))
+    .run();
+};
+```
+
+The pipeline checks the signal before each step. An abort skips remaining
+steps. A step already running must use the signal itself to stop early.
+A thrown error or rejected promise rejects `run()`. Await it in the handler
+so the store can report failures while the effect is current.
+
+The API effector uses this sequence for the request, response processing,
+shared failure action and local callback. If the shared action ends the
+session, the local callback is skipped for an expired effect.
+
 ### Custom effects and migration
 
 Existing effects now lose their ability to dispatch after a page reset.

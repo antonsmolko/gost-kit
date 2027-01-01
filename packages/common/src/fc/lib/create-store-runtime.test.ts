@@ -547,3 +547,32 @@ test('reset between the success callback and dispatch drops the returned action'
 
   expect(store.onError).not.toHaveBeenCalled();
 });
+
+test('a failed API delivery step reaches the store error reporter once', async () => {
+  const store = setup();
+  const problem = new Error('Invalid callback');
+
+  store.onSuccess.mockImplementation(() => {
+    throw problem;
+  });
+
+  const pending = store.load();
+
+  store.requests[0].respond(
+    Response.json({
+      id: 1,
+      name: 'Ada',
+    }),
+  );
+
+  await pending;
+
+  expect(store.onError).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      kind: 'effect',
+      error: problem,
+    }),
+  );
+
+  expect(store.failed).not.toHaveBeenCalled();
+});

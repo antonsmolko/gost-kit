@@ -44,3 +44,5 @@ export type { ResetLifetime } from './types/reset-lifetime';
 export type { EffectContext } from './types/effect-context';
 export type { ResetParameters } from './types/reset-parameters';
 export { createStoreRuntime } from './lib/create-store-runtime';
+export type { EffectPipeline } from './types/effect-pipeline';
+export { effectPipeline } from './lib/effect-pipeline';

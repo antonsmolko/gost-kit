@@ -5,7 +5,12 @@ import type { ApiOperation } from '../../types/api-operation';
 import type { ApiEffectorOptions } from '../../types/api-effector-options';
 import { guard, throwError } from '../../../shared';
 import type { ApiEffect, ApiEffectFields } from './effect';
-import { define, type Trigger, type EffectorHandlers } from '../../../fc';
+import {
+  define,
+  effectPipeline,
+  type Trigger,
+  type EffectorHandlers,
+} from '../../../fc';
 import { runResponsePipeline } from '../../lib/run-response-pipeline';
 
 export const createApiEffector = <
@@ -33,77 +38,81 @@ export const createApiEffector = <
       } = effect;
       const { method, url } = operation;
 
-      if (signal?.aborted) {
-        return;
-      }
-
-      // The effect union validates method/url/init together. Its dynamic dispatch
-      // cannot retain one concrete endpoint's generics; erase only this adapter.
-      const response = await (
-        api.request as (
-          method: ApiMethod,
-          url: string,
-          init: object,
-        ) => Promise<ApiResult<unknown>>
-      )(method, url, {
-        ...init,
-        signal,
-      });
-
-      if (signal?.aborted) {
-        return;
-      }
-
-      const result = await runResponsePipeline(response, operation);
-
-      if (signal?.aborted) {
-        return;
-      }
-
-      if (result.type === 'ok') {
-        if (onSuccess) {
-          // The public effect correlates this callback with the operation's
-          // mapped data. Only the dynamic payload loses that correlation here.
-          await dispatch(onSuccess(result.data as never));
-        }
-
-        return;
-      }
-
-      try {
-        const failureAction = onApiFailure?.({
-          operation,
-          failure: result.error,
+      const request = () => {
+        // The dynamic adapter erases the endpoint generics checked by ApiEffect.
+        return (
+          api.request as (
+            method: ApiMethod,
+            url: string,
+            init: object,
+          ) => Promise<ApiResult<unknown>>
+        )(method, url, {
+          ...init,
+          signal,
         });
+      };
 
-        if (!guard.ulx(failureAction)) {
-          await dispatch(failureAction);
+      const prepareResponse = (response: ApiResult<unknown>) => {
+        return runResponsePipeline(response, operation);
+      };
+
+      const handleApiFailure = async (result: ApiResult<unknown>) => {
+        if (result.type === 'ok' || !onApiFailure) {
+          return result;
         }
-      } catch (error) {
-        throwError({
-          module: 'api/effector',
-          stage: 'onApiFailure',
-          message: 'API failure handler failed',
-          cause: {
-            error,
+
+        try {
+          const failureAction = onApiFailure({
+            operation,
             failure: result.error,
-          },
-        });
-      }
+          });
 
-      if (signal?.aborted) {
-        return;
-      }
+          if (!guard.ulx(failureAction)) {
+            await dispatch(failureAction);
+          }
+        } catch (error) {
+          throwError({
+            module: 'api/effector',
+            stage: 'onApiFailure',
+            message: 'API failure handler failed',
+            cause: {
+              error,
+              failure: result.error,
+            },
+          });
+        }
 
-      if (!onError) {
-        throw result.error;
-      }
+        return result;
+      };
 
-      const errors = result.error.errors.length
-        ? result.error.errors
-        : [defaultError];
+      const handleResult = async (result: ApiResult<unknown>) => {
+        if (result.type === 'ok') {
+          if (onSuccess) {
+            // The public effect correlates this callback with the operation's
+            // mapped data. Only the dynamic payload loses that correlation here.
+            await dispatch(onSuccess(result.data as never));
+          }
 
-      await dispatch(onError(errors, result.error));
+          return;
+        }
+
+        if (!onError) {
+          throw result.error;
+        }
+
+        const errors = result.error.errors.length
+          ? result.error.errors
+          : [defaultError];
+
+        await dispatch(onError(errors, result.error));
+      };
+
+      await effectPipeline(signal)
+        .step(request)
+        .step(prepareResponse)
+        .step(handleApiFailure)
+        .step(handleResult)
+        .run();
     },
   });
 };
