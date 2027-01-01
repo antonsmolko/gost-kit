@@ -41,3 +41,34 @@ test.each(['Thu Jan  1 00:00:00 2026', 'Thursday, 01-Jan-26 00:00:00 GMT'])(
     );
   },
 );
+
+test.each([
+  ['Sunday, 01-Jan-51 00:00:00 GMT', 'Sun, 01 Jan 2051 00:00:00 GMT', 2051],
+  ['Saturday, 01-Jan-01 00:00:00 GMT', 'Sat, 01 Jan 2101 00:00:00 GMT', 2101],
+] as const)(
+  'resolves %s relative to the response time',
+  (legacy, standard, year) => {
+    const deadline = Date.UTC(year, 0, 1);
+    const received = deadline - 60000;
+
+    expect(parseRetryAfter(legacy, received)).toBe(deadline);
+
+    expect(parseRetryAfter(standard, received)).toBe(deadline);
+  },
+);
+
+test('applies the 50-year cutoff only to RFC 850 dates', () => {
+  const received = Date.UTC(2026, 0, 1);
+
+  expect(parseRetryAfter('Wednesday, 01-Jan-76 00:00:00 GMT', received)).toBe(
+    Date.UTC(2076, 0, 1),
+  );
+
+  expect(
+    parseRetryAfter('Wednesday, 01-Jan-76 00:00:01 GMT', received),
+  ).toBeUndefined();
+
+  expect(parseRetryAfter('Wed, 01 Jan 2076 00:00:01 GMT', received)).toBe(
+    Date.UTC(2076, 0, 1, 0, 0, 1),
+  );
+});

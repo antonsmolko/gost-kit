@@ -5,31 +5,36 @@ import {
   RFC_850_DATE_PATTERN,
 } from '../constants/http-date-patterns';
 
-// Round-trip each wire format so Date cannot silently roll invalid days or hours forward.
-const matchesHttpDate = (value: string, date: Date) => {
-  const utc = date.toUTCString();
+// RFC 9110 §5.6.7: a two-digit year more than 50 years ahead is in the past.
+const parseHttpDate = (value: string, now: number) => {
+  const legacy = RFC_850_DATE_PATTERN.exec(value);
 
-  if (utc === value) {
-    return true;
+  if (legacy) {
+    const [, weekday, day, month, shortYear, time] = legacy;
+    const limit = new Date(now);
+    const lastYear = limit.getUTCFullYear() + 50;
+    const cutoff = limit.setUTCFullYear(lastYear);
+    const year = lastYear - ((lastYear - Number(shortYear)) % 100);
+    const canonical = `${weekday.slice(0, 3)}, ${day} ${month} ${year} ${time} GMT`;
+    const date = new Date(canonical);
+
+    return date.getTime() <= cutoff && date.toUTCString() === canonical
+      ? date.getTime()
+      : undefined;
   }
-
-  const [weekday, day, month, year, time] = utc.split(' ');
-  const shortDay = weekday.slice(0, 3);
 
   if (ASCTIME_DATE_PATTERN.test(value)) {
+    const date = new Date(`${value} GMT`);
+    const [weekday, , month, year, time] = date.toUTCString().split(' ');
     const paddedDay = String(date.getUTCDate()).padStart(2);
+    const canonical = `${weekday.slice(0, 3)} ${month} ${paddedDay} ${time} ${year}`;
 
-    return value === `${shortDay} ${month} ${paddedDay} ${time} ${year}`;
+    return value === canonical ? date.getTime() : undefined;
   }
 
-  if (RFC_850_DATE_PATTERN.test(value)) {
-    return (
-      value.startsWith(shortDay) &&
-      value.endsWith(`, ${day}-${month}-${year.slice(-2)} ${time} GMT`)
-    );
-  }
+  const date = new Date(value);
 
-  return false;
+  return date.toUTCString() === value ? date.getTime() : undefined;
 };
 
 export const parseRetryAfter = (
@@ -50,9 +55,7 @@ export const parseRetryAfter = (
       : undefined;
   }
 
-  const isAsctime = ASCTIME_DATE_PATTERN.test(value);
-  const date = new Date(isAsctime ? `${value} GMT` : value);
-  const deadline = date.getTime();
+  const deadline = parseHttpDate(value, now);
 
-  return deadline > now && matchesHttpDate(value, date) ? deadline : undefined;
+  return !guard.ulx(deadline) && deadline > now ? deadline : undefined;
 };
