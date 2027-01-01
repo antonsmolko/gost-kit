@@ -1,5 +1,5 @@
 import {
-  createDispatch,
+  createStoreRuntime,
   createReset,
   createPersistence,
   type PersistSaveOptions,
@@ -7,12 +7,13 @@ import {
   type Store,
   type StoreConfig,
   type Trigger,
+  type EffectTrigger,
 } from '@gost-kit/common';
 
 export const createStore = <
   TState,
   TAction extends Trigger,
-  TEffect extends Trigger,
+  TEffect extends EffectTrigger,
 >({
   persist,
   initState,
@@ -34,7 +35,11 @@ export const createStore = <
     ? createPersistence<TState>({
         persist,
         readState,
-        writeState,
+        writeState: (next) => {
+          if (!runtime.signal.aborted) {
+            writeState(next);
+          }
+        },
       })
     : undefined;
   const commit = (next: TState, options?: PersistSaveOptions) => {
@@ -44,13 +49,6 @@ export const createStore = <
 
     persistence?.save(previous, next, options);
   };
-  const dispatch = createDispatch<TState, TAction, TEffect>({
-    readState,
-    writeState: persistence ? commit : writeState,
-    reducer,
-    effector,
-    onError,
-  });
   const resetConfig = {
     initState,
     readState,
@@ -71,12 +69,24 @@ export const createStore = <
       }
     : createReset<TState>(resetConfig);
 
+  const runtime = createStoreRuntime<TState, TAction, TEffect>(
+    {
+      readState,
+      writeState: persistence ? commit : writeState,
+      reducer,
+      effector,
+      onError,
+    },
+    reset,
+  );
+
   return {
     get state() {
       return state;
     },
-    dispatch,
-    reset,
+    dispatch: runtime.dispatch,
+    reset: runtime.reset,
+    destroy: runtime.destroy,
     ...(persistence && { persistence: persistence.control }),
   };
 };

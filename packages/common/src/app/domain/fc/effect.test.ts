@@ -1,7 +1,9 @@
+import type { Store, ScopedActions } from '../../../fc';
+import type { AppAction } from './action';
 import { expect, test } from 'vitest';
 import { createApiClient } from '../../../api';
 import type { TestPaths } from '../../../api/types/api-client.test';
-import type { AppEffect } from './effect';
+import type { AppEffect, ResetEffect } from './effect';
 import { createAppEffector } from './effector';
 
 type Action = { type: 'Set'; payload: number };
@@ -48,4 +50,52 @@ const checkAppEffects = () => {
 
 test('app effect capabilities and forwarded action types are checked by tsc', () => {
   expect(checkAppEffects).toBeTypeOf('function');
+});
+
+type State = { auth: { user: string }; sidebar: boolean };
+
+const checkReset = (
+  store: Store<State, ScopedActions<{ app: AppAction<'home', State> }>>,
+) => {
+  store.reset({
+    excluded: ['auth.user'],
+    lifetime: 'session',
+  });
+
+  void store.dispatch('app/ResetAction');
+
+  void store.dispatch({
+    action: 'app/ResetAction',
+    payload: { excluded: ['sidebar'] },
+  });
+
+  void store.dispatch('app/DestroyAction');
+
+  // @ts-expect-error App termination requires destroy().
+  store.reset({ lifetime: 'app' });
+
+  // @ts-expect-error The same path check applies to actions.
+  void store.dispatch('app/ResetAction', { excluded: ['auth.missing'] });
+
+  // @ts-expect-error A destroy action does not accept reset options.
+  void store.dispatch('app/DestroyAction', { excluded: ['sidebar'] });
+
+  const valid: ResetEffect<State> = {
+    type: 'ResetEffect',
+    options: {
+      excluded: ['auth.user'],
+      lifetime: 'page',
+    },
+  };
+  const invalid: ResetEffect<State> = {
+    type: 'ResetEffect',
+    // @ts-expect-error The reducer contract rejects unknown paths.
+    options: { excluded: ['missing'] },
+  };
+
+  return [valid, invalid];
+};
+
+test('checks reset action and effect types without executing invalid calls', () => {
+  expect(checkReset).toBeTypeOf('function');
 });

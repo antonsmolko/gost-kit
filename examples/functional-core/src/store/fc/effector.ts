@@ -1,3 +1,4 @@
+import type { RootState } from '../types/state';
 import {
   createAppEffector,
   effecting,
@@ -14,7 +15,7 @@ export const createRootEffector = (
   showAlert?: AppEffectorOptions<Paths>['showAlert'],
 ): Effector<RootAction, RootEffect> => {
   return effecting(
-    createAppEffector<Paths, RootAction, 'home'>({
+    createAppEffector<Paths, RootAction, 'home', RootState>({
       api,
       navigation,
       showAlert,

@@ -115,9 +115,30 @@ TypeScript unions.
 Reset errors go to onError as `{ kind: 'reset', error }` and do not throw
 outward. Validation/factory/read failures occur before writing; a write adapter
 can already have side effects when it fails. Initial factory failures throw
-during creation, before a store exists. Reset does not cancel effects or ignore
-late responses: a later dispatch reads the post-reset state and may populate it
-again.
+during creation, before a store exists. By default, reset aborts page effects before replacing
+state. Their late dispatches are ignored even when requests keep running.
+
+Use `lifetime: 'session'` on effects such as session checks that must survive a
+page reset. Call `store.reset({ lifetime: 'session' })` on logout to cancel
+both levels. Effects with `lifetime: 'app'` live until teardown. Exclusions
+preserve data independently of lifetime. The application chooses when to
+reset, for example after a successful route guard and before page loaders.
+
+Register cleanup once in the component that owns the store.
+
+```ts
+import { onDestroy } from 'svelte';
+
+onDestroy(() => {
+  store.destroy();
+});
+```
+
+Destroy aborts all three lifetimes and stops new dispatches and resets.
+Repeated calls are safe. The last state stays readable and pending hydration
+cannot replace it. Previously queued storage writes can still finish.
+Use `app/ResetAction` and `app/DestroyAction` with the common app handlers
+for the same behavior through dispatch. See the [common lifetime guide](https://github.com/antonsmolko/gost-kit/blob/main/packages/common/README.md#effect-lifetimes).
 
 ## Persist selected fields
 

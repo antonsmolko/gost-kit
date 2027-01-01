@@ -2,7 +2,7 @@ import type { ApiClient, ApiEffectorOptions } from '../../api';
 import type { Trigger } from '../../fc';
 import type { NavigationAdapter } from '../../navigation';
 import type { AnyFn, Vdx } from '../../types';
-import type { ShowAlertEffect } from '../domain/fc/show-alert-effect';
+import type { ShowAlertEffect } from '../../alerts';
 
 export type AppEffectorOptions<
   TPaths extends object,

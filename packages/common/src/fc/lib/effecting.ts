@@ -30,12 +30,13 @@ export const effecting = <
     {},
   );
 
-  return async (effect, dispatch) => {
+  return async (effect, dispatch, context) => {
     const handler = handlers[effect.type as TEffect['type']] as Ulx<
       AsyncFn<[params: { effect: TEffect; dispatch: Dispatch<TAction> }]>
     >;
 
     await handler?.({
+      ...context,
       effect,
       dispatch,
     });

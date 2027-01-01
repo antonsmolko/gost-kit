@@ -1,4 +1,4 @@
-import type { ShowAlertEffect } from '../domain/fc/show-alert-effect';
+import type { ShowAlertEffect } from '../../alerts';
 
 const createAlertFactory = (type: ShowAlertEffect['payload']['type']) => {
   return (message: string): ShowAlertEffect => {

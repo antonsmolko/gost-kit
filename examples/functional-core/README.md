@@ -91,7 +91,7 @@ both scopes for the store.
 
 ```ts
 type RootAction = ScopedActions<{
-  app: AppAction<'home'> | ShowAlertAction;
+  app: AppAction<'home', RootState> | ShowAlertAction;
   users: UserAction;
 }>;
 ```
@@ -108,8 +108,8 @@ provides the entire current root state, including other features, auth and globa
 configuration when present. Both state inputs are deeply readonly at compile time.
 The handler returns complete `UserState`, not `RootState`. Its inferred result is
 checked for extra state keys without a return annotation.
-`RootEffect` uses the library's `AppEffect<Paths, RootAction, 'home'>`.
-`createAppEffector` handles API requests, navigation, forwarded actions and
+`RootEffect` uses the library's `AppEffect<Paths, RootAction, 'home', RootState>`.
+`createAppEffector` handles API requests, navigation, reset, destruction, forwarded actions and
 alerts. The example supplies `showAlert` at store creation.
 
 In `src/store/fc/reducer.ts`, `appHandlers` extends the library's `appReducer`

@@ -50,6 +50,24 @@ describe('effect creation', () => {
     const rootEffect: ApiEffect<TestPaths, SuccessAction | ErrorAction> =
       effect;
 
+    const options = {
+      params: { path: { id: 1 } },
+      body: { name: 'Ada' },
+      defaultError: fallback,
+      signal: new AbortController().signal,
+    };
+
+    // @ts-expect-error Only the store supplies the effect signal.
+    createApiEffect(operation, options);
+
+    const manual: typeof rootEffect = {
+      ...effect,
+      // @ts-expect-error Manual effects cannot override the store signal either.
+      signal: options.signal,
+    };
+
+    void manual;
+
     // @ts-expect-error missing required body
     createApiEffect(operation, {
       params: { path: { id: 1 } },

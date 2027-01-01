@@ -7,13 +7,14 @@ import {
 } from '../../../fc';
 import type { NavigateEffect } from '../../../navigation';
 import type { AppEffectorOptions } from '../../types/app-effector-options';
-import type { ShowAlertEffect } from './show-alert-effect';
-import type { AppEffect } from './effect';
+import type { ShowAlertEffect } from '../../../alerts';
+import type { AppEffect, ResetEffect, DestroyEffect } from './effect';
 
 export const createAppEffector = <
   TPaths extends object,
   TAction extends Trigger,
   TTarget = never,
+  TState = unknown,
 >({
   api,
   navigation,
@@ -23,9 +24,25 @@ export const createAppEffector = <
   const handlers: EffectorHandlers<TAction, ApiEffect<TPaths, TAction>> &
     EffectorHandlers<
       TAction,
-      DispatchActionEffect<TAction> | NavigateEffect<TTarget> | ShowAlertEffect
+      | DispatchActionEffect<TAction>
+      | NavigateEffect<TTarget>
+      | ShowAlertEffect
+      | ResetEffect<TState>
+      | DestroyEffect
     > = {
     ...createApiEffector<TPaths, TAction>(api, { onApiFailure }),
+    ResetEffect: async ({ effect, reset }) => {
+      if (!reset) {
+        throw new TypeError('ResetEffect requires a store runtime');
+      }
+      reset(effect.options);
+    },
+    DestroyEffect: async ({ destroy }) => {
+      if (!destroy) {
+        throw new TypeError('DestroyEffect requires a store runtime');
+      }
+      destroy();
+    },
     DispatchActionEffect: async ({ effect, dispatch }) => {
       await dispatch(effect.action);
     },
@@ -45,7 +62,10 @@ export const createAppEffector = <
 
   // Each table is checked above. TypeScript cannot equate the intersection of
   // generic handler tables with the table mapped over their combined effect union.
-  return define.effector<TAction, AppEffect<TPaths, TAction, TTarget>>(
-    handlers as EffectorHandlers<TAction, AppEffect<TPaths, TAction, TTarget>>,
+  return define.effector<TAction, AppEffect<TPaths, TAction, TTarget, TState>>(
+    handlers as EffectorHandlers<
+      TAction,
+      AppEffect<TPaths, TAction, TTarget, TState>
+    >,
   );
 };

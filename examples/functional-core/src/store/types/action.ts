@@ -1,3 +1,4 @@
+import type { RootState } from './state';
 import type {
   AppAction,
   ScopedActions,
@@ -11,6 +12,6 @@ type ShowAlertAction = {
 };
 
 export type RootAction = ScopedActions<{
-  app: AppAction<'home'> | ShowAlertAction;
+  app: AppAction<'home', RootState> | ShowAlertAction;
   users: UserAction;
 }>;

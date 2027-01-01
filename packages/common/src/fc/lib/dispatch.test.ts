@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { createDispatch } from './dispatch';
+import { createStoreRuntime } from './create-store-runtime';
 import { createReset } from './create-reset';
 import { reducing } from './reducing';
 import type { StoreConfig } from '../types/store-config';
@@ -26,24 +27,28 @@ const createTestStore = <
   const writeState = (next: TState) => {
     state = next;
   };
-  const dispatch = createDispatch({
-    ...handlers,
-    readState,
-    writeState,
-    onError,
-  });
-
-  return {
-    get state() {
-      return state;
+  const runtime = createStoreRuntime<TState, TAction, TEffect>(
+    {
+      ...handlers,
+      readState,
+      writeState,
+      onError,
     },
-    dispatch,
-    reset: createReset({
+    createReset<TState>({
       initState,
       readState,
       writeState,
       onError,
     }),
+  );
+
+  return {
+    get state() {
+      return state;
+    },
+    dispatch: runtime.dispatch,
+    reset: runtime.reset,
+    destroy: runtime.destroy,
   };
 };
 

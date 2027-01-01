@@ -6,11 +6,11 @@ export const logEffector = <TAction extends Trigger, TEffect extends Trigger>(
   effector: Effector<TAction, TEffect>,
   config?: LogConfig,
 ): Effector<TAction, TEffect> => {
-  return async (effect, dispatch) => {
+  return async (...args) => {
     if (config?.isEnabled) {
-      logInfoAsync({ trigger: effect });
+      logInfoAsync({ trigger: args[0] });
     }
 
-    await effector(effect, dispatch);
+    await effector(...args);
   };
 };

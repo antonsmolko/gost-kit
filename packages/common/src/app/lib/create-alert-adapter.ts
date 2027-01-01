@@ -1,5 +1,5 @@
 import type { AnyFn, Vdx } from '../../types';
-import type { ShowAlertEffect } from '../domain/fc/show-alert-effect';
+import type { ShowAlertEffect } from '../../alerts';
 
 type Alert = ShowAlertEffect['payload'];
 type OnClose = AnyFn<[], void>;
