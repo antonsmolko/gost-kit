@@ -338,7 +338,115 @@ Reset failures go to onError as `{ kind: 'reset', error }`, without an action,
 and do not throw outward. Factory/read/validation failures occur before writing;
 a write adapter can already have side effects when it throws. Without onError,
 the console reporter is used. Narrow StoreError by kind before accessing action
-or effect. Reset does not cancel requests or suppress late dispatches.
+or effect. The store wraps this state operation with lifetime management.
+
+## Effect lifetimes
+
+A store owns three abort signals. Each effect uses the current signal for its
+`lifetime` when execution starts. The default is `page`.
+
+| Boundary                               | Work that stops  | Work that continues |
+| -------------------------------------- | ---------------- | ------------------- |
+| `store.reset()`                        | Page             | Session and app     |
+| `store.reset({ lifetime: 'session' })` | Page and session | App                 |
+| `store.destroy()`                      | All three        | None                |
+
+The application chooses these boundaries. Reset after a page guard succeeds,
+before starting loaders. End a session on confirmed expiry, logout or a change
+of user. A network failure alone need not end the session. `excluded` only
+preserves state. Keeping a field does not keep its page effects alive.
+
+Set the lifetime on each use of an operation. For example, a session check
+can survive navigation while a password reset form uses the default.
+
+```ts
+createApiEffect(checkSession, {
+  lifetime: 'session',
+  defaultError,
+  onSuccess,
+  onError,
+});
+```
+
+The API effector combines the store signal with an explicit request signal
+using `AbortSignal.any` when both exist. After the store ends the lifetime,
+the effector skips outstanding success, shared failure and local error
+callbacks, even when a transport ignores cancellation or mapping finishes
+late. A caller signal alone retains the existing request error semantics.
+The low-level client's `onFailure` observer is independent of store delivery.
+Aborting a request cannot undo a server mutation. No POST is retried.
+Requests within a single lifetime still run concurrently.
+
+### Reset and destroy through actions
+
+Use `AppAction<RouteName, RootState>` and
+`AppEffect<Paths, RootAction, RouteName, RootState>` with `appReducer` and
+`createAppEffector<Paths, RootAction, RouteName, RootState>`. The state
+parameter enables typed exclusions. With no state parameter, omit exclusions.
+
+```ts
+void store.dispatch('app/ResetAction', { excluded: ['auth.user', 'sidebar'] });
+// The new page can read store.state here, before awaiting dispatch.
+await store.dispatch('app/ResetAction', {
+  lifetime: 'session',
+  excluded: ['sidebar'],
+});
+await store.dispatch('app/DestroyAction');
+```
+
+A reducer can also return the effects directly. The reset depth lives in
+`options.lifetime`. The next effect starts with the updated state and a fresh
+page signal.
+
+```ts
+ReceiveLogoutSuccess: () => ({
+  effects: [
+    createResetEffect({ lifetime: 'session', excluded: ['sidebar'] }),
+    { type: 'NavigateEffect', target: 'login' },
+  ],
+}),
+Dispose: () => ({ effects: createDestroyEffect() }),
+```
+
+`createResetEffect()` and `dispatch('app/ResetAction')` both perform a page
+reset. A destroy effect stops the list. Destroy is synchronous and idempotent,
+including calls from cleanup. State remains readable. Later reset and dispatch
+calls do nothing. Other stores keep their own signals.
+
+### Custom effects and migration
+
+Existing effects now lose their ability to dispatch after a page reset.
+Mark longer work explicitly, for example
+`{ type: 'PollingEffect', lifetime: 'app' }`. Declare `lifetime?: Lifetime`
+on your custom effect type. Use the handler's dispatch for results. Check the
+signal before external side effects and release resources on abort.
+
+```ts
+PollingEffect: async ({ signal, dispatch }) => {
+  if (!signal || signal.aborted) {
+    return;
+  }
+
+  const timer = setInterval(() => {
+    void dispatch('jobs/Poll');
+  }, 5000);
+  const unsubscribe = subscribeToUpdates(() => {
+    void dispatch('jobs/Refresh');
+  });
+
+  signal.addEventListener('abort', () => {
+    clearInterval(timer);
+    unsubscribe();
+  }, { once: true });
+},
+```
+
+The store cannot stop arbitrary promises, undo an external call or protect
+an independently captured store dispatch. Dispatch still waits for started
+handlers to settle. Use `createStoreRuntime(dispatchConfig, reset)` for a
+custom shell and expose its `dispatch`, `reset` and `destroy`. Forward the
+third argument of a wrapped effector to the inner effector. The lower-level
+`createDispatch` and direct handler calls have no store lifetime by themselves.
 
 ## Persistence adapters
 
@@ -849,13 +957,17 @@ import {
   reducing,
   type AppAction,
   type Dispatch,
-  type NavigateEffect,
+  type AppEffect,
   type ScopedActions,
 } from '@gost-kit/common';
 
 type RouteName = keyof typeof routes;
 type RootAction = ScopedActions<{ app: AppAction<RouteName> }>;
-const reducer = reducing<RootState, RootAction, NavigateEffect<RouteName>>({
+const reducer = reducing<
+  RootState,
+  RootAction,
+  AppEffect<Paths, RootAction, RouteName>
+>({
   app: appReducer,
 });
 
@@ -872,7 +984,7 @@ Business reducers can return `NavigateEffect` directly.
 ### Application effects
 
 `AppEffect<Paths, RootAction, NavigationTarget>` combines `ApiEffect`,
-`DispatchActionEffect`, `NavigateEffect` and `ShowAlertEffect`. `createAppEffector` provides their
+`DispatchActionEffect`, `NavigateEffect`, `ResetEffect`, `DestroyEffect` and `ShowAlertEffect`. `createAppEffector` provides their
 handler table through one connection point:
 
 ```ts
@@ -1033,8 +1145,7 @@ action's dispatch interrupt effect execution: the local `onError` is not called.
 The store's existing effect-error reporter receives an Error with an
 `[api/effector] [onApiFailure]` prefix and `cause: { error, failure }`, preserving
 both the thrown exception and the original API failure, including failures from
-response validation/mapping. These hooks do
-not implement retries, cancellation or stale-response protection.
+response validation/mapping. Store lifetime checks run before these effect callbacks and again after the shared action settles.
 
 ### Error logging
 

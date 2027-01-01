@@ -539,7 +539,7 @@ test('does not change state or notify consumers if a reset factory fails', () =>
   }
 });
 
-test('allows an already pending effect to dispatch against the reset state', async () => {
+test('blocks late delivery from a pending page effect after reset', async () => {
   const gate = Promise.withResolvers<void>();
 
   type Action = { type: 'StartAction' } | { type: 'CompleteAction' };
@@ -582,7 +582,7 @@ test('allows an already pending effect to dispatch against the reset state', asy
 
   await pending;
 
-  expect(store.state.counter).toBe(1);
+  expect(store.state.counter).toBe(0);
 
   expect(settled).toBe(true);
 });
@@ -657,6 +657,31 @@ describe('selective persistence', () => {
     },
     user: { page: 3 },
   };
+
+  test('destroy prevents pending hydration from replacing the last state', async () => {
+    const pending = Promise.withResolvers<string>();
+    const store = setup({
+      get: () => {
+        return pending.promise;
+      },
+      set: vi.fn(),
+      remove: vi.fn(),
+    });
+    const before = store.state;
+
+    store.destroy();
+
+    pending.resolve(
+      JSON.stringify({
+        version: 1,
+        data: { page: 7 },
+      }),
+    );
+
+    await store.persistence?.ready;
+
+    expect(store.state).toBe(before);
+  });
 
   test('round trips selected fields and ignores extra data, including nested siblings', async () => {
     const { storage, data } = memory();
@@ -843,4 +868,49 @@ describe('selective persistence', () => {
 
     expect(third.state).toEqual(initState());
   });
+});
+
+test('session reset is synchronous and destroy blocks later store updates', async () => {
+  type Effect = { type: 'Watch'; lifetime: 'session' };
+
+  const cleanup = vi.fn();
+  const store = createStore<CounterState, CounterAction, Effect>({
+    initState: () => {
+      return { counter: 0 };
+    },
+    reducer: (_, action) => {
+      return {
+        state: action.payload,
+        effects: [
+          {
+            type: 'Watch',
+            lifetime: 'session',
+          },
+        ],
+      };
+    },
+    effector: async (_, __, context) => {
+      context?.signal.addEventListener('abort', cleanup);
+    },
+  });
+
+  await store.dispatch('root/SetCounterAction', { counter: 7 });
+
+  store.reset({ excluded: ['counter'] });
+
+  expect(store.state.counter).toBe(7);
+
+  expect(cleanup).not.toHaveBeenCalled();
+
+  store.reset({ lifetime: 'session' });
+
+  expect(store.state.counter).toBe(0);
+
+  expect(cleanup).toHaveBeenCalledTimes(1);
+
+  store.destroy();
+
+  await store.dispatch('root/SetCounterAction', { counter: 10 });
+
+  expect(store.state.counter).toBe(0);
 });

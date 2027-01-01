@@ -19,10 +19,12 @@ export const createApiEffector = <
     TAction,
     ApiEffectFields<ApiOperation, never, TAction>
   >({
-    ApiEffect: async ({ effect, dispatch }) => {
+    ApiEffect: async ({ effect, dispatch, signal }) => {
       const {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Omit the effect discriminator from native request options.
         type,
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Lifetime belongs to the store.
+        lifetime,
         operation,
         defaultError,
         onSuccess,
@@ -30,6 +32,16 @@ export const createApiEffector = <
         ...init
       } = effect;
       const { method, url } = operation;
+
+      if (signal?.aborted) {
+        return;
+      }
+
+      if (signal) {
+        init.signal = init.signal
+          ? AbortSignal.any([signal, init.signal])
+          : signal;
+      }
 
       // The effect union validates method/url/init together. Its dynamic dispatch
       // cannot retain one concrete endpoint's generics; erase only this adapter.
@@ -40,7 +52,16 @@ export const createApiEffector = <
           init: object,
         ) => Promise<ApiResult<unknown>>
       )(method, url, init);
+
+      if (signal?.aborted) {
+        return;
+      }
+
       const result = await runResponsePipeline(response, operation);
+
+      if (signal?.aborted) {
+        return;
+      }
 
       if (result.type === 'ok') {
         if (onSuccess) {
@@ -71,6 +92,10 @@ export const createApiEffector = <
             failure: result.error,
           },
         });
+      }
+
+      if (signal?.aborted) {
+        return;
       }
 
       if (!onError) {

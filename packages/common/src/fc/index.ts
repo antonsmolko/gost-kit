@@ -38,3 +38,7 @@ export type { Tables } from './types/tables';
 export type { Trigger } from './types/trigger';
 export type { Unique } from './types/unique';
 export type { DispatchActionEffect } from './types/dispatch-action-effect';
+export type { Lifetime } from './types/lifetime';
+export type { EffectContext } from './types/effect-context';
+export type { ResetParameters } from './types/reset-parameters';
+export { createStoreRuntime } from './lib/create-store-runtime';

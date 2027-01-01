@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { reducing, type ScopedActions } from '../../../fc';
-import type { NavigateEffect } from '../../../navigation';
+import type { AppEffect } from './effect';
 import type { AppAction } from './action';
 import { appReducer } from './reducer';
 
@@ -8,7 +8,11 @@ type RouteName = 'home' | 'staff';
 type Action = ScopedActions<{ app: AppAction<RouteName> }>;
 
 const state = Object.freeze({ email: 'ada@example.test' });
-const reducer = reducing<typeof state, Action, NavigateEffect<RouteName>>({
+const reducer = reducing<
+  typeof state,
+  Action,
+  AppEffect<object, Action, RouteName>
+>({
   app: appReducer,
 });
 
