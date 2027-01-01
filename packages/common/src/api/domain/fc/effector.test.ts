@@ -1408,6 +1408,10 @@ test('a countdown leaves subsequent requests and their error handlers intact', a
       onApiFailure,
     });
     const deadline = Date.now() + 60000;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const leave = retry.subscribe(operation, () => {
+      throw new Error('Subscriber failed');
+    });
 
     await run({
       effect,
@@ -1420,6 +1424,14 @@ test('a countdown leaves subsequent requests and their error handlers intact', a
       errors: [],
       retryAt: deadline,
     });
+
+    leave();
+
+    expect(log).toHaveBeenCalledOnce();
+
+    expect(onApiFailure).toHaveBeenCalledOnce();
+
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ action: 'root/Failed' });
 
     expect(retry.remaining(operation)).toBe(60);
 
@@ -1448,6 +1460,8 @@ test('a countdown leaves subsequent requests and their error handlers intact', a
 
     expect(fetch).toHaveBeenCalledTimes(2);
   } finally {
+    vi.restoreAllMocks();
+
     vi.useRealTimers();
   }
 });

@@ -1,3 +1,4 @@
+import { reportError } from '../../logger';
 import { guard } from '../../shared';
 import type { Noop, Ulx } from '../../types';
 import type { ApiOperation } from '../types/api-operation';
@@ -5,7 +6,7 @@ import type { ApiOperation } from '../types/api-operation';
 // One manager per store. The operation definition itself is the key.
 export const createRetryManager = () => {
   const deadlines = new WeakMap<ApiOperation, number>();
-  const observers = new Set<(now: number) => number>();
+  const observers = new Set<{ operation: ApiOperation; notify: Noop }>();
   let timer: Ulx<ReturnType<typeof setTimeout>>;
 
   const delay = (operation: ApiOperation, now: number) => {
@@ -29,8 +30,8 @@ export const createRetryManager = () => {
     const now = Date.now();
     let next = Infinity;
 
-    observers.forEach((observe) => {
-      const ms = observe(now);
+    observers.forEach(({ operation }) => {
+      const ms = delay(operation, now);
 
       if (ms > 0) {
         next = Math.min(next, ms % 1000 || 1000);
@@ -42,6 +43,20 @@ export const createRetryManager = () => {
     if (Number.isFinite(next)) {
       timer = setTimeout(refresh, next);
     }
+
+    // A subscriber may record a new deadline or unsubscribe. Its schedule wins.
+    observers.forEach(({ notify }) => {
+      try {
+        notify();
+      } catch (cause) {
+        reportError({
+          module: 'api/retry',
+          stage: 'notify',
+          message: 'Retry subscriber failed',
+          cause,
+        });
+      }
+    });
   };
 
   const record = (operation: ApiOperation, retryAt: number) => {
@@ -61,25 +76,25 @@ export const createRetryManager = () => {
   const subscribe = (operation: ApiOperation, update: Noop) => {
     let seconds = remaining(operation);
 
-    const observe = (now: number) => {
-      const ms = delay(operation, now);
-      const next = Math.ceil(ms / 1000);
+    const observer = {
+      operation,
+      notify: () => {
+        const next = remaining(operation);
 
-      if (next !== seconds) {
-        seconds = next;
+        if (next !== seconds) {
+          seconds = next;
 
-        update();
-      }
-
-      return ms;
+          update();
+        }
+      },
     };
 
-    observers.add(observe);
+    observers.add(observer);
 
     refresh();
 
     return () => {
-      observers.delete(observe);
+      observers.delete(observer);
 
       refresh();
     };

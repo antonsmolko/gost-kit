@@ -14,6 +14,9 @@ test.each([
 });
 
 test.each([
+  'Friday, 31-Feb-27 12:00:00 GMT',
+  'Fri Feb 31 12:00:00 2027',
+  'Thu Jan  1 24:00:00 2099',
   null,
   '',
   '0',
@@ -29,3 +32,12 @@ test.each([
 ])('ignores unusable delay %s', (value) => {
   expect(parseRetryAfter(value, now)).toBeUndefined();
 });
+
+test.each(['Thu Jan  1 00:00:00 2026', 'Thursday, 01-Jan-26 00:00:00 GMT'])(
+  'accepts a valid single-digit day in %s',
+  (value) => {
+    expect(parseRetryAfter(value, Date.UTC(2025, 11, 31))).toBe(
+      Date.UTC(2026, 0, 1),
+    );
+  },
+);
