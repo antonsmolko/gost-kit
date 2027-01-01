@@ -1,6 +1,11 @@
 import type { ResetLifetime } from '../types/reset-lifetime';
 import type { EffectLifetime } from '../types/effect-lifetime';
 
+export type CapturedLifetime = {
+  signal: AbortSignal;
+  isCurrent: () => boolean;
+};
+
 export const createEffectLifetimes = () => {
   const controllers = {
     page: new AbortController(),
@@ -8,7 +13,7 @@ export const createEffectLifetimes = () => {
     app: new AbortController(),
   };
 
-  const signal = controllers.app.signal;
+  const { signal } = controllers.app;
 
   const destroy = () => {
     if (signal.aborted) {
@@ -29,7 +34,7 @@ export const createEffectLifetimes = () => {
     }
 
     // Retire both generations before any abort listener can dispatch.
-    const page = controllers.page;
+    const { page } = controllers;
     const session = depth === 'session' ? controllers.session : undefined;
 
     controllers.page = new AbortController();
@@ -43,7 +48,7 @@ export const createEffectLifetimes = () => {
     session?.abort();
   };
 
-  const capture = (lifetime: EffectLifetime = 'page') => {
+  const capture = (lifetime: EffectLifetime = 'page'): CapturedLifetime => {
     const current = controllers[lifetime];
 
     return {

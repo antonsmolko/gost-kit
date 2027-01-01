@@ -8,6 +8,7 @@ import {
   type AppAction,
   type AppEffect,
 } from '../../app';
+import type { EffectContext } from '../types/effect-context';
 import type { EffectLifetime } from '../types/effect-lifetime';
 import type { Dispatch } from '../types/dispatch';
 import type { ScopedActions } from '../types/scoped-actions';
@@ -91,7 +92,7 @@ const setup = () => {
     return { action: 'root/Failed' } as const;
   });
   const poll =
-    vi.fn<(signal: AbortSignal, dispatch: Dispatch<Action>) => void>();
+    vi.fn<(access: EffectContext & { dispatch: Dispatch<Action> }) => void>();
   const effector: Effector<Action, Effect> = effecting(
     createAppEffector<TestPaths, Action, 'login', State>({
       api,
@@ -102,11 +103,16 @@ const setup = () => {
       },
     }),
     define.effector<Action, Extract<Effect, { type: 'Poll' }>>({
-      Poll: async ({ signal, dispatch }) => {
-        if (!signal) {
-          throw new Error('Missing signal');
+      Poll: async ({ signal, dispatch, reset, destroy }) => {
+        if (!signal || !reset || !destroy) {
+          throw new Error('Missing effect context');
         }
-        poll(signal, dispatch);
+        poll({
+          dispatch,
+          signal,
+          reset,
+          destroy,
+        });
       },
     }),
   );
@@ -225,7 +231,7 @@ test.each(['direct', 'action', 'effect'] as const)(
       store.destroy();
     });
 
-    store.poll.mockImplementation((signal) => {
+    store.poll.mockImplementation(({ signal }) => {
       signal.addEventListener('abort', cleanup);
     });
 
@@ -263,7 +269,7 @@ test.each(['direct', 'action', 'effect'] as const)(
 
     await store.run({ type: 'Poll' });
 
-    await store.poll.mock.calls[0][1]('root/Received', 'late');
+    await store.poll.mock.calls[0][0].dispatch('root/Received', 'late');
 
     expect(store.readState().name).toBe('before');
 
@@ -273,7 +279,7 @@ test.each(['direct', 'action', 'effect'] as const)(
 
     expect(store.navigate).not.toHaveBeenCalled();
 
-    expect(other.poll.mock.calls[0][0].aborted).toBe(false);
+    expect(other.poll.mock.calls[0][0].signal.aborted).toBe(false);
 
     await other.dispatch('root/Received', 'alive');
 
@@ -328,15 +334,15 @@ test.each(['page', 'session', 'app'] as const)(
     ).toEqual(expected);
 
     expect(
-      store.poll.mock.calls.map(([signal]) => {
+      store.poll.mock.calls.map(([{ signal }]) => {
         return signal.aborted;
       }),
     ).toEqual(expected);
 
-    const deliveries = store.poll.mock.calls.map(([, deliver], index) => {
+    const deliveries = store.poll.mock.calls.map(([{ dispatch }], index) => {
       const before = store.readState().name;
 
-      const delivery = deliver('root/Received', String(index));
+      const delivery = dispatch('root/Received', String(index));
 
       expect(store.readState().name).toBe(
         expected[index] ? before : String(index),
@@ -575,4 +581,59 @@ test('a failed API delivery step reaches the store error reporter once', async (
   );
 
   expect(store.failed).not.toHaveBeenCalled();
+});
+
+test('old page cannot reset the next page or destroy its store', async () => {
+  const store = setup();
+
+  await store.run({ type: 'Poll' });
+
+  store.reset();
+
+  await store.dispatch('root/Received', 'new');
+
+  await store.run({ type: 'Poll' });
+
+  const [[previous], [current]] = store.poll.mock.calls;
+
+  previous.reset({ lifetime: 'session' });
+
+  previous.destroy();
+
+  expect(store.readState().name).toBe('new');
+
+  expect(current.signal.aborted).toBe(false);
+
+  expect(store.signal.aborted).toBe(false);
+
+  current.reset();
+
+  expect(store.readState().name).toBe('initial');
+
+  expect(store.onError).not.toHaveBeenCalled();
+});
+
+test('session access survives a page reset and expires on session reset', async () => {
+  const store = setup();
+
+  await store.run({
+    type: 'Poll',
+    lifetime: 'session',
+  });
+
+  store.reset();
+
+  await store.dispatch('root/Received', 'new');
+
+  const previous = store.poll.mock.calls[0][0];
+
+  previous.reset({ lifetime: 'session' });
+
+  expect(store.readState().name).toBe('initial');
+
+  previous.destroy();
+
+  expect(store.signal.aborted).toBe(false);
+
+  expect(store.onError).not.toHaveBeenCalled();
 });

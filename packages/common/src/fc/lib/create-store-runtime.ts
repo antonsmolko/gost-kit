@@ -1,11 +1,12 @@
 import type { DispatchConfig } from '../types/dispatch-config';
-import type { Dispatch } from '../types/dispatch';
+import type { Effector } from '../types/effector';
 import type { EffectTrigger } from '../types/effect-trigger';
 import type { Reset } from '../types/reset';
-import type { ResetOptions } from '../types/reset-options';
+import type { EffectContext } from '../types/effect-context';
 import type { Trigger } from '../types/trigger';
 import { createDispatch } from './dispatch';
 import { createEffectLifetimes } from './create-effect-lifetimes';
+import { createStoreAccess } from './create-store-access';
 
 export const createStoreRuntime = <
   TState,
@@ -18,7 +19,7 @@ export const createStoreRuntime = <
   const lifetimes = createEffectLifetimes();
   const { signal: destroyed, destroy } = lifetimes;
 
-  const reset: Reset<TState> = (options) => {
+  const resetState: Reset<TState> = (options) => {
     lifetimes.reset(options?.lifetime);
 
     if (!destroyed.aborted) {
@@ -26,53 +27,43 @@ export const createStoreRuntime = <
     }
   };
 
-  const run = createDispatch<TState, TAction, TEffect>({
-    ...config,
-    effector: async (effect, dispatch) => {
-      if (destroyed.aborted) {
-        return;
-      }
+  const executeEffect: Effector<TAction, TEffect> = async (
+    effect,
+    dispatch,
+  ) => {
+    // Capture at invocation: a preceding ResetEffect can replace the signal.
+    const lifetime = lifetimes.capture(effect.lifetime);
 
-      // Capture at invocation: a preceding ResetEffect can replace the signal.
-      const { signal, isCurrent } = lifetimes.capture(effect.lifetime);
-      const deliver: Dispatch<TAction> = async (...args) => {
-        if (isCurrent()) {
-          await dispatch(...args);
-        }
-      };
+    if (!lifetime.isCurrent()) {
+      return;
+    }
 
-      try {
-        await effector(effect, deliver, {
-          signal,
-          reset: (options) => {
-            if (isCurrent()) {
-              // The action/effect union checks paths before the shared handler erases TState.
-              reset(options as ResetOptions<TState>);
-            }
-          },
-          destroy: () => {
-            if (isCurrent()) {
-              destroy();
-            }
-          },
-        });
-      } catch (error) {
-        if (isCurrent()) {
-          throw error;
-        }
+    const { dispatch: effectDispatch, ...context } = createStoreAccess(
+      lifetime,
+      dispatch,
+      resetState,
+      destroy,
+    );
+
+    try {
+      // The action/effect union checks reset paths before EffectContext erases TState.
+      await effector(effect, effectDispatch, context as EffectContext);
+    } catch (error) {
+      if (lifetime.isCurrent()) {
+        throw error;
       }
-    },
-  });
-  const dispatch: Dispatch<TAction> = async (...args) => {
-    if (!destroyed.aborted) {
-      await run(...args);
     }
   };
 
-  return {
+  const dispatch = createDispatch<TState, TAction, TEffect>({
+    ...config,
+    effector: executeEffect,
+  });
+
+  return createStoreAccess(
+    lifetimes.capture('app'),
     dispatch,
-    reset,
+    resetState,
     destroy,
-    signal: destroyed,
-  };
+  );
 };
