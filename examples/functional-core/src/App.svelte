@@ -1,9 +1,12 @@
 <script lang="ts">
   import UserForm from './UserForm.svelte';
   import GlobalAlert from './GlobalAlert.svelte';
-  import { rootStore } from './store/root';
+  import { provideRetry } from '@gost-kit/svelte';
+  import { rootRetry, rootStore } from './store/root';
 
   const root = rootStore();
+
+  provideRetry(rootRetry);
 
   const handleHome = () => {
     void root.dispatch('app/NavigateAction', { target: 'home' });

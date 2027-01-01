@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest';
-import { createApiClient } from '@gost-kit/common';
+import { createApiClient, createRetryManager } from '@gost-kit/common';
 import type { Paths } from '../api/paths';
 import type { UserDto } from '../features/user/data/dto/user-dto';
+import { loadUser } from '../features/user/data/api/load-user';
 import { createRootStore } from './root';
 import { createSyntheticApi } from '../api/create-synthetic-api';
 import type { User } from '../features/user/domain/entities/user';
@@ -183,4 +184,27 @@ test('store onError logs a formatted module and stage with failure context', asy
   } finally {
     output.mockRestore();
   }
+});
+
+test('direct dispatch still sends a request during the UI countdown', async () => {
+  const request = vi.fn(async () => {
+    return userDto;
+  });
+  const api = createSyntheticApi(request);
+  const retry = createRetryManager();
+  const root = createRootStore(api, retry);
+
+  await root.dispatch('users/SetEmailAction', { email: 'limit@example.test' });
+
+  await root.dispatch('users/LoadAction');
+
+  expect(retry.remaining(loadUser)).toBeGreaterThan(0);
+
+  await root.dispatch('users/SetEmailAction', { email: user.email });
+
+  await root.dispatch('users/LoadAction');
+
+  expect(root.state.user.status).toBe('ready');
+
+  expect(request).toHaveBeenCalledTimes(1);
 });

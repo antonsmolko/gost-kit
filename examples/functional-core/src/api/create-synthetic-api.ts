@@ -26,6 +26,13 @@ export const createSyntheticApi = (
         throw new Error('Invalid synthetic request');
       }
 
+      if (body.email === 'limit@example.test') {
+        return new Response(null, {
+          status: 429,
+          headers: { 'Retry-After': '60' },
+        });
+      }
+
       if (body.email === 'invalid@example.test') {
         return new Response(null, { status: 422 });
       }

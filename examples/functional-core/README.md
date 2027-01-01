@@ -21,6 +21,12 @@ The synthetic API returns Ada Lovelace after a short delay. Use
 `error@example.test` to get an error and a global notification. Change the email
 and retry. There are no API network requests.
 
+Enter `limit@example.test` for a 429 with `Retry-After: 60`. The button counts
+down even if you edit the email. After one minute click **Load user** with
+a different address. The same operation reference connects the API effect
+to `useRetry(loadUser)` in the form. See `e2e/flow.spec.ts` for a test using
+a controlled browser clock.
+
 ## Read the example
 
 Start with `src/UserForm.svelte`. It imports `rootStore` from `src/store/root.ts`,

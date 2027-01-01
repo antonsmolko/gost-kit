@@ -245,3 +245,48 @@ not awaited; the default is console reporting, also used if the handler throws.
 The package ships rune-bearing JavaScript and declarations, with Svelte as a
 peer dependency. Calling `createStore` requires Svelte compilation, including
 when the caller is an ordinary TypeScript module.
+
+## Waiting to resend an email
+
+Create a retry manager alongside each store. Pass that instance to
+`createAppEffector` and provide it to descendants during root component
+initialization. For example, with an existing API client and navigation adapter:
+
+```ts
+import { createAppEffector, createRetryManager } from '@gost-kit/common';
+import { provideRetry } from '@gost-kit/svelte';
+
+const retry = createRetryManager();
+const handlers = createAppEffector<Paths, RootAction, RouteName, RootState>({
+  api,
+  navigation,
+  retry,
+});
+
+provideRetry(retry);
+```
+
+Use these handlers in the store's existing effector composition. In the child
+form, import the same operation used by the reducer.
+
+```svelte
+<script lang="ts">
+  import { useRetry } from '@gost-kit/svelte';
+  import { requestPasswordReset } from './api';
+
+  const retry = useRetry(requestPasswordReset);
+</script>
+
+<button type="submit" disabled={retry.active}>
+  {#if retry.active}
+    Retry in {retry.remaining}s
+  {:else}
+    Send email
+  {/if}
+</button>
+```
+
+Read the getters reactively. In a presenter-based form pass `retry.remaining`
+to the presenter alongside the form state to combine waiting and loading.
+The last subscriber leaving stops the clock. Remounting reads the remaining
+time from the deadline. The user must submit again after the wait.

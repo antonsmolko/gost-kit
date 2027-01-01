@@ -1,5 +1,10 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
-import { createApiClient, responsePipeline, type ApiFailure } from '../..';
+import {
+  createRetryManager,
+  createApiClient,
+  responsePipeline,
+  type ApiFailure,
+} from '../..';
 import type { AppError } from '../../../app-error';
 import {
   define,
@@ -1354,4 +1359,109 @@ describe('effects from the application schema', () => {
   test('application effect type assertions are checked by tsc', () => {
     expect(checkAppEffectTypes).toBeTypeOf('function');
   });
+});
+
+test('a countdown leaves subsequent requests and their error handlers intact', async () => {
+  vi.useFakeTimers();
+  try {
+    const operation = define.operation<TestPaths>()({
+      method: 'get',
+      url: '/interface',
+    });
+    const retry = createRetryManager();
+    const onFailure = vi.fn();
+    const onApiFailure = vi.fn(() => {
+      return undefined;
+    });
+    const fetch = vi.fn(async () => {
+      return new Response(null, {
+        status: 503,
+        headers: { 'Retry-After': '120' },
+      });
+    });
+
+    fetch.mockResolvedValueOnce(
+      new Response(null, {
+        status: 429,
+        headers: { 'Retry-After': '60' },
+      }),
+    );
+
+    const api = createApiClient<TestPaths>({
+      baseUrl: 'https://example.test',
+      fetch,
+      onFailure,
+    });
+    const dispatch = vi.fn(async () => {});
+    const effect = createApiEffect(operation, {
+      defaultError: {
+        code: 'LIMIT',
+        message: 'Wait',
+        path: [],
+      },
+      onError: () => {
+        return { action: 'root/Failed' };
+      },
+    });
+    const { ApiEffect: run } = createApiEffector<TestPaths, Trigger>(api, {
+      retry,
+      onApiFailure,
+    });
+    const deadline = Date.now() + 60000;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const leave = retry.subscribe(operation, () => {
+      throw new Error('Subscriber failed');
+    });
+
+    await run({
+      effect,
+      dispatch,
+    });
+
+    expect(onFailure).toHaveBeenCalledWith({
+      kind: 'http',
+      status: 429,
+      errors: [],
+      retryAt: deadline,
+    });
+
+    leave();
+
+    expect(log).toHaveBeenCalledOnce();
+
+    expect(onApiFailure).toHaveBeenCalledOnce();
+
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith({ action: 'root/Failed' });
+
+    expect(retry.remaining(operation)).toBe(60);
+
+    vi.advanceTimersByTime(1000);
+
+    await run({
+      effect,
+      dispatch,
+    });
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    expect(onFailure).toHaveBeenLastCalledWith({
+      kind: 'http',
+      status: 503,
+      errors: [],
+    });
+
+    expect(onApiFailure).toHaveBeenCalledTimes(2);
+
+    expect(dispatch).toHaveBeenCalledTimes(2);
+
+    expect(retry.remaining(operation)).toBe(59);
+
+    vi.advanceTimersByTime(59000);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.restoreAllMocks();
+
+    vi.useRealTimers();
+  }
 });

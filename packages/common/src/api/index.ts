@@ -23,3 +23,5 @@ export { createApiEffect, type ApiEffect } from './domain/fc/effect';
 export type { ApiConfig } from './types/api-config';
 export type { ApiPaths } from './types/api-paths';
 export type { ApiClientFactory } from './types/api-client-factory';
+export { createRetryManager } from './lib/create-retry-manager';
+export type { RetryManager } from './types/retry-manager';

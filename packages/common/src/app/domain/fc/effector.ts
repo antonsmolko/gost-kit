@@ -18,6 +18,7 @@ export const createAppEffector = <
 >({
   api,
   navigation,
+  retry,
   onApiFailure,
   showAlert,
 }: AppEffectorOptions<TPaths, TTarget, TAction>) => {
@@ -30,7 +31,10 @@ export const createAppEffector = <
       | ResetEffect<TState>
       | DestroyEffect
     > = {
-    ...createApiEffector<TPaths, TAction>(api, { onApiFailure }),
+    ...createApiEffector<TPaths, TAction>(api, {
+      retry,
+      onApiFailure,
+    }),
     ResetEffect: async ({ effect, reset }) => {
       if (!reset) {
         throw new TypeError('ResetEffect requires a store runtime');
