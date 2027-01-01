@@ -1,5 +1,15 @@
 # @gost-kit/svelte
 
+## 0.4.3
+
+### Patch Changes
+
+- e70e878: Add createErrorAlertEffect, createSuccessAlertEffect, createWarningAlertEffect and createInfoAlertEffect to @gost-kit/common. Each takes a message and returns a ShowAlertEffect for the existing app effector.
+- 6610ce9: Use createAlertAdapter to show identical alerts only once until dismissal. Existing showAlert handlers keep their current behavior.
+- Updated dependencies [e70e878]
+- Updated dependencies [6610ce9]
+  - @gost-kit/common@0.16.0
+
 ## 0.4.2
 
 ### Patch Changes
