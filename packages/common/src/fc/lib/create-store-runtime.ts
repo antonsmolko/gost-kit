@@ -19,7 +19,7 @@ export const createStoreRuntime = <
   const lifetimes = createEffectLifetimes();
   const { signal: destroyed, destroy } = lifetimes;
 
-  const resetState: Reset<TState> = (options) => {
+  const reset: Reset<TState> = (options) => {
     lifetimes.reset(options?.lifetime);
 
     if (!destroyed.aborted) {
@@ -38,12 +38,12 @@ export const createStoreRuntime = <
       return;
     }
 
-    const { dispatch: effectDispatch, ...context } = createStoreAccess(
+    const { dispatch: effectDispatch, ...context } = createStoreAccess({
       lifetime,
       dispatch,
-      resetState,
+      reset,
       destroy,
-    );
+    });
 
     try {
       // The action/effect union checks reset paths before EffectContext erases TState.
@@ -60,10 +60,10 @@ export const createStoreRuntime = <
     effector: executeEffect,
   });
 
-  return createStoreAccess(
-    lifetimes.capture('app'),
+  return createStoreAccess({
+    lifetime: lifetimes.capture('app'),
     dispatch,
-    resetState,
+    reset,
     destroy,
-  );
+  });
 };

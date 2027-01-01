@@ -344,6 +344,8 @@ test.each(['page', 'session', 'app'] as const)(
 
       const delivery = dispatch('root/Received', String(index));
 
+      expect(delivery).toBeInstanceOf(Promise);
+
       expect(store.readState().name).toBe(
         expected[index] ? before : String(index),
       );

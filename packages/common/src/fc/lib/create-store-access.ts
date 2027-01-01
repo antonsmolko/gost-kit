@@ -1,37 +1,50 @@
-import type { Noop } from '../../types';
-import type { Dispatch } from '../types/dispatch';
-import type { Reset } from '../types/reset';
+import type { AnyFn } from '../../types';
+import type { Store } from '../types/store';
 import type { Trigger } from '../types/trigger';
 import type { CapturedLifetime } from './create-effect-lifetimes';
 
-export const createStoreAccess = <TState, TAction extends Trigger>(
-  { signal, isCurrent }: CapturedLifetime,
-  dispatchAction: Dispatch<TAction>,
-  resetState: Reset<TState>,
-  destroyStore: Noop,
-) => {
-  const dispatch: Dispatch<TAction> = async (...args) => {
-    if (isCurrent()) {
-      await dispatchAction(...args);
-    }
-  };
+type StoreMethods<TState, TAction extends Trigger> = Pick<
+  Store<TState, TAction>,
+  'dispatch' | 'reset' | 'destroy'
+>;
 
-  const reset: Reset<TState> = (options) => {
-    if (isCurrent()) {
-      resetState(options);
-    }
-  };
+type StoreAccessOptions<TState, TAction extends Trigger> = StoreMethods<
+  TState,
+  TAction
+> & {
+  lifetime: CapturedLifetime;
+};
 
-  const destroy = () => {
+export const createStoreAccess = <TState, TAction extends Trigger>({
+  lifetime: { signal, isCurrent },
+  dispatch,
+  reset,
+  destroy,
+}: StoreAccessOptions<TState, TAction>): StoreMethods<TState, TAction> & {
+  signal: AbortSignal;
+} => {
+  const whenCurrent = <TArgs extends unknown[], TResult>(
+    execute: AnyFn<TArgs, TResult>,
+    ...args: TArgs
+  ) => {
     if (isCurrent()) {
-      destroyStore();
+      return execute(...args);
     }
   };
 
   return {
-    dispatch,
-    reset,
-    destroy,
     signal,
+
+    dispatch: async (...args) => {
+      await whenCurrent(dispatch, ...args);
+    },
+
+    reset: (options) => {
+      whenCurrent(reset, options);
+    },
+
+    destroy: () => {
+      whenCurrent(destroy);
+    },
   };
 };
